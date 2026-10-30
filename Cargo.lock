@@ -172,6 +172,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "arc_arena"
+version = "0.1.0"
+
+[[package]]
 name = "array-init"
 version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7856,6 +7860,7 @@ name = "style"
 version = "0.0.1"
 dependencies = [
  "app_units",
+ "arc_arena",
  "arrayvec",
  "atomic_refcell",
  "bindgen 0.73.1",

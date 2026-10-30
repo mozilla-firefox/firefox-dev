@@ -162,21 +162,13 @@ ServoComputedData::ServoComputedData(const ServoComputedDataForgotten aValue) {
   memcpy((void*)this, aValue.mPtr, sizeof(*this));
 }
 
-MOZ_DEFINE_MALLOC_ENCLOSING_SIZE_OF(ServoStyleStructsMallocEnclosingSizeOf)
-
 void ServoComputedData::AddSizeOfExcludingThis(nsWindowSizes& aSizes) const {
-  // Note: GetStyleFoo() returns a pointer to an nsStyleFoo that sits within a
-  // servo_arc::Arc, i.e. it is preceded by a word-sized refcount. So we need
-  // to measure it with a function that can handle an interior pointer. We use
-  // ServoStyleStructsEnclosingMallocSizeOf to clearly identify in DMD's
-  // output the memory measured here.
-#define MEASURE_STRUCT(name_)                                     \
-  static_assert(alignof(nsStyle##name_) <= sizeof(size_t),        \
-                "alignment will break AddSizeOfExcludingThis()"); \
-  const void* p##name_ = Style##name_();                          \
-  if (!aSizes.mState.HaveSeenPtr(p##name_)) {                     \
-    aSizes.mStyleSizes.NS_STYLE_SIZES_FIELD(name_) +=             \
-        ServoStyleStructsMallocEnclosingSizeOf(p##name_);         \
+  // Note: GetStyleFoo() returns a pointer into a Rust arena of style structs,
+  // so there is no allocation to measure. Count the struct size instead.
+#define MEASURE_STRUCT(name_)                                                 \
+  const void* p##name_ = Style##name_();                                      \
+  if (!aSizes.mState.HaveSeenPtr(p##name_)) {                                 \
+    aSizes.mStyleSizes.NS_STYLE_SIZES_FIELD(name_) += sizeof(nsStyle##name_); \
   }
   FOR_EACH_STYLE_STRUCT(MEASURE_STRUCT, MEASURE_STRUCT)
 #undef MEASURE_STRUCT

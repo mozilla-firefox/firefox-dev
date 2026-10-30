@@ -240,6 +240,8 @@ pub unsafe extern "C" fn Servo_Shutdown() {
         DUMMY_CHROME_URL_DATA = ptr::null_mut();
     }
     Stylist::shutdown();
+    // SAFETY: Documents and their styles are gone by now.
+    unsafe { style::gecko::style_struct_arena::free_all_arenas() };
     url::gecko::shutdown();
 }
 

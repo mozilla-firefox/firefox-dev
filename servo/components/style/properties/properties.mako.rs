@@ -8,8 +8,35 @@
 <% from itertools import groupby %>
 <% from data import PropertyRestrictions, to_camel_case, RULE_VALUES, POSITION_TRY_RULE, SYSTEM_FONT_LONGHANDS, PRIORITARY_PROPERTIES, PRIORITARY_PROPERTY_DEPENDENCIES %>
 
-use servo_arc::{Arc, UniqueArc};
+use servo_arc::Arc;
+#[cfg(feature = "servo")]
+use servo_arc::UniqueArc;
 use std::{ops, ptr, fmt, mem};
+
+#[cfg(feature = "gecko")]
+use crate::gecko::style_struct_arena::{ArenaAllocated, OwnedStyleStruct, StyleStructPtr};
+/// A uniquely owned style struct that a `StyleBuilder` mutates.
+#[cfg(feature = "servo")]
+pub type OwnedStyleStruct<T> = UniqueArc<T>;
+/// A shared style struct, as stored in `ComputedValues`.
+#[cfg(feature = "servo")]
+pub type StyleStructPtr<T> = Arc<T>;
+/// Implemented by all style structs. Gecko uses it to find their arena.
+#[cfg(feature = "servo")]
+pub trait ArenaAllocated {}
+#[cfg(feature = "servo")]
+impl<T> ArenaAllocated for T {}
+
+#[cfg(feature = "gecko")]
+#[inline]
+fn clone_owned<T: ArenaAllocated>(value: &T) -> OwnedStyleStruct<T> {
+    OwnedStyleStruct::new_clone(value)
+}
+#[cfg(feature = "servo")]
+#[inline]
+fn clone_owned<T: Clone>(value: &T) -> OwnedStyleStruct<T> {
+    UniqueArc::new(value.clone())
+}
 
 #[cfg(feature = "gecko")] use crate::gecko_bindings::structs::{self, NonCustomCSSPropertyId};
 #[cfg(feature = "servo")] use crate::dom::AttributeReferences;
@@ -1601,7 +1628,7 @@ pub mod style_structs {
 
 
 #[cfg(feature = "gecko")]
-pub use super::gecko::{ComputedValues, ComputedValuesInner};
+pub use super::gecko::{ComputedValues, ComputedValuesInner, StyleStructArenas};
 
 #[cfg(feature = "servo")]
 #[derive(Clone, Debug)]
@@ -2079,20 +2106,20 @@ pub enum StyleStructRef<'a, T: 'static> {
     /// A borrowed struct from the parent, for example, for inheriting style.
     Borrowed(&'a T),
     /// An owned struct, that we've already mutated.
-    Owned(UniqueArc<T>),
+    Owned(OwnedStyleStruct<T>),
     /// Temporarily vacated, will panic if accessed
     Vacated,
 }
 
 impl<'a, T: 'a> StyleStructRef<'a, T>
 where
-    T: Clone,
+    T: Clone + ArenaAllocated,
 {
     /// Ensure a mutable reference of this value exists, either cloning the
     /// borrowed value, or returning the owned one.
     pub fn mutate(&mut self) -> &mut T {
         if let StyleStructRef::Borrowed(v) = *self {
-            *self = StyleStructRef::Owned(UniqueArc::new(v.clone()));
+            *self = StyleStructRef::Owned(clone_owned(v));
         }
 
         match *self {
@@ -2123,19 +2150,19 @@ where
     /// The vacated state is a transient one, please put the Arc back
     /// when done via `put()`. This function is to be used to separate
     /// the struct being mutated from the computed context
-    pub fn take(&mut self) -> UniqueArc<T> {
+    pub fn take(&mut self) -> OwnedStyleStruct<T> {
         use std::mem::replace;
         let inner = replace(self, StyleStructRef::Vacated);
 
         match inner {
             StyleStructRef::Owned(arc) => arc,
-            StyleStructRef::Borrowed(s) => UniqueArc::new(s.clone()),
+            StyleStructRef::Borrowed(s) => clone_owned(s),
             StyleStructRef::Vacated => panic!("Accessed vacated style struct"),
         }
     }
 
     /// Replace vacated ref with an arc
-    pub fn put(&mut self, arc: UniqueArc<T>) {
+    pub fn put(&mut self, arc: OwnedStyleStruct<T>) {
         debug_assert!(matches!(*self, StyleStructRef::Vacated));
         *self = StyleStructRef::Owned(arc);
     }
@@ -2150,13 +2177,17 @@ where
         }
     }
 
-    /// Returns an `Arc` to the internal struct, constructing one if
-    /// appropriate.
-    pub fn build(self) -> Arc<T> {
+    /// Returns a shareable pointer to the internal struct.
+    pub fn build(self) -> StyleStructPtr<T> {
         match self {
             StyleStructRef::Owned(v) => v.shareable(),
             // SAFETY: We know all style structs are arc-allocated.
+            #[cfg(feature = "servo")]
             StyleStructRef::Borrowed(v) => unsafe { Arc::from_raw_addrefed(v) },
+            // SAFETY: Borrowed structs come from a `ComputedValues`, whose
+            // structs are all arena-allocated or leaked.
+            #[cfg(feature = "gecko")]
+            StyleStructRef::Borrowed(v) => unsafe { StyleStructPtr::from_ref(v) },
             StyleStructRef::Vacated => panic!("Accessed vacated style struct")
         }
     }
@@ -2527,7 +2558,7 @@ impl<'a> StyleBuilder<'a> {
         }
 
         /// Gets a mutable view of the current `${style_struct.name}` style.
-        pub fn take_${style_struct.name_lower}(&mut self) -> UniqueArc<style_structs::${style_struct.name}> {
+        pub fn take_${style_struct.name_lower}(&mut self) -> OwnedStyleStruct<style_structs::${style_struct.name}> {
             % if not style_struct.inherited:
             self.modified_reset = true;
             % endif
@@ -2535,7 +2566,7 @@ impl<'a> StyleBuilder<'a> {
         }
 
         /// Gets a mutable view of the current `${style_struct.name}` style.
-        pub fn put_${style_struct.name_lower}(&mut self, s: UniqueArc<style_structs::${style_struct.name}>) {
+        pub fn put_${style_struct.name_lower}(&mut self, s: OwnedStyleStruct<style_structs::${style_struct.name}>) {
             self.${style_struct.ident}.put(s)
         }
 

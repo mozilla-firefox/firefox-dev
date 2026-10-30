@@ -1,0 +1,11 @@
+[package]
+name = "arc_arena"
+version = "0.1.0"
+authors = ["The Servo Project Developers"]
+license = "MPL-2.0"
+description = "A refcounted arena with a free list, and a typed bump arena with a copying collector"
+edition = "2021"
+
+[lib]
+name = "arc_arena"
+path = "src/lib.rs"

@@ -86,6 +86,7 @@ rayon = "1"
 rayon-core = "1"
 selectors = { path = "../selectors" }
 serde = {version = "1.0", optional = true, features = ["derive"]}
+arc_arena = { path = "../arc_arena" }
 servo_arc = { path = "../servo_arc" }
 siphasher = { version = "1", optional = true }
 stylo_atoms = {path = "../atoms", optional = true}

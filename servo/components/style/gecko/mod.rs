@@ -16,5 +16,6 @@ pub mod restyle_damage;
 pub mod selector_parser;
 pub mod snapshot;
 pub mod snapshot_helpers;
+pub mod style_struct_arena;
 pub mod traversal;
 pub mod wrapper;

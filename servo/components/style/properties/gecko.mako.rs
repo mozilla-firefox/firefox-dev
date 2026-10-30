@@ -24,6 +24,8 @@ use crate::logical_geometry::WritingMode;
 use crate::properties::longhands;
 use crate::rule_tree::StrongRuleNode;
 use crate::selector_parser::PseudoElement;
+use crate::gecko::style_struct_arena::{ArenaAllocated, OwnedStyleStruct, StyleStructPtr};
+use arc_arena::TypedArena;
 use servo_arc::{Arc, UniqueArc};
 use std::mem::{forget, MaybeUninit, ManuallyDrop};
 use std::{ops, ptr};
@@ -41,6 +43,39 @@ pub mod style_structs {
     unsafe impl Sync for ${style_struct.name} {}
     % endfor
 }
+
+/// One arena per style struct type.
+#[derive(Default)]
+pub struct StyleStructArenas {
+    % for style_struct in data.style_structs:
+    ${style_struct.ident}: TypedArena<style_structs::${style_struct.name}>,
+    % endfor
+}
+
+impl StyleStructArenas {
+    /// Moves all of `other`'s structs into `self`, without copying them.
+    pub fn append(&self, other: StyleStructArenas) {
+        % for style_struct in data.style_structs:
+        self.${style_struct.ident}.append(other.${style_struct.ident});
+        % endfor
+    }
+}
+
+% for style_struct in data.style_structs:
+impl ArenaAllocated for style_structs::${style_struct.name} {
+    #[inline]
+    fn arena(arenas: &StyleStructArenas) -> &TypedArena<Self> {
+        &arenas.${style_struct.ident}
+    }
+
+    #[inline]
+    unsafe fn clone_to(&self, dst: *mut Self) {
+        unsafe {
+            bindings::Gecko_CopyConstruct_${style_struct.gecko_ffi_name}(dst as *mut _, &**self);
+        }
+    }
+}
+% endfor
 
 /// FIXME(emilio): This is completely duplicated with the other properties code.
 pub type ComputedValuesInner = structs::ServoComputedData;
@@ -65,7 +100,7 @@ impl ComputedValues {
         rules: Option<StrongRuleNode>,
         visited_style: Option<Arc<ComputedValues>>,
         % for style_struct in data.style_structs:
-        ${style_struct.ident}: Arc<style_structs::${style_struct.name}>,
+        ${style_struct.ident}: StyleStructPtr<style_structs::${style_struct.name}>,
         % endfor
     ) -> Arc<Self> {
         ComputedValuesInner::new(
@@ -177,9 +212,7 @@ unsafe impl Send for ComputedValues {}
 
 impl Drop for ComputedValuesInner {
     fn drop(&mut self) {
-        % for style_struct in data.style_structs:
-        let _ = unsafe { Arc::from_raw(self.${style_struct.name_lower}_ptr()) };
-        % endfor
+        // Style structs live in arenas and are not owned by this struct.
         if !self.visited_style.is_null() {
             let _ = unsafe { Arc::from_raw(self.visited_style_ptr()) };
         }
@@ -198,7 +231,7 @@ impl ComputedValuesInner {
         rules: Option<StrongRuleNode>,
         visited_style: Option<Arc<ComputedValues>>,
         % for style_struct in data.style_structs:
-        ${style_struct.ident}: Arc<style_structs::${style_struct.name}>,
+        ${style_struct.ident}: StyleStructPtr<style_structs::${style_struct.name}>,
         % endfor
     ) -> Self {
         let pseudo_type = match pseudo {
@@ -215,7 +248,7 @@ impl ComputedValuesInner {
             pseudo_type,
             effective_zoom,
             % for style_struct in data.style_structs:
-            ${style_struct.gecko_name}: Arc::into_raw(${style_struct.ident}) as *const _,
+            ${style_struct.gecko_name}: ${style_struct.ident}.as_ptr() as *const _,
             % endfor
         }
     }
@@ -236,7 +269,7 @@ impl ComputedValuesInner {
                 Some(unsafe { Arc::from_raw_addrefed(self.visited_style as *const _) })
             },
             % for style_struct in data.style_structs:
-            unsafe { Arc::from_raw_addrefed(self.${style_struct.gecko_name} as *const _) },
+            unsafe { StyleStructPtr::from_ref(self.get_${style_struct.name_lower}()) },
             % endfor
         ).into_outer()
     }
@@ -391,28 +424,26 @@ impl ops::DerefMut for ${style_struct.gecko_struct_name} {
 
 impl ${style_struct.gecko_struct_name} {
     #[allow(dead_code, unused_variables)]
-    pub fn default(document: &structs::Document) -> Arc<Self> {
+    pub fn default(document: &structs::Document) -> StyleStructPtr<Self> {
 % if style_struct.document_dependent:
         unsafe {
-            let mut result = UniqueArc::<Self>::new_uninit();
-            Gecko_Construct_Default_${style_struct.gecko_ffi_name}(
-                result.as_mut_ptr() as *mut _,
-                document,
-            );
-            UniqueArc::assume_init(result).shareable()
+            OwnedStyleStruct::new_with(|result: *mut Self| {
+                Gecko_Construct_Default_${style_struct.gecko_ffi_name}(
+                    result as *mut _,
+                    document,
+                );
+            }).shareable()
         }
 % else:
-        static DEFAULT: std::sync::LazyLock<Arc<${style_struct.gecko_struct_name}>> = std::sync::LazyLock::new(|| unsafe {
-            let mut result = UniqueArc::<${style_struct.gecko_struct_name}>::new_uninit();
+        static DEFAULT: std::sync::LazyLock<StyleStructPtr<${style_struct.gecko_struct_name}>> = std::sync::LazyLock::new(|| unsafe {
+            let mut result = Box::<${style_struct.gecko_struct_name}>::new_uninit();
             Gecko_Construct_Default_${style_struct.gecko_ffi_name}(
                 result.as_mut_ptr() as *mut _,
                 std::ptr::null(),
             );
-            let arc = UniqueArc::assume_init(result).shareable();
-            arc.mark_as_intentionally_leaked();
-            arc
+            StyleStructPtr::from_static(Box::leak(result.assume_init()))
         });
-        DEFAULT.clone()
+        *DEFAULT
 % endif
     }
 }
