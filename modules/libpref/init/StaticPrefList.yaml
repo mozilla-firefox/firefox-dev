@@ -11900,8 +11900,8 @@
   mirror: always
   rust: true
 
-# The style struct collector runs when the style struct arenas hold this many
-# percent of the bytes that survived the last collection...
+# The style struct collector runs in an idle task when the style struct arenas
+# hold this many percent of the bytes that survived the last collection...
 - name: layout.css.style-struct-gc.growth-percent
   type: RelaxedAtomicUint32
   value: 200
@@ -11914,6 +11914,36 @@
   value: 8
   mirror: always
   rust: true
+
+# The style struct collector runs at the end of a style flush or refresh tick,
+# without waiting for idle time, when the arenas hold this many percent of the
+# bytes that survived the last collection...
+- name: layout.css.style-struct-gc.hard-growth-percent
+  type: RelaxedAtomicUint32
+  value: 400
+  mirror: always
+  rust: true
+
+# ...but not before they hold this many megabytes.
+- name: layout.css.style-struct-gc.hard-min-megabytes
+  type: RelaxedAtomicUint32
+  value: 32
+  mirror: always
+  rust: true
+
+# The idle time, in milliseconds, that the idle style struct collection needs
+# before it runs.
+- name: layout.css.style-struct-gc.idle-budget-ms
+  type: RelaxedAtomicUint32
+  value: 2
+  mirror: always
+
+# How long, in milliseconds, the idle style struct collection waits for enough
+# idle time before it runs anyway.
+- name: layout.css.style-struct-gc.idle-max-delay-ms
+  type: RelaxedAtomicUint32
+  value: 2000
+  mirror: always
 
 # Is the at-rule() function in @supports enabled?
 - name: layout.css.supports.at-rule.enabled

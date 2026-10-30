@@ -299,26 +299,32 @@ unsafe fn used_bytes() -> usize {
     bytes
 }
 
-/// Runs `collect_garbage` if the arenas have grown enough since the last
-/// collection, as configured by the `layout.css.style-struct-gc.*` prefs.
-/// Returns whether the arenas changed since the previous call, so that the
-/// caller can schedule `collect_garbage_when_idle` once they stop changing.
+/// Runs `collect_garbage` if the arenas have grown past the hard threshold
+/// (`layout.css.style-struct-gc.hard-*` prefs). Otherwise sets
+/// `wants_idle_collection` if they have grown past the soft threshold
+/// (`growth-percent` and `min-megabytes`), so that the caller can schedule
+/// `collect_garbage_in_idle_task`. Returns whether the arenas changed since
+/// the previous call, so that the caller can schedule
+/// `collect_garbage_when_idle` once they stop changing.
 ///
 /// # Safety
 ///
 /// See `collect_garbage`.
-pub unsafe fn maybe_collect_garbage() -> bool {
+pub unsafe fn maybe_collect_garbage(wants_idle_collection: &mut bool) -> bool {
     let used = unsafe { used_bytes() };
     let changed = USED_BYTES_AT_LAST_CHECK.swap(used, Ordering::Relaxed) != used;
-    if !should_collect(used) {
-        return changed;
+    let hard = hard_threshold();
+    if used >= hard {
+        unsafe { collect_garbage(GcTrigger::RefreshTick, used, hard) };
+        *wants_idle_collection = false;
+        return true;
     }
-    unsafe { collect_garbage(GcTrigger::RefreshTick, used) };
-    true
+    *wants_idle_collection = used >= soft_threshold();
+    changed
 }
 
 /// Like `maybe_collect_garbage`, for the end of a style flush. Scripts that
-/// restyle in a loop never return to the refresh driver, so without this
+/// restyle in a loop never return to the event loop, so without this
 /// their garbage would grow without bound.
 ///
 /// # Safety
@@ -326,21 +332,46 @@ pub unsafe fn maybe_collect_garbage() -> bool {
 /// See `collect_garbage`.
 pub unsafe fn maybe_collect_garbage_after_style_flush() {
     let used = unsafe { used_bytes() };
-    if should_collect(used) {
-        unsafe { collect_garbage(GcTrigger::StyleFlush, used) };
+    let hard = hard_threshold();
+    if used >= hard {
+        unsafe { collect_garbage(GcTrigger::StyleFlush, used, hard) };
     }
 }
 
-fn should_collect(used: usize) -> bool {
-    used >= collection_threshold()
+/// Runs `collect_garbage` if the arenas have grown past the soft threshold.
+/// For an idle task. Returns whether it collected.
+///
+/// # Safety
+///
+/// See `collect_garbage`.
+pub unsafe fn collect_garbage_in_idle_task() -> bool {
+    let used = unsafe { used_bytes() };
+    let soft = soft_threshold();
+    if used < soft {
+        return false;
+    }
+    unsafe { collect_garbage(GcTrigger::IdleTask, used, soft) };
+    true
 }
 
-fn collection_threshold() -> usize {
+fn threshold(growth_percent: u32, min_megabytes: u32) -> usize {
     let live = LIVE_BYTES_AFTER_LAST_COLLECTION.load(Ordering::Relaxed);
-    let growth_percent = static_prefs::pref!("layout.css.style-struct-gc.growth-percent") as usize;
-    let min_bytes =
-        static_prefs::pref!("layout.css.style-struct-gc.min-megabytes") as usize * 1024 * 1024;
-    min_bytes.max(live * growth_percent / 100)
+    (min_megabytes as usize * 1024 * 1024).max(live * growth_percent as usize / 100)
+}
+
+fn soft_threshold() -> usize {
+    threshold(
+        static_prefs::pref!("layout.css.style-struct-gc.growth-percent"),
+        static_prefs::pref!("layout.css.style-struct-gc.min-megabytes"),
+    )
+}
+
+fn hard_threshold() -> usize {
+    threshold(
+        static_prefs::pref!("layout.css.style-struct-gc.hard-growth-percent"),
+        static_prefs::pref!("layout.css.style-struct-gc.hard-min-megabytes"),
+    )
+    .max(soft_threshold())
 }
 
 /// Collects garbage if more than a megabyte of structs was allocated since
@@ -355,7 +386,7 @@ pub unsafe fn collect_garbage_when_idle() {
     let live = LIVE_BYTES_AFTER_LAST_COLLECTION.load(Ordering::Relaxed);
     let used = unsafe { used_bytes() };
     if used > live + 1024 * 1024 {
-        unsafe { collect_garbage(GcTrigger::Idle, used) };
+        unsafe { collect_garbage(GcTrigger::IdleTimer, used, live + 1024 * 1024) };
     }
     release_chunk_pool();
 }
@@ -371,7 +402,8 @@ pub fn release_chunk_pool() {
 enum GcTrigger {
     RefreshTick,
     StyleFlush,
-    Idle,
+    IdleTask,
+    IdleTimer,
 }
 
 /// The profiler marker of one collection.
@@ -380,7 +412,7 @@ struct StyleStructGcMarker {
     trigger: GcTrigger,
     /// `used_bytes` when the collection started.
     used_bytes_before: u64,
-    /// The `used_bytes` value that triggers a collection, before this one.
+    /// The `used_bytes` value that triggered this collection.
     threshold_bytes: u64,
     live_bytes: u64,
     destroyed_bytes: u64,
@@ -431,7 +463,8 @@ impl gecko_profiler::ProfilerMarker for StyleStructGcMarker {
         let trigger = match self.trigger {
             GcTrigger::RefreshTick => "RefreshTick",
             GcTrigger::StyleFlush => "StyleFlush",
-            GcTrigger::Idle => "Idle",
+            GcTrigger::IdleTask => "IdleTask",
+            GcTrigger::IdleTimer => "IdleTimer",
         };
         json_writer.unique_string_property("trigger", trigger);
         json_writer.int_property("usedBefore", self.used_bytes_before as i64);
@@ -455,7 +488,8 @@ thread_local! {
 }
 
 /// Destroys every style struct that no live `ComputedValues` references.
-/// Structs don't move. `used` is the current `used_bytes`.
+/// Structs don't move. `used` is the current `used_bytes`, and `threshold`
+/// the value it exceeded.
 ///
 /// # Safety
 ///
@@ -465,11 +499,10 @@ thread_local! {
 /// to a style struct must be in a live `ComputedValues` or be a document-
 /// independent default struct: in particular, no `StyleBuilder` may be
 /// alive.
-unsafe fn collect_garbage(trigger: GcTrigger, used: usize) {
+unsafe fn collect_garbage(trigger: GcTrigger, used: usize, threshold: usize) {
     debug_assert!(thread_state::get().is_layout() && !thread_state::get().is_worker());
     let start = gecko_profiler::ProfilerTime::now();
     let start_instant = std::time::Instant::now();
-    let threshold = collection_threshold();
     // Hold the lock so that other threads can't allocate during the sweep.
     let shared = SHARED_ARENAS.lock();
     unsafe {

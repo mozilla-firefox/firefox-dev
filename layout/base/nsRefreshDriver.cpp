@@ -43,6 +43,7 @@
 #include "mozilla/CycleCollectedJSContext.h"
 #include "mozilla/DisplayPortUtils.h"
 #include "mozilla/Hal.h"
+#include "mozilla/IdleTaskRunner.h"
 #include "mozilla/InputTaskManager.h"
 #include "mozilla/Logging.h"
 #include "mozilla/PendingFullscreenEvent.h"
@@ -144,8 +145,45 @@ static uint32_t sRefreshDriverCount = 0;
 static StaticRefPtr<nsITimer> sStyleStructIdleTimer;
 static constexpr uint32_t kStyleStructIdleDelayMs = 5000;
 
+// Collects style struct garbage in idle time once it has grown past the soft
+// threshold, so that the collection at the end of a style flush, which uses
+// the hard threshold, rarely runs.
+static StaticRefPtr<IdleTaskRunner> sStyleStructIdleRunner;
+static bool sStyleStructIdleRunnerPending = false;
+
+static void EnsureStyleStructIdleRunner() {
+  if (sStyleStructIdleRunnerPending) {
+    return;
+  }
+  if (sStyleStructIdleRunner) {
+    sStyleStructIdleRunner->Cancel();
+  }
+  sStyleStructIdleRunnerPending = true;
+  sStyleStructIdleRunner = IdleTaskRunner::Create(
+      [](TimeStamp) {
+        sStyleStructIdleRunnerPending = false;
+        MOZ_ASSERT(!ServoStyleSet::IsInServoTraversal());
+        Servo_CollectStyleStructGarbageInIdleTask();
+        return true;
+      },
+      "StyleStructIdleTaskCollection"_ns, TimeDuration(),
+      TimeDuration::FromMilliseconds(
+          StaticPrefs::layout_css_style_struct_gc_idle_max_delay_ms()),
+      TimeDuration::FromMilliseconds(
+          StaticPrefs::layout_css_style_struct_gc_idle_budget_ms()),
+      false, nullptr);
+  if (!sStyleStructIdleRunner) {
+    sStyleStructIdleRunnerPending = false;
+  }
+}
+
 static void MaybeCollectStyleStructGarbage() {
-  if (!Servo_MaybeCollectStyleStructGarbage()) {
+  bool wantsIdleCollection = false;
+  bool changed = Servo_MaybeCollectStyleStructGarbage(&wantsIdleCollection);
+  if (wantsIdleCollection) {
+    EnsureStyleStructIdleRunner();
+  }
+  if (!changed) {
     return;
   }
   if (!sStyleStructIdleTimer) {
@@ -1360,6 +1398,10 @@ void nsRefreshDriver::Shutdown() {
   sRegularRateTimer = nullptr;
   sRegularRateTimerList = nullptr;
   sThrottledRateTimer = nullptr;
+  if (sStyleStructIdleRunner) {
+    sStyleStructIdleRunner->Cancel();
+    sStyleStructIdleRunner = nullptr;
+  }
   if (sStyleStructIdleTimer) {
     sStyleStructIdleTimer->Cancel();
     sStyleStructIdleTimer = nullptr;

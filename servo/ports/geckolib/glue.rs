@@ -233,16 +233,32 @@ pub unsafe extern "C" fn Servo_Initialize(
     }
 }
 
-/// Destroys unreachable style structs if enough of them have accumulated.
-/// Returns whether the style struct arenas changed since the previous call.
+/// Destroys unreachable style structs if they have grown past the hard
+/// threshold. Otherwise sets `wants_idle_collection` if they have grown past
+/// the soft threshold, which `Servo_CollectStyleStructGarbageInIdleTask`
+/// uses. Returns whether the style struct arenas changed since the previous
+/// call.
 ///
 /// # Safety
 ///
 /// Must be called on the main thread with no style or layout code on the
 /// stack and no style traversal in progress.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn Servo_MaybeCollectStyleStructGarbage() -> bool {
-    unsafe { style::gecko::style_struct_arena::maybe_collect_garbage() }
+pub unsafe extern "C" fn Servo_MaybeCollectStyleStructGarbage(
+    wants_idle_collection: &mut bool,
+) -> bool {
+    unsafe { style::gecko::style_struct_arena::maybe_collect_garbage(wants_idle_collection) }
+}
+
+/// Destroys unreachable style structs if they have grown past the soft
+/// threshold. Returns whether it did.
+///
+/// # Safety
+///
+/// Same as `Servo_MaybeCollectStyleStructGarbage`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn Servo_CollectStyleStructGarbageInIdleTask() -> bool {
+    unsafe { style::gecko::style_struct_arena::collect_garbage_in_idle_task() }
 }
 
 /// Destroys unreachable style structs if enough of them have accumulated.
