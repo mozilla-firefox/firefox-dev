@@ -94,6 +94,19 @@ fn test_iterator_single() {
 }
 
 #[test]
+fn test_for_each_live_unsynchronized() {
+    let arena = ArcArena::new();
+    let _arc1 = arena.alloc(1);
+    let arc2 = arena.alloc(2);
+    let _arc3 = arena.alloc(3);
+    drop(arc2);
+    let mut values = Vec::new();
+    unsafe { arena.for_each_live_unsynchronized(|p| values.push(*p.as_ref())) };
+    values.sort();
+    assert_eq!(values, vec![1, 3]);
+}
+
+#[test]
 fn test_iterator_multiple() {
     let arena = ArcArena::new();
     let _arc1 = arena.alloc(1);

@@ -13,11 +13,13 @@ use std::sync::atomic::Ordering::*;
 use std::sync::atomic::{AtomicPtr, AtomicUsize, fence};
 
 mod arena;
-mod typed_arena;
+mod mark_sweep;
 
 use arena::ArcArenaStorage;
 pub use arena::{ArcArena, ArcArenaIter, LocalFreeList};
-pub use typed_arena::{CopyCollector, Garbage, TypedArena, chunk_pool_bytes, set_chunk_pool_limit};
+pub use mark_sweep::{
+    CHUNK_BYTES, Heap, LocalAllocator, SweepStats, chunk_pool_bytes, set_chunk_pool_limit,
+};
 
 /* # ArcArena Architecture Overview
 

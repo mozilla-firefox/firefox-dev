@@ -4695,6 +4695,8 @@ void PresShell::DoFlushPendingNotifications(mozilla::ChangesToFlush aFlush) {
 
     mPresContext->RestyleManager()->ProcessPendingRestyles();
     mNeedStyleFlush = false;
+    MOZ_ASSERT(!ServoStyleSet::IsInServoTraversal());
+    Servo_MaybeCollectStyleStructGarbageAfterStyleFlush();
   }
 
   AssertFrameTreeIsSane(*this);

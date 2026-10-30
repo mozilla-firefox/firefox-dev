@@ -1711,9 +1711,10 @@ StyleArenaReporter::CollectReports(nsIHandleReportCallback* aHandleReport,
       structUsed > structReachable ? structUsed - structReachable : 0,
       "Memory used by style structs that no ComputedValues references and "
       "that the next style struct collection will destroy.");
-  MOZ_COLLECT_REPORT("explicit/layout/style-arenas/struct-unused", KIND_HEAP,
-                     UNITS_BYTES, structChunks - structUsed,
-                     "Unused space at the end of style struct arena chunks.");
+  MOZ_COLLECT_REPORT(
+      "explicit/layout/style-arenas/struct-unused", KIND_HEAP, UNITS_BYTES,
+      structChunks - structUsed,
+      "Free slots and allocation bitmaps in style struct arena chunks.");
   MOZ_COLLECT_REPORT("explicit/layout/style-arenas/chunk-pool", KIND_HEAP,
                      UNITS_BYTES, chunkPool,
                      "Freed style struct arena chunks kept for reuse.");

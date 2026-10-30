@@ -4,25 +4,25 @@
 
 //! Arena storage for Gecko style structs.
 //!
-//! Style structs have no refcount. Each thread allocates them into its own
-//! `StyleStructArenas`, and `ComputedValues` hold plain pointers to them.
-//! Arena elements are only moved or freed by `collect_garbage`.
+//! Style structs have no refcount. They live in one process-wide `Heap` per
+//! struct type, and `ComputedValues` hold plain pointers to them. Structs
+//! never move, and only `collect_garbage` frees them.
 //!
-//! Style worker threads register their arenas. After a parallel traversal,
-//! the main thread appends them to a process-wide set with
-//! `merge_worker_arenas`. The main thread allocates into its own arenas.
-//! Other threads allocate into the process-wide set.
+//! Each thread allocates through its own `StyleStructArenas`. Style worker
+//! threads register theirs, so that the main thread can retire them before
+//! a collection. Threads other than the main thread and style workers share
+//! one set of allocators.
 //!
-//! `collect_garbage` runs on the main thread at a point where no style or
-//! layout code is on the stack. It moves every struct that a live
-//! `ComputedValues` references into fresh arenas and destroys the rest.
+//! `collect_garbage` runs on the main thread when no style traversal is in
+//! progress and no `StyleBuilder` is alive. It marks every struct that a
+//! live `ComputedValues` references and destroys the rest.
 
 use crate::properties::{
-    ComputedValues, StyleStructArenas, StyleStructCollector, add_unseen_struct_bytes,
-    computed_values_arena,
+    ComputedValues, StyleStructArenas, add_unseen_struct_bytes, computed_values_arena,
+    mark_style_structs, style_struct_chunk_bytes, style_struct_used_bytes, sweep_style_structs,
 };
 use crate::thread_state;
-use arc_arena::TypedArena;
+use arc_arena::LocalAllocator;
 use parking_lot::Mutex;
 use std::cell::{Cell, UnsafeCell};
 use std::fmt;
@@ -32,9 +32,9 @@ use std::ptr::NonNull;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// A style struct type with an arena in `StyleStructArenas`.
-pub trait ArenaAllocated: Sized {
-    /// Returns the arena for `Self` in `arenas`.
-    fn arena(arenas: &StyleStructArenas) -> &TypedArena<Self>;
+pub trait ArenaAllocated: Sized + 'static {
+    /// Returns the allocator for `Self` in `arenas`.
+    fn arena(arenas: &StyleStructArenas) -> &LocalAllocator<Self>;
 
     /// Copy-constructs `self` into the uninitialized `dst`.
     ///
@@ -175,22 +175,17 @@ struct LocalArenas {
 #[derive(Clone, Copy, PartialEq)]
 struct WorkerArenasPtr(*mut StyleStructArenas);
 
-// SAFETY: See `merge_worker_arenas`.
+// SAFETY: See `for_each_idle_arenas`.
 unsafe impl Send for WorkerArenasPtr {}
 
 /// The arenas of the live style worker threads.
 static WORKER_ARENAS: Mutex<Vec<WorkerArenasPtr>> = Mutex::new(Vec::new());
 
-/// Arenas whose owning thread exited or finished a traversal.
+/// The allocators of threads other than the main thread and style workers.
 static SHARED_ARENAS: Mutex<Option<StyleStructArenas>> = Mutex::new(None);
 
-fn append_to_shared(arenas: StyleStructArenas) {
-    let mut shared = SHARED_ARENAS.lock();
-    match *shared {
-        Some(ref shared) => shared.append(arenas),
-        None => *shared = Some(arenas),
-    }
-}
+/// Bytes of structs that exited threads allocated since the last collection.
+static EXITED_THREADS_ALLOCATED_BYTES: AtomicUsize = AtomicUsize::new(0);
 
 impl LocalArenas {
     fn new() -> Self {
@@ -212,14 +207,16 @@ impl LocalArenas {
 
 impl Drop for LocalArenas {
     fn drop(&mut self) {
-        // Hold the registry lock until the arenas are moved out, so that
-        // `merge_worker_arenas` doesn't see a half-destroyed thread.
+        // Hold the registry lock until the allocators are retired, so that
+        // the main thread doesn't see a half-destroyed thread.
         let mut workers = WORKER_ARENAS.lock();
         if self.registered.get() {
             let ptr = WorkerArenasPtr(self.arenas.get());
             workers.retain(|p| *p != ptr);
         }
-        append_to_shared(std::mem::take(self.arenas.get_mut()));
+        let arenas = self.arenas.get_mut();
+        arenas.retire();
+        EXITED_THREADS_ALLOCATED_BYTES.fetch_add(arenas.take_allocated_bytes(), Ordering::Relaxed);
     }
 }
 
@@ -237,7 +234,7 @@ fn with_arenas<R>(f: impl FnOnce(&StyleStructArenas) -> R) -> R {
             _ => {},
         }
         // SAFETY: Only this thread touches its arenas, except for
-        // `merge_worker_arenas`, which runs while this thread is idle.
+        // `for_each_idle_arenas`, which runs while this thread is idle.
         Some((f.take().unwrap())(unsafe { &*local.arenas.get() }))
     });
     match result {
@@ -259,36 +256,47 @@ fn register_worker(local: &LocalArenas) {
     local.registered.set(true);
 }
 
-/// Moves the arenas of all style worker threads into the process-wide set.
+/// Calls `f` with the allocators of every thread. `shared` is the locked
+/// content of `SHARED_ARENAS`, so that other threads can't allocate while
+/// the caller holds the lock.
 ///
 /// # Safety
 ///
-/// No style worker thread may allocate style structs while this runs. This
-/// holds on the main thread after a parallel traversal has completed, because
-/// style workers only compute styles during traversals.
-pub unsafe fn merge_worker_arenas() {
-    let workers = WORKER_ARENAS.lock();
-    for worker in workers.iter() {
-        let arenas = unsafe { std::mem::take(&mut *worker.0) };
-        append_to_shared(arenas);
+/// Must run on the main thread with no style traversal in progress. Style
+/// workers are idle then, because they only compute styles during
+/// traversals.
+unsafe fn for_each_idle_arenas(
+    shared: &Option<StyleStructArenas>,
+    mut f: impl FnMut(&StyleStructArenas),
+) {
+    if let Some(ref shared) = *shared {
+        f(shared);
     }
+    for worker in WORKER_ARENAS.lock().iter() {
+        f(unsafe { &*worker.0 });
+    }
+    let _ = LOCAL_ARENAS.try_with(|local| f(unsafe { &*local.arenas.get() }));
 }
 
-/// The arena size after the last collection.
+/// The bytes of structs that survived the last collection.
 static LIVE_BYTES_AFTER_LAST_COLLECTION: AtomicUsize = AtomicUsize::new(0);
 
-/// The value of `used_bytes` at the last call of `maybe_collect_garbage`, or
-/// after the last collection.
+/// The value of `used_bytes` at the last call of `maybe_collect_garbage`.
 static USED_BYTES_AT_LAST_CHECK: AtomicUsize = AtomicUsize::new(0);
 
-/// Returns the bytes of the structs in the main thread's and the shared
-/// arenas. Style worker arenas are empty outside traversals.
-fn used_bytes() -> usize {
-    let shared_bytes = SHARED_ARENAS.lock().as_ref().map_or(0, |a| a.used_bytes());
-    let local_bytes = LOCAL_ARENAS
-        .try_with(|local| unsafe { (*local.arenas.get()).used_bytes() })
-        .unwrap_or(0);
-    shared_bytes + local_bytes
+/// Returns the bytes of the structs that survived the last collection plus
+/// the bytes allocated since. This is an upper bound of the allocated
+/// structs, because freed slots are reused.
+///
+/// # Safety
+///
+/// See `for_each_idle_arenas`.
+unsafe fn used_bytes() -> usize {
+    let mut bytes = LIVE_BYTES_AFTER_LAST_COLLECTION.load(Ordering::Relaxed)
+        + EXITED_THREADS_ALLOCATED_BYTES.load(Ordering::Relaxed);
+    let shared = SHARED_ARENAS.lock();
+    unsafe { for_each_idle_arenas(&shared, |arenas| bytes += arenas.allocated_bytes()) };
+    bytes
 }
 
 /// Runs `collect_garbage` if the arenas have grown enough since the last
@@ -300,17 +308,34 @@ fn used_bytes() -> usize {
 ///
 /// See `collect_garbage`.
 pub unsafe fn maybe_collect_garbage() -> bool {
-    let used = used_bytes();
+    let used = unsafe { used_bytes() };
     let changed = USED_BYTES_AT_LAST_CHECK.swap(used, Ordering::Relaxed) != used;
-    let live = LIVE_BYTES_AFTER_LAST_COLLECTION.load(Ordering::Relaxed);
-    let growth_percent = static_prefs::pref!("layout.css.style-struct-gc.growth-percent") as usize;
-    let min_bytes =
-        static_prefs::pref!("layout.css.style-struct-gc.min-megabytes") as usize * 1024 * 1024;
-    if used < min_bytes.max(live * growth_percent / 100) {
+    if !should_collect(used) {
         return changed;
     }
     unsafe { collect_garbage() };
     true
+}
+
+/// Like `maybe_collect_garbage`, for the end of a style flush. Scripts that
+/// restyle in a loop never return to the refresh driver, so without this
+/// their garbage would grow without bound.
+///
+/// # Safety
+///
+/// See `collect_garbage`.
+pub unsafe fn maybe_collect_garbage_after_style_flush() {
+    if should_collect(unsafe { used_bytes() }) {
+        unsafe { collect_garbage() };
+    }
+}
+
+fn should_collect(used: usize) -> bool {
+    let live = LIVE_BYTES_AFTER_LAST_COLLECTION.load(Ordering::Relaxed);
+    let growth_percent = static_prefs::pref!("layout.css.style-struct-gc.growth-percent") as usize;
+    let min_bytes =
+        static_prefs::pref!("layout.css.style-struct-gc.min-megabytes") as usize * 1024 * 1024;
+    used >= min_bytes.max(live * growth_percent / 100)
 }
 
 /// Collects garbage if more than a megabyte of structs was allocated since
@@ -323,7 +348,7 @@ pub unsafe fn maybe_collect_garbage() -> bool {
 /// See `collect_garbage`.
 pub unsafe fn collect_garbage_when_idle() {
     let live = LIVE_BYTES_AFTER_LAST_COLLECTION.load(Ordering::Relaxed);
-    if used_bytes() > live + 1024 * 1024 {
+    if unsafe { used_bytes() } > live + 1024 * 1024 {
         unsafe { collect_garbage() };
     }
     release_chunk_pool();
@@ -335,42 +360,46 @@ pub fn release_chunk_pool() {
     arc_arena::set_chunk_pool_limit(0);
 }
 
-/// Moves every style struct that a live `ComputedValues` references into
-/// fresh arenas, and destroys the others.
+/// Destroys every style struct that no live `ComputedValues` references.
+/// Structs don't move.
 ///
 /// # Safety
 ///
 /// Must run on the main thread, with no style traversal in progress. No
-/// other thread may compute styles or read `ComputedValues`. No pointer to a
-/// style struct may exist outside a `ComputedValues`: in particular, no
-/// `StyleBuilder` may be alive and no style or layout code may be on the
-/// stack.
+/// other thread may compute styles, or create, drop or read
+/// `ComputedValues`. Every pointer
+/// to a style struct must be in a live `ComputedValues` or be a document-
+/// independent default struct: in particular, no `StyleBuilder` may be
+/// alive.
 pub unsafe fn collect_garbage() {
     debug_assert!(thread_state::get().is_layout() && !thread_state::get().is_worker());
-    unsafe { merge_worker_arenas() };
-    let old = SHARED_ARENAS.lock().take().unwrap_or_default();
-    let _ = LOCAL_ARENAS.try_with(|local| {
-        old.append(std::mem::take(unsafe { &mut *local.arenas.get() }));
-    });
     let start = gecko_profiler::ProfilerTime::now();
-    let old_bytes = old.allocated_bytes();
-    let mut collector = StyleStructCollector::new(old);
+    // Hold the lock so that other threads can't allocate during the sweep.
+    let shared = SHARED_ARENAS.lock();
+    unsafe {
+        for_each_idle_arenas(&shared, |arenas| {
+            arenas.retire();
+            arenas.take_allocated_bytes();
+        })
+    };
+    EXITED_THREADS_ALLOCATED_BYTES.store(0, Ordering::Relaxed);
     let mut live_values = 0;
-    for values in computed_values_arena().iter() {
-        unsafe { collector.relocate(ComputedValues::inner_ptr(values.raw_ptr().as_ptr())) };
-        live_values += 1;
-    }
-    let (new, garbage) = collector.finish();
-    let new_bytes = new.allocated_bytes();
-    LIVE_BYTES_AFTER_LAST_COLLECTION.store(new.used_bytes(), Ordering::Relaxed);
-    USED_BYTES_AT_LAST_CHECK.store(new.used_bytes(), Ordering::Relaxed);
-    append_to_shared(new);
-    // Let the garbage's chunks serve the allocations until the next
-    // collection, up to the size of the live structs. The next collection
-    // runs when the arenas have grown by that much.
-    arc_arena::set_chunk_pool_limit(new_bytes);
-    let garbage_structs = garbage.len();
-    drop(garbage);
+    // SAFETY: Per this function's requirements, no other thread creates or
+    // drops `ComputedValues` now.
+    unsafe {
+        computed_values_arena().for_each_live_unsynchronized(|values| {
+            mark_style_structs(ComputedValues::inner_ptr(values.as_ptr()));
+            live_values += 1;
+        })
+    };
+    // Let the pool take every chunk that the sweep frees. The heaps held
+    // them until now, so this doesn't raise the peak, and the next
+    // allocations reuse them instead of faulting in new memory.
+    arc_arena::set_chunk_pool_limit(usize::MAX);
+    let stats = unsafe { sweep_style_structs() };
+    drop(shared);
+    LIVE_BYTES_AFTER_LAST_COLLECTION.store(stats.live_bytes, Ordering::Relaxed);
+    arc_arena::set_chunk_pool_limit(stats.freed_chunks * arc_arena::CHUNK_BYTES);
     gecko_profiler::add_text_marker(
         "StyleStructGC",
         gecko_profiler::ProfilingCategoryPair::Layout(None),
@@ -379,11 +408,11 @@ pub unsafe fn collect_garbage() {
             ..Default::default()
         },
         &format!(
-            "{} live ComputedValues, {} structs destroyed, {} KB -> {} KB",
+            "{} live ComputedValues, {} structs destroyed, {} KB live, {} chunks freed",
             live_values,
-            garbage_structs,
-            old_bytes / 1024,
-            new_bytes / 1024
+            stats.dropped,
+            stats.live_bytes / 1024,
+            stats.freed_chunks,
         ),
     );
 }
@@ -396,7 +425,7 @@ pub struct ArenaMemoryStats {
     /// Bytes of allocated style structs, reachable or not.
     pub struct_used_bytes: usize,
     /// Bytes of distinct style structs that a live `ComputedValues`
-    /// references, including the leaked default structs.
+    /// references, including the default structs.
     pub struct_reachable_bytes: usize,
     /// Bytes of freed chunks kept for reuse.
     pub chunk_pool_bytes: usize,
@@ -414,19 +443,12 @@ pub struct ArenaMemoryStats {
 pub unsafe fn memory_stats() -> ArenaMemoryStats {
     debug_assert!(thread_state::get().is_layout() && !thread_state::get().is_worker());
     let mut stats = ArenaMemoryStats::default();
-    let mut add = |arenas: &StyleStructArenas| {
-        stats.struct_chunk_bytes += arenas.allocated_bytes();
-        stats.struct_used_bytes += arenas.used_bytes();
-    };
-    if let Some(ref shared) = *SHARED_ARENAS.lock() {
-        add(shared);
+    {
+        let shared = SHARED_ARENAS.lock();
+        unsafe { for_each_idle_arenas(&shared, StyleStructArenas::retire) };
+        stats.struct_chunk_bytes = style_struct_chunk_bytes();
+        stats.struct_used_bytes = unsafe { style_struct_used_bytes() };
     }
-    // SAFETY: Style workers are idle outside traversals; see
-    // `merge_worker_arenas`.
-    for worker in WORKER_ARENAS.lock().iter() {
-        add(unsafe { &*worker.0 });
-    }
-    let _ = LOCAL_ARENAS.try_with(|local| add(unsafe { &*local.arenas.get() }));
 
     let cv_arena = computed_values_arena();
     let mut seen = rustc_hash::FxHashSet::default();
@@ -446,17 +468,19 @@ pub unsafe fn memory_stats() -> ArenaMemoryStats {
     stats
 }
 
-/// Drops every arena-allocated style struct.
+/// Drops every style struct except the document-independent default
+/// structs.
 ///
 /// # Safety
 ///
 /// Must run on the main thread at shutdown. No style struct may be accessed
 /// afterwards, and no style worker may be computing styles.
 pub unsafe fn free_all_arenas() {
-    unsafe { merge_worker_arenas() };
-    let shared = SHARED_ARENAS.lock().take();
-    drop(shared);
-    let _ =
-        LOCAL_ARENAS.try_with(|local| drop(unsafe { std::mem::take(&mut *local.arenas.get()) }));
+    {
+        let shared = SHARED_ARENAS.lock();
+        unsafe { for_each_idle_arenas(&shared, StyleStructArenas::retire) };
+        // Nothing is marked, so this destroys everything.
+        unsafe { sweep_style_structs() };
+    }
     arc_arena::set_chunk_pool_limit(0);
 }

@@ -245,6 +245,20 @@ pub unsafe extern "C" fn Servo_MaybeCollectStyleStructGarbage() -> bool {
     unsafe { style::gecko::style_struct_arena::maybe_collect_garbage() }
 }
 
+/// Destroys unreachable style structs if enough of them have accumulated.
+/// For the end of a style flush.
+///
+/// # Safety
+///
+/// Must be called on the main thread with no style traversal in progress
+/// and no `StyleBuilder` alive. Unlike `Servo_MaybeCollectStyleStructGarbage`,
+/// layout code may be on the stack, because structs don't move and a struct
+/// that a live `ComputedStyle` references is never destroyed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn Servo_MaybeCollectStyleStructGarbageAfterStyleFlush() {
+    unsafe { style::gecko::style_struct_arena::maybe_collect_garbage_after_style_flush() };
+}
+
 /// Destroys unreachable style structs, if there may be any, and frees the
 /// arena chunks that were kept for reuse.
 ///

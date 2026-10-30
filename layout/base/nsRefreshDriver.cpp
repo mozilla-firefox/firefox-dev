@@ -387,8 +387,8 @@ class RefreshDriverTimer {
     TickRefreshDrivers(aId, now, mContentRefreshDrivers);
     TickRefreshDrivers(aId, now, mRootRefreshDrivers);
 
-    // No style or layout code is on the stack here, so style structs may
-    // move.
+    // No style traversal is in progress here, so unreachable style structs
+    // may be destroyed.
     MOZ_ASSERT(!ServoStyleSet::IsInServoTraversal());
     MaybeCollectStyleStructGarbage();
 

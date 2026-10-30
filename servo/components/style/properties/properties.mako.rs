@@ -1627,7 +1627,11 @@ pub mod style_structs {
 
 
 #[cfg(feature = "gecko")]
-pub use super::gecko::{computed_values_arena, ComputedValues, ComputedValuesInner, StyleStructArenas, StyleStructCollector, add_unseen_struct_bytes};
+pub use super::gecko::{
+    add_unseen_struct_bytes, computed_values_arena, mark_style_structs, style_struct_chunk_bytes,
+    style_struct_used_bytes, sweep_style_structs, ComputedValues, ComputedValuesInner,
+    StyleStructArenas,
+};
 
 /// The reference-counted pointer type that holds `ComputedValues`.
 #[cfg(feature = "gecko")]

@@ -136,13 +136,6 @@ where
         );
     });
 
-    // SAFETY: The scope above has joined all the work it spawned on the
-    // style workers.
-    #[cfg(feature = "gecko")]
-    if pool.is_some() {
-        unsafe { crate::gecko::style_struct_arena::merge_worker_arenas() };
-    }
-
     // Collect statistics from thread-locals if requested.
     if dump_stats || report_stats {
         let mut aggregate = PerThreadTraversalStatistics::default();

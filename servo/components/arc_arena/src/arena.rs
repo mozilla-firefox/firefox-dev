@@ -624,6 +624,34 @@ impl<T> ArcArena<T> {
         }
     }
 
+    /// Calls `f` with a pointer to every value that has a nonzero refcount,
+    /// without touching the refcounts. This avoids the atomic increment and
+    /// decrement per value that `iter` does.
+    ///
+    /// # Safety
+    ///
+    /// No other thread may allocate a value in this arena or drop a value's
+    /// last reference while this runs. `f` must not do either.
+    pub unsafe fn for_each_live_unsynchronized(&self, mut f: impl FnMut(NonNull<T>)) {
+        let storage = self.storage();
+        let slots_offset = storage.slots_offset;
+        let slot_size = storage.slot_layout.size();
+        let mut chunk_ptr: *const ArcArenaChunkHeader = storage.head_chunk.load(Acquire);
+        while !chunk_ptr.is_null() {
+            let chunk = &*chunk_ptr;
+            let initialized_count = chunk.initialized_count.load(Acquire);
+            for index in 0..initialized_count {
+                let header =
+                    ArcArenaChunkHeader::slot_at_index(chunk_ptr, index, slots_offset, slot_size);
+                let combined = header.as_ref().refcount.load(Relaxed);
+                if is_active_arena_slot(combined) && get_refcount(combined) != 0 {
+                    f(ArcSlotHeader::value_from_header_ptr::<T>(header));
+                }
+            }
+            chunk_ptr = chunk.next_chunk;
+        }
+    }
+
     /// Returns the number of slots owned by user code.
     ///
     /// This includes:

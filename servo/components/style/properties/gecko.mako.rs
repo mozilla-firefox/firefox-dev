@@ -26,7 +26,7 @@ use crate::rule_tree::StrongRuleNode;
 use crate::selector_parser::PseudoElement;
 use crate::gecko::style_struct_arena::{ArenaAllocated, OwnedStyleStruct, StyleStructPtr};
 use crate::properties::ComputedValuesArc;
-use arc_arena::{Arc, ArcArena, CopyCollector, Garbage, LocalFreeList, TypedArena};
+use arc_arena::{Arc, ArcArena, Heap, LocalAllocator, LocalFreeList};
 use std::mem::{forget, MaybeUninit, ManuallyDrop};
 use std::{ops, ptr};
 use crate::values;
@@ -44,108 +44,117 @@ pub mod style_structs {
     % endfor
 }
 
-/// One arena per style struct type.
-#[derive(Default)]
+% for style_struct in data.style_structs:
+static ${style_struct.ident.upper()}_HEAP: Heap<style_structs::${style_struct.name}> = Heap::new();
+% endfor
+
+/// One allocator per style struct type, for one thread.
 pub struct StyleStructArenas {
     % for style_struct in data.style_structs:
-    ${style_struct.ident}: TypedArena<style_structs::${style_struct.name}>,
+    ${style_struct.ident}: LocalAllocator<style_structs::${style_struct.name}>,
     % endfor
 }
 
-impl StyleStructArenas {
-    /// Moves all of `other`'s structs into `self`, without copying them.
-    pub fn append(&self, other: StyleStructArenas) {
-        % for style_struct in data.style_structs:
-        self.${style_struct.ident}.append(other.${style_struct.ident});
-        % endfor
+impl Default for StyleStructArenas {
+    fn default() -> Self {
+        Self {
+            % for style_struct in data.style_structs:
+            ${style_struct.ident}: LocalAllocator::new(&${style_struct.ident.upper()}_HEAP),
+            % endfor
+        }
     }
 }
 
 impl StyleStructArenas {
-    /// Returns the bytes taken up by structs, including unreachable ones.
-    pub fn used_bytes(&self) -> usize {
-        0
+    /// Gives the allocators' unused slots back to the heaps, as a sweep
+    /// requires.
+    pub fn retire(&self) {
         % for style_struct in data.style_structs:
-        + self.${style_struct.ident}.len() * std::mem::size_of::<style_structs::${style_struct.name}>()
+        self.${style_struct.ident}.retire();
         % endfor
     }
 
-    /// Returns the bytes of chunk memory held by the arenas, including
-    /// unreachable structs and unused space.
+    /// Returns the bytes of structs allocated since the last call of
+    /// `take_allocated_bytes`.
     pub fn allocated_bytes(&self) -> usize {
         0
         % for style_struct in data.style_structs:
-        + self.${style_struct.ident}.allocated_bytes()
+        + self.${style_struct.ident}.allocated_count() * std::mem::size_of::<style_structs::${style_struct.name}>()
         % endfor
     }
-}
 
-/// Copies the style structs that some `ComputedValues` still references into
-/// fresh arenas.
-pub struct StyleStructCollector {
-    % for style_struct in data.style_structs:
-    ${style_struct.ident}: CopyCollector<style_structs::${style_struct.name}>,
-    % endfor
-}
-
-/// The structs left behind by a `StyleStructCollector`. Dropping it destroys
-/// them.
-pub struct StyleStructGarbage {
-    % for style_struct in data.style_structs:
-    #[allow(dead_code)]
-    ${style_struct.ident}: Garbage<style_structs::${style_struct.name}>,
-    % endfor
-}
-
-impl StyleStructCollector {
-    /// Starts a collection of all the structs in `old`.
-    pub fn new(old: StyleStructArenas) -> Self {
-        Self {
-            % for style_struct in data.style_structs:
-            ${style_struct.ident}: CopyCollector::new(old.${style_struct.ident}),
-            % endfor
-        }
-    }
-
-    /// Moves the structs of `values` into the new arenas, unless that already
-    /// happened through another `ComputedValues`, and updates its pointers.
-    ///
-    /// # Safety
-    ///
-    /// `values` must be live. Structs that aren't in the arenas passed to
-    /// `new`, such as the document-independent default structs, stay where
-    /// they are. Nothing else may access `values` or the structs during the
-    /// collection.
-    pub unsafe fn relocate(&mut self, values: *mut ComputedValuesInner) {
-        unsafe {
-            % for style_struct in data.style_structs:
-            {
-                let slot = &mut (*values).${style_struct.gecko_name}
-                    as *mut *const _ as *mut ptr::NonNull<style_structs::${style_struct.name}>;
-                self.${style_struct.ident}.relocate(&mut *slot);
-            }
-            % endfor
-        }
-    }
-
-    /// Returns the new arenas, and the unreachable structs of the old ones.
-    pub fn finish(self) -> (StyleStructArenas, StyleStructGarbage) {
+    /// Returns `allocated_bytes` and resets it to zero.
+    pub fn take_allocated_bytes(&self) -> usize {
+        0
         % for style_struct in data.style_structs:
-        let (new_${style_struct.ident}, ${style_struct.ident}) = self.${style_struct.ident}.finish();
+        + self.${style_struct.ident}.take_allocated_count() * std::mem::size_of::<style_structs::${style_struct.name}>()
         % endfor
-        (
-            StyleStructArenas {
-                % for style_struct in data.style_structs:
-                ${style_struct.ident}: new_${style_struct.ident},
-                % endfor
-            },
-            StyleStructGarbage {
-                % for style_struct in data.style_structs:
-                ${style_struct.ident},
-                % endfor
-            },
-        )
     }
+}
+
+/// Marks the style structs of `values` as reachable.
+///
+/// # Safety
+///
+/// `values` must be live, and no sweep may run concurrently.
+#[inline]
+pub unsafe fn mark_style_structs(values: *const ComputedValuesInner) {
+    unsafe {
+        % for style_struct in data.style_structs:
+        ${style_struct.ident.upper()}_HEAP.mark((*values).${style_struct.gecko_name} as *const style_structs::${style_struct.name});
+        % endfor
+    }
+}
+
+/// What `sweep_style_structs` did.
+#[derive(Default)]
+pub struct StyleStructSweepStats {
+    /// Bytes of structs that survived.
+    pub live_bytes: usize,
+    /// The number of structs that were destroyed.
+    pub dropped: usize,
+    /// The number of chunks that became empty.
+    pub freed_chunks: usize,
+}
+
+/// Destroys every style struct that `mark_style_structs` didn't mark since
+/// the last sweep.
+///
+/// # Safety
+///
+/// See `Heap::sweep`.
+pub unsafe fn sweep_style_structs() -> StyleStructSweepStats {
+    let mut stats = StyleStructSweepStats::default();
+    % for style_struct in data.style_structs:
+    {
+        let s = unsafe { ${style_struct.ident.upper()}_HEAP.sweep() };
+        stats.live_bytes += s.live * std::mem::size_of::<style_structs::${style_struct.name}>();
+        stats.dropped += s.dropped;
+        stats.freed_chunks += s.freed_chunks;
+    }
+    % endfor
+    stats
+}
+
+/// Returns the bytes of chunk memory held by the style struct heaps.
+pub fn style_struct_chunk_bytes() -> usize {
+    arc_arena::CHUNK_BYTES * (0
+    % for style_struct in data.style_structs:
+        + ${style_struct.ident.upper()}_HEAP.chunk_count()
+    % endfor
+    )
+}
+
+/// Returns the bytes of allocated style structs, reachable or not.
+///
+/// # Safety
+///
+/// See `Heap::allocated_count`.
+pub unsafe fn style_struct_used_bytes() -> usize {
+    0
+    % for style_struct in data.style_structs:
+    + unsafe { ${style_struct.ident.upper()}_HEAP.allocated_count() } * std::mem::size_of::<style_structs::${style_struct.name}>()
+    % endfor
 }
 
 /// Adds the size of each style struct of `values` whose address is not in
@@ -167,20 +176,10 @@ pub unsafe fn add_unseen_struct_bytes(
     bytes
 }
 
-impl StyleStructGarbage {
-    /// Returns the number of structs that dropping this destroys.
-    pub fn len(&self) -> usize {
-        0
-        % for style_struct in data.style_structs:
-        + self.${style_struct.ident}.len()
-        % endfor
-    }
-}
-
 % for style_struct in data.style_structs:
 impl ArenaAllocated for style_structs::${style_struct.name} {
     #[inline]
-    fn arena(arenas: &StyleStructArenas) -> &TypedArena<Self> {
+    fn arena(arenas: &StyleStructArenas) -> &LocalAllocator<Self> {
         &arenas.${style_struct.ident}
     }
 
@@ -583,19 +582,20 @@ impl ${style_struct.gecko_struct_name} {
         }
 % else:
         *DEFAULT_${style_struct.ident.upper()}.get_or_init(|| unsafe {
-            let mut result = Box::<${style_struct.gecko_struct_name}>::new_uninit();
-            Gecko_Construct_Default_${style_struct.gecko_ffi_name}(
-                result.as_mut_ptr() as *mut _,
-                std::ptr::null(),
-            );
-            StyleStructPtr::from_static(Box::leak(result.assume_init()))
+            let result = ${style_struct.ident.upper()}_HEAP.alloc_permanent(|result: *mut Self| {
+                Gecko_Construct_Default_${style_struct.gecko_ffi_name}(
+                    result as *mut _,
+                    std::ptr::null(),
+                );
+            });
+            StyleStructPtr::from_static(&*result.as_ptr())
         })
 % endif
     }
 }
 
 % if not style_struct.document_dependent:
-/// The document-independent default struct. It is leaked, not arena-allocated.
+/// The document-independent default struct. It is never freed.
 static DEFAULT_${style_struct.ident.upper()}: std::sync::OnceLock<StyleStructPtr<${style_struct.gecko_struct_name}>> =
     std::sync::OnceLock::new();
 % endif

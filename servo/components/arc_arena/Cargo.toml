@@ -3,7 +3,7 @@ name = "arc_arena"
 version = "0.1.0"
 authors = ["The Servo Project Developers"]
 license = "MPL-2.0"
-description = "A refcounted arena with a free list, and a typed bump arena with a copying collector"
+description = "A refcounted arena with a free list, and a typed heap with a mark-sweep collector"
 edition = "2021"
 
 [lib]
