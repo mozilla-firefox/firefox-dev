@@ -12,7 +12,7 @@ use crate::gecko_bindings::structs::{
 };
 use crate::invalidation::stylesheets::StylesheetInvalidationSet;
 use crate::media_queries::MediaList;
-use crate::properties::ComputedValues;
+use crate::properties::ComputedValuesArc;
 use crate::shared_lock::{SharedRwLockReadGuard, StylesheetGuards};
 use crate::stylesheets::scope_rule::ImplicitScopeRoot;
 use crate::stylesheets::{StylesheetContents, StylesheetInDocument};
@@ -20,7 +20,6 @@ use crate::stylist::Stylist;
 use atomic_refcell::{AtomicRef, AtomicRefCell, AtomicRefMut};
 use malloc_size_of::MallocSizeOfOps;
 use selectors::Element;
-use servo_arc::Arc;
 use std::fmt;
 
 use super::wrapper::GeckoElement;
@@ -208,7 +207,7 @@ impl PerDocumentStyleDataImpl {
     }
 
     /// Get the default computed values for this document.
-    pub fn default_computed_values(&self) -> &Arc<ComputedValues> {
+    pub fn default_computed_values(&self) -> &ComputedValuesArc {
         self.stylist.device().default_computed_values_arc()
     }
 

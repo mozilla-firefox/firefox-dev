@@ -9,13 +9,13 @@ use crate::FxHashMap;
 use crate::computed_value_flags::ComputedValueFlags;
 use crate::context::CascadeInputs;
 use crate::logical_geometry::WritingMode;
+use crate::properties::ComputedValuesArc;
 use crate::properties::{ComputedValues, StyleBuilder};
 use crate::rule_tree::{RuleCascadeFlags, StrongRuleNode};
 use crate::selector_parser::PseudoElement;
 use crate::shared_lock::StylesheetGuards;
 use crate::values::computed::{Context, NonNegativeLength};
 use crate::values::specified::color::ColorSchemeFlags;
-use servo_arc::Arc;
 use smallvec::SmallVec;
 use style_traits::dom::OpaqueNode;
 
@@ -142,7 +142,7 @@ impl CachedConditions {
 /// A TLS cache from rules matched to computed values.
 pub struct RuleCache {
     // FIXME(emilio): Consider using LRUCache or something like that?
-    map: FxHashMap<StrongRuleNode, SmallVec<[(CachedConditions, Arc<ComputedValues>); 1]>>,
+    map: FxHashMap<StrongRuleNode, SmallVec<[(CachedConditions, ComputedValuesArc); 1]>>,
 }
 
 impl Default for RuleCache {
@@ -236,7 +236,7 @@ impl RuleCache {
     pub fn insert_if_possible(
         &mut self,
         guards: &StylesheetGuards,
-        style: &Arc<ComputedValues>,
+        style: &ComputedValuesArc,
         pseudo: Option<&PseudoElement>,
         inputs: &CascadeInputs,
         conditions: &RuleCacheConditions,

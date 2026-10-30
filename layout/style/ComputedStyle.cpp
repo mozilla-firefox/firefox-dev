@@ -390,15 +390,12 @@ ComputedStyle* ComputedStyle::GetCachedLazyPseudoStyle(
   return mCachedInheritingStyles.Lookup(aRequest);
 }
 
-MOZ_DEFINE_MALLOC_ENCLOSING_SIZE_OF(ServoComputedValuesMallocEnclosingSizeOf)
-
 void ComputedStyle::AddSizeOfIncludingThis(nsWindowSizes& aSizes,
                                            size_t* aCVsSize) const {
-  // Note: |this| sits within a servo_arc::Arc, i.e. it is preceded by a
-  // refcount. So we need to measure it with a function that can handle an
-  // interior pointer. We use ServoComputedValuesMallocEnclosingSizeOf to
-  // clearly identify in DMD's output the memory measured here.
-  *aCVsSize += ServoComputedValuesMallocEnclosingSizeOf(this);
+  // Note: |this| sits within a slot of a Rust arena, so there is no
+  // allocation to measure. The arena's slot headers and free slots are
+  // reported by StyleArenaReporter.
+  *aCVsSize += sizeof(ComputedStyle);
   mSource.AddSizeOfExcludingThis(aSizes);
   mCachedInheritingStyles.AddSizeOfIncludingThis(aSizes, aCVsSize);
 }

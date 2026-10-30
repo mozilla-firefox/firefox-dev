@@ -11116,6 +11116,7 @@ PresShell::Observe(nsISupports* aSubject, const char* aTopic,
         mPresContext->IsRootContentDocumentInProcess()) {
       DoUpdateApproximateFrameVisibility(/* aRemoveOnly = */ true);
     }
+    Servo_ReleaseStyleStructChunkPool();
     return NS_OK;
   }
 

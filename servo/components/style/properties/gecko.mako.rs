@@ -25,8 +25,8 @@ use crate::properties::longhands;
 use crate::rule_tree::StrongRuleNode;
 use crate::selector_parser::PseudoElement;
 use crate::gecko::style_struct_arena::{ArenaAllocated, OwnedStyleStruct, StyleStructPtr};
-use arc_arena::TypedArena;
-use servo_arc::{Arc, UniqueArc};
+use crate::properties::ComputedValuesArc;
+use arc_arena::{Arc, ArcArena, CopyCollector, Garbage, LocalFreeList, TypedArena};
 use std::mem::{forget, MaybeUninit, ManuallyDrop};
 use std::{ops, ptr};
 use crate::values;
@@ -61,6 +61,122 @@ impl StyleStructArenas {
     }
 }
 
+impl StyleStructArenas {
+    /// Returns the bytes taken up by structs, including unreachable ones.
+    pub fn used_bytes(&self) -> usize {
+        0
+        % for style_struct in data.style_structs:
+        + self.${style_struct.ident}.len() * std::mem::size_of::<style_structs::${style_struct.name}>()
+        % endfor
+    }
+
+    /// Returns the bytes of chunk memory held by the arenas, including
+    /// unreachable structs and unused space.
+    pub fn allocated_bytes(&self) -> usize {
+        0
+        % for style_struct in data.style_structs:
+        + self.${style_struct.ident}.allocated_bytes()
+        % endfor
+    }
+}
+
+/// Copies the style structs that some `ComputedValues` still references into
+/// fresh arenas.
+pub struct StyleStructCollector {
+    % for style_struct in data.style_structs:
+    ${style_struct.ident}: CopyCollector<style_structs::${style_struct.name}>,
+    % endfor
+}
+
+/// The structs left behind by a `StyleStructCollector`. Dropping it destroys
+/// them.
+pub struct StyleStructGarbage {
+    % for style_struct in data.style_structs:
+    #[allow(dead_code)]
+    ${style_struct.ident}: Garbage<style_structs::${style_struct.name}>,
+    % endfor
+}
+
+impl StyleStructCollector {
+    /// Starts a collection of all the structs in `old`.
+    pub fn new(old: StyleStructArenas) -> Self {
+        Self {
+            % for style_struct in data.style_structs:
+            ${style_struct.ident}: CopyCollector::new(old.${style_struct.ident}),
+            % endfor
+        }
+    }
+
+    /// Moves the structs of `values` into the new arenas, unless that already
+    /// happened through another `ComputedValues`, and updates its pointers.
+    ///
+    /// # Safety
+    ///
+    /// `values` must be live. Structs that aren't in the arenas passed to
+    /// `new`, such as the document-independent default structs, stay where
+    /// they are. Nothing else may access `values` or the structs during the
+    /// collection.
+    pub unsafe fn relocate(&mut self, values: *mut ComputedValuesInner) {
+        unsafe {
+            % for style_struct in data.style_structs:
+            {
+                let slot = &mut (*values).${style_struct.gecko_name}
+                    as *mut *const _ as *mut ptr::NonNull<style_structs::${style_struct.name}>;
+                self.${style_struct.ident}.relocate(&mut *slot);
+            }
+            % endfor
+        }
+    }
+
+    /// Returns the new arenas, and the unreachable structs of the old ones.
+    pub fn finish(self) -> (StyleStructArenas, StyleStructGarbage) {
+        % for style_struct in data.style_structs:
+        let (new_${style_struct.ident}, ${style_struct.ident}) = self.${style_struct.ident}.finish();
+        % endfor
+        (
+            StyleStructArenas {
+                % for style_struct in data.style_structs:
+                ${style_struct.ident}: new_${style_struct.ident},
+                % endfor
+            },
+            StyleStructGarbage {
+                % for style_struct in data.style_structs:
+                ${style_struct.ident},
+                % endfor
+            },
+        )
+    }
+}
+
+/// Adds the size of each style struct of `values` whose address is not in
+/// `seen` yet, and adds those addresses to `seen`.
+///
+/// # Safety
+///
+/// `values` must be live, and no collection may run concurrently.
+pub unsafe fn add_unseen_struct_bytes(
+    values: *const ComputedValuesInner,
+    seen: &mut rustc_hash::FxHashSet<usize>,
+) -> usize {
+    let mut bytes = 0;
+    % for style_struct in data.style_structs:
+    if seen.insert(unsafe { (*values).${style_struct.gecko_name} } as usize) {
+        bytes += std::mem::size_of::<style_structs::${style_struct.name}>();
+    }
+    % endfor
+    bytes
+}
+
+impl StyleStructGarbage {
+    /// Returns the number of structs that dropping this destroys.
+    pub fn len(&self) -> usize {
+        0
+        % for style_struct in data.style_structs:
+        + self.${style_struct.ident}.len()
+        % endfor
+    }
+}
+
 % for style_struct in data.style_structs:
 impl ArenaAllocated for style_structs::${style_struct.name} {
     #[inline]
@@ -77,6 +193,20 @@ impl ArenaAllocated for style_structs::${style_struct.name} {
 }
 % endfor
 
+static COMPUTED_VALUES_ARENA: std::sync::LazyLock<ArcArena<ComputedValues>> =
+    std::sync::LazyLock::new(ArcArena::new);
+
+thread_local! {
+    static COMPUTED_VALUES_FREE_LIST: LocalFreeList = const { LocalFreeList::new() };
+}
+
+/// Returns the arena that holds every `ComputedValues`, so that the style
+/// struct collector can enumerate them.
+#[inline]
+pub fn computed_values_arena() -> &'static ArcArena<ComputedValues> {
+    &COMPUTED_VALUES_ARENA
+}
+
 /// FIXME(emilio): This is completely duplicated with the other properties code.
 pub type ComputedValuesInner = structs::ServoComputedData;
 
@@ -89,6 +219,17 @@ impl ComputedValues {
         &self.0
     }
 
+    /// Returns a pointer to the inner values of `this`, with the provenance
+    /// of `this`.
+    ///
+    /// # Safety
+    ///
+    /// `this` must point to a live `ComputedValues`.
+    #[inline]
+    pub (crate) unsafe fn inner_ptr(this: *mut Self) -> *mut ComputedValuesInner {
+        unsafe { ptr::addr_of_mut!((*this).0.mSource) }
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         pseudo: Option<&PseudoElement>,
@@ -98,11 +239,11 @@ impl ComputedValues {
         effective_zoom: Zoom,
         flags: ComputedValueFlags,
         rules: Option<StrongRuleNode>,
-        visited_style: Option<Arc<ComputedValues>>,
+        visited_style: Option<ComputedValuesArc>,
         % for style_struct in data.style_structs:
         ${style_struct.ident}: StyleStructPtr<style_structs::${style_struct.name}>,
         % endfor
-    ) -> Arc<Self> {
+    ) -> ComputedValuesArc {
         ComputedValuesInner::new(
             pseudo,
             custom_properties,
@@ -118,7 +259,7 @@ impl ComputedValues {
         ).into_outer()
     }
 
-    pub fn default_values(doc: &structs::Document) -> Arc<Self> {
+    pub fn default_values(doc: &structs::Document) -> ComputedValuesArc {
         ComputedValuesInner::new(
             /* pseudo = */ None,
             ComputedCustomProperties::default(),
@@ -135,7 +276,7 @@ impl ComputedValues {
     }
 
     /// Converts the computed values to an Arc<> from a reference.
-    pub fn to_arc(&self) -> Arc<Self> {
+    pub fn to_arc(&self) -> ComputedValuesArc {
         // SAFETY: We're guaranteed to be allocated as an Arc<> since the
         // functions above are the only ones that create ComputedValues
         // instances in Gecko (and that must be the case since ComputedValues'
@@ -229,7 +370,7 @@ impl ComputedValuesInner {
         effective_zoom: Zoom,
         flags: ComputedValueFlags,
         rules: Option<StrongRuleNode>,
-        visited_style: Option<Arc<ComputedValues>>,
+        visited_style: Option<ComputedValuesArc>,
         % for style_struct in data.style_structs:
         ${style_struct.ident}: StyleStructPtr<style_structs::${style_struct.name}>,
         % endfor
@@ -254,7 +395,7 @@ impl ComputedValuesInner {
     }
 
     // Share ComputedValues but with different flags.
-    pub fn clone_with_flags(&self, flags: ComputedValueFlags, pseudo: Option<&PseudoElement>) -> Arc<ComputedValues> {
+    pub fn clone_with_flags(&self, flags: ComputedValueFlags, pseudo: Option<&PseudoElement>) -> ComputedValuesArc {
         Self::new(
             pseudo,
             self.custom_properties.clone(),
@@ -274,9 +415,15 @@ impl ComputedValuesInner {
         ).into_outer()
     }
 
-    fn into_outer(self) -> Arc<ComputedValues> {
+    fn into_outer(self) -> ComputedValuesArc {
         unsafe {
-            let mut arc = UniqueArc::<ComputedValues>::new_uninit();
+            let arena = computed_values_arena();
+            let mut arc = COMPUTED_VALUES_FREE_LIST
+                // SAFETY: The list is only used with this arena, which is
+                // never dropped.
+                .try_with(|local| arena.alloc_uninit_local(local))
+                // The thread-local is gone during thread exit.
+                .unwrap_or_else(|_| arena.alloc_uninit());
             bindings::Gecko_ComputedStyle_Init(
                 arc.as_mut_ptr() as *mut _,
                 &self
@@ -284,7 +431,7 @@ impl ComputedValuesInner {
             // We're simulating move semantics by having C++ do a memcpy and
             // then forgetting it on this end.
             forget(self);
-            UniqueArc::assume_init(arc).shareable()
+            arc.assume_init().into_shared()
         }
     }
 }
@@ -435,18 +582,23 @@ impl ${style_struct.gecko_struct_name} {
             }).shareable()
         }
 % else:
-        static DEFAULT: std::sync::LazyLock<StyleStructPtr<${style_struct.gecko_struct_name}>> = std::sync::LazyLock::new(|| unsafe {
+        *DEFAULT_${style_struct.ident.upper()}.get_or_init(|| unsafe {
             let mut result = Box::<${style_struct.gecko_struct_name}>::new_uninit();
             Gecko_Construct_Default_${style_struct.gecko_ffi_name}(
                 result.as_mut_ptr() as *mut _,
                 std::ptr::null(),
             );
             StyleStructPtr::from_static(Box::leak(result.assume_init()))
-        });
-        *DEFAULT
+        })
 % endif
     }
 }
+
+% if not style_struct.document_dependent:
+/// The document-independent default struct. It is leaked, not arena-allocated.
+static DEFAULT_${style_struct.ident.upper()}: std::sync::OnceLock<StyleStructPtr<${style_struct.gecko_struct_name}>> =
+    std::sync::OnceLock::new();
+% endif
 
 impl Drop for ${style_struct.gecko_struct_name} {
     fn drop(&mut self) {

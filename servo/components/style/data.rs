@@ -10,6 +10,7 @@ use crate::dom::TElement;
 use crate::invalidation::element::invalidator::InvalidationResult;
 use crate::invalidation::element::restyle_hints::RestyleHint;
 use crate::properties::ComputedValues;
+use crate::properties::ComputedValuesArc;
 use crate::selector_parser::{EAGER_PSEUDO_COUNT, PseudoElement, RestyleDamage};
 use crate::style_resolver::{PrimaryStyle, ResolvedElementStyles, ResolvedStyle};
 use crate::traversal_flags::TraversalFlags;
@@ -68,7 +69,7 @@ pub struct EagerPseudoStyles(Option<Arc<EagerPseudoArray>>);
 
 #[derive(Default)]
 struct EagerPseudoArray(EagerPseudoArrayInner);
-type EagerPseudoArrayInner = [Option<Arc<ComputedValues>>; EAGER_PSEUDO_COUNT];
+type EagerPseudoArrayInner = [Option<ComputedValuesArc>; EAGER_PSEUDO_COUNT];
 
 impl Deref for EagerPseudoArray {
     type Target = EagerPseudoArrayInner;
@@ -137,7 +138,7 @@ impl EagerPseudoStyles {
     }
 
     /// Returns a reference to the style for a given eager pseudo, if it exists.
-    pub fn get(&self, pseudo: &PseudoElement) -> Option<&Arc<ComputedValues>> {
+    pub fn get(&self, pseudo: &PseudoElement) -> Option<&ComputedValuesArc> {
         debug_assert!(pseudo.is_eager());
         self.0
             .as_ref()
@@ -145,7 +146,7 @@ impl EagerPseudoStyles {
     }
 
     /// Sets the style for the eager pseudo.
-    pub fn set(&mut self, pseudo: &PseudoElement, value: Arc<ComputedValues>) {
+    pub fn set(&mut self, pseudo: &PseudoElement, value: ComputedValuesArc) {
         if self.0.is_none() {
             self.0 = Some(Arc::new(Default::default()));
         }
@@ -159,7 +160,7 @@ impl EagerPseudoStyles {
 #[derive(Clone, Default)]
 pub struct ElementStyles {
     /// The element's style.
-    pub primary: Option<Arc<ComputedValues>>,
+    pub primary: Option<ComputedValuesArc>,
     /// A list of the styles for the element's eagerly-cascaded pseudo-elements.
     pub pseudos: EagerPseudoStyles,
 }
@@ -182,12 +183,12 @@ pub enum ViewportUnitUsage {
 
 impl ElementStyles {
     /// Returns the primary style.
-    pub fn get_primary(&self) -> Option<&Arc<ComputedValues>> {
+    pub fn get_primary(&self) -> Option<&ComputedValuesArc> {
         self.primary.as_ref()
     }
 
     /// Returns the primary style.  Panic if no style available.
-    pub fn primary(&self) -> &Arc<ComputedValues> {
+    pub fn primary(&self) -> &ComputedValuesArc {
         self.primary.as_ref().unwrap()
     }
 
@@ -327,7 +328,7 @@ pub struct ElementData {
     /// The before-change style of this element for transitions, if the element was restyled during
     /// the current traversal, its before-change style is not its current style, and its children
     /// are going to be traversed too. See StyleResolverForElement::before_change_style.
-    pub before_change_style: Option<Arc<ComputedValues>>,
+    pub before_change_style: Option<ComputedValuesArc>,
 }
 
 impl fmt::Debug for ElementData {

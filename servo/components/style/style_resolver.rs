@@ -10,6 +10,7 @@ use crate::context::{CascadeInputs, ElementCascadeInputs, StyleContext};
 use crate::data::{EagerPseudoStyles, ElementStyles};
 use crate::dom::{TElement, TNode};
 use crate::matching::MatchMethods;
+use crate::properties::ComputedValuesArc;
 use crate::properties::longhands::display::computed_value::T as Display;
 use crate::properties::{AnimationDeclarations, CascadeReparenting, ComputedValues};
 use crate::rule_tree::{RuleCascadeFlags, RuleTree, StrongRuleNode};
@@ -21,7 +22,6 @@ use selectors::matching::{
 };
 #[cfg(feature = "gecko")]
 use selectors::parser::PseudoElement as PseudoElementTrait;
-use servo_arc::Arc;
 
 /// Whether pseudo-elements should be resolved or not.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -52,7 +52,7 @@ struct MatchingResults {
 }
 
 /// A style returned from the resolver machinery.
-pub struct ResolvedStyle(pub Arc<ComputedValues>);
+pub struct ResolvedStyle(pub ComputedValuesArc);
 
 impl ResolvedStyle {
     /// Convenience accessor for the style.
@@ -81,12 +81,12 @@ pub struct ResolvedElementStyles {
 
 impl ResolvedElementStyles {
     /// Convenience accessor for the primary style.
-    pub fn primary_style(&self) -> &Arc<ComputedValues> {
+    pub fn primary_style(&self) -> &ComputedValuesArc {
         &self.primary.style.0
     }
 
     /// Convenience mutable accessor for the style.
-    pub fn primary_style_mut(&mut self) -> &mut Arc<ComputedValues> {
+    pub fn primary_style_mut(&mut self) -> &mut ComputedValuesArc {
         &mut self.primary.style.0
     }
 }
@@ -619,7 +619,7 @@ where
     /// how after_change_style works.
     pub fn resolve_starting_style(
         &mut self,
-        primary_style: &Arc<ComputedValues>,
+        primary_style: &ComputedValuesArc,
     ) -> Option<ResolvedStyle> {
         if !RuleTree::has_starting_style(primary_style.rules()) {
             return None;
@@ -636,7 +636,7 @@ where
     /// Cascades the given (old) rules inheriting from the before-change style of the parent, or its
     /// current style if it doesn't have one, in order to compute the before-change style of the
     /// element for transitions.
-    pub fn before_change_style(&mut self, inputs: CascadeInputs) -> Arc<ComputedValues> {
+    pub fn before_change_style(&mut self, inputs: CascadeInputs) -> ComputedValuesArc {
         let parent_el = self.element.inheritance_parent();
         let parent_data = parent_el.as_ref().and_then(|e| e.borrow_data());
         let parent_style = parent_data.as_ref().map(|d| {
@@ -666,8 +666,8 @@ where
     /// If there is no transition rule in the ComputedValues, it returns None.
     pub fn after_change_style(
         &mut self,
-        primary_style: &Arc<ComputedValues>,
-    ) -> Option<Arc<ComputedValues>> {
+        primary_style: &ComputedValuesArc,
+    ) -> Option<ComputedValuesArc> {
         let rule_node = primary_style.rules();
         let without_transition_rules = self
             .context

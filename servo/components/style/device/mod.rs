@@ -8,11 +8,11 @@ use crate::color::AbsoluteColor;
 #[cfg(feature = "servo")]
 use crate::derives::*;
 use crate::properties::ComputedValues;
+use crate::properties::ComputedValuesArc;
 use crate::substitution::env::CssEnvironment;
 use crate::values::computed::Length;
 use crate::values::computed::font::QueryFontMetricsFlags;
 use parking_lot::RwLock;
-use servo_arc::Arc;
 use std::mem;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
@@ -42,11 +42,11 @@ pub mod servo;
 pub struct Device {
     /// The default computed values for this Device.
     #[cfg_attr(feature = "servo", ignore_malloc_size_of = "Arc is shared")]
-    default_values: Arc<ComputedValues>,
+    default_values: ComputedValuesArc,
     /// Current computed style of the root element, used for calculations of
     /// root font-relative units.
     #[cfg_attr(feature = "servo", ignore_malloc_size_of = "Arc")]
-    root_style: RwLock<Arc<ComputedValues>>,
+    root_style: RwLock<ComputedValuesArc>,
     /// Font size of the root element, used for rem units in other elements.
     root_font_size: AtomicU32,
     /// Line height of the root element, used for rlh units in other elements.
@@ -105,13 +105,13 @@ impl Device {
     }
 
     /// Returns the default computed values as an `Arc`.
-    pub fn default_computed_values_arc(&self) -> &Arc<ComputedValues> {
+    pub fn default_computed_values_arc(&self) -> &ComputedValuesArc {
         &self.default_values
     }
 
     /// Store a pointer to the root element's computed style, for use in
     /// calculation of root font-relative metrics.
-    pub fn set_root_style(&self, style: &Arc<ComputedValues>) {
+    pub fn set_root_style(&self, style: &ComputedValuesArc) {
         *self.root_style.write() = style.clone();
     }
 

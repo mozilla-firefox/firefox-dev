@@ -20,6 +20,7 @@ use crate::dom::TElement;
 use crate::dom::TNode;
 use crate::invalidation::element::restyle_hints::RestyleHint;
 use crate::properties::ComputedValues;
+use crate::properties::ComputedValuesArc;
 use crate::properties::longhands::display::computed_value::T as Display;
 #[cfg(feature = "servo")]
 use crate::rule_tree::RuleCascadeFlags;
@@ -32,7 +33,6 @@ use crate::stylist::RuleInclusion;
 use crate::traversal_flags::TraversalFlags;
 use crate::values::generics::animation::GenericAnimationTimeline;
 use crate::values::specified::animation::Scroller;
-use servo_arc::Arc;
 
 /// Represents the result of comparing an element's old and new style.
 #[derive(Debug)]
@@ -187,8 +187,8 @@ trait PrivateMatchMethods: TElement {
     fn after_change_style(
         &self,
         context: &mut StyleContext<Self>,
-        primary_style: &Arc<ComputedValues>,
-    ) -> Option<Arc<ComputedValues>> {
+        primary_style: &ComputedValuesArc,
+    ) -> Option<ComputedValuesArc> {
         // Actually `PseudoElementResolution` doesn't really matter.
         StyleResolverForElement::new(
             *self,
@@ -314,9 +314,9 @@ trait PrivateMatchMethods: TElement {
     fn maybe_resolve_starting_style(
         &self,
         context: &mut StyleContext<Self>,
-        before_change_style: Option<&Arc<ComputedValues>>,
+        before_change_style: Option<&ComputedValuesArc>,
         new_styles: &ResolvedElementStyles,
-    ) -> Option<Arc<ComputedValues>> {
+    ) -> Option<ComputedValuesArc> {
         // For both cases:
         // If there is no transitions specified we don't have to resolve starting style.
         let new_primary = new_styles.primary_style();
@@ -353,12 +353,14 @@ trait PrivateMatchMethods: TElement {
     fn process_transitions(
         &self,
         context: &mut StyleContext<Self>,
-        before_change_style: Option<&Arc<ComputedValues>>,
+        before_change_style: Option<&ComputedValuesArc>,
         new_styles: &mut ResolvedElementStyles,
-    ) -> Option<Arc<ComputedValues>> {
+    ) -> Option<ComputedValuesArc> {
         // If the before-change style is the new style, the style changed only due to animations or
         // transitions of this element or its ancestors, which shouldn't trigger/update transitions.
-        if before_change_style.is_some_and(|s| Arc::ptr_eq(s, &new_styles.primary.style.0)) {
+        if before_change_style
+            .is_some_and(|s| ComputedValuesArc::ptr_eq(s, &new_styles.primary.style.0))
+        {
             return None;
         }
         let starting_values =
@@ -413,7 +415,7 @@ trait PrivateMatchMethods: TElement {
         context: &mut StyleContext<Self>,
         new_styles: &mut ResolvedElementStyles,
         important_rules_changed: bool,
-        before_change_style: Option<&Arc<ComputedValues>>,
+        before_change_style: Option<&ComputedValuesArc>,
     ) {
         use crate::context::UpdateAnimationsTasks;
         use crate::properties::style_structs::UI;
@@ -640,8 +642,8 @@ trait PrivateMatchMethods: TElement {
     fn process_animations_for_style(
         &self,
         context: &mut StyleContext<Self>,
-        old_values: &Option<Arc<ComputedValues>>,
-        new_values: &Arc<ComputedValues>,
+        old_values: &Option<ComputedValuesArc>,
+        new_values: &ComputedValuesArc,
         pseudo_element: Option<PseudoElement>,
     ) -> bool {
         use crate::animation::{AnimationSetKey, AnimationState};
@@ -919,8 +921,8 @@ pub trait MatchMethods: TElement {
     /// is 'normal' and one of the properties that affects font selection (family, style,
     /// weight, width) has changed.
     fn line_height_likely_changed(
-        old_style: Option<&Arc<ComputedValues>>,
-        new_style: &Arc<ComputedValues>,
+        old_style: Option<&ComputedValuesArc>,
+        new_style: &ComputedValuesArc,
     ) -> bool {
         let old_line_height = old_style.map(|s| *s.get_font().get_line_height());
         let new_line_height = *new_style.get_font().get_line_height();
@@ -953,7 +955,7 @@ pub trait MatchMethods: TElement {
         data: &mut ElementData,
         mut new_styles: ResolvedElementStyles,
         important_rules_changed: bool,
-        before_change_style: Option<Arc<ComputedValues>>,
+        before_change_style: Option<ComputedValuesArc>,
     ) -> RestyleHint {
         // If the element was restyled only due to its own animations, nothing about them can have
         // changed.
@@ -965,7 +967,7 @@ pub trait MatchMethods: TElement {
         let animation_only = !data.hint.has_non_animation_invalidations()
             && before_change_style
                 .as_ref()
-                .is_some_and(|s| Arc::ptr_eq(s, &new_styles.primary.style.0));
+                .is_some_and(|s| ComputedValuesArc::ptr_eq(s, &new_styles.primary.style.0));
         if !animation_only {
             #[cfg(feature = "gecko")]
             self.process_animations(
@@ -989,7 +991,7 @@ pub trait MatchMethods: TElement {
         let old_styles = data.set_styles(new_styles);
         let new_primary_style = data.styles.primary.as_ref().unwrap();
         data.before_change_style =
-            before_change_style.filter(|s| !Arc::ptr_eq(s, new_primary_style));
+            before_change_style.filter(|s| !ComputedValuesArc::ptr_eq(s, new_primary_style));
         let old_primary_style = old_styles.primary.as_ref();
 
         let mut child_restyle_hint = RestyleHint::empty();

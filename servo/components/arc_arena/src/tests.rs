@@ -940,3 +940,91 @@ fn test_arc_borrow_from_ptr() {
     drop(unsafe { Arc::from_raw(raw) });
     assert_eq!(arena.num_live(), 0);
 }
+
+#[test]
+fn test_local_free_list_reuses_slots() {
+    let arena = ArcArena::new();
+    let first: Vec<_> = (0..100u64).map(|i| arena.alloc(i)).collect();
+    let addrs: std::collections::HashSet<_> = first.iter().map(|a| a.raw_ptr()).collect();
+    drop(first);
+    let capacity = arena.capacity();
+    let local = LocalFreeList::new();
+    let second: Vec<_> = (0..100u64)
+        .map(|i| {
+            unsafe { arena.alloc_uninit_local(&local) }
+                .write(i)
+                .into_shared()
+        })
+        .collect();
+    assert_eq!(arena.capacity(), capacity);
+    assert!(second.iter().all(|a| addrs.contains(&a.raw_ptr())));
+    assert_eq!(arena.iter().count(), 100);
+    drop(second);
+    drop(local);
+    assert_eq!(arena.num_live(), 0);
+}
+
+#[test]
+fn test_local_free_list_returns_slots_on_drop() {
+    let arena = ArcArena::new();
+    let first: Vec<_> = (0..10u64).map(|i| arena.alloc(i)).collect();
+    drop(first);
+    let local = LocalFreeList::new();
+    let one = unsafe { arena.alloc_uninit_local(&local) }
+        .write(0)
+        .into_shared();
+    drop(local);
+    let capacity = arena.capacity();
+    let rest: Vec<_> = (0..9u64).map(|i| arena.alloc(i)).collect();
+    assert_eq!(arena.capacity(), capacity);
+    drop((one, rest));
+}
+
+#[test]
+fn test_local_free_lists_share_free_slots() {
+    let arena = ArcArena::new();
+    let first: Vec<_> = (0..1000u64).map(|i| arena.alloc(i)).collect();
+    drop(first);
+    let allocated = arena.allocated_bytes();
+    let locals = [LocalFreeList::new(), LocalFreeList::new()];
+    let second: Vec<_> = (0..1000u64)
+        .map(|i| {
+            unsafe { arena.alloc_uninit_local(&locals[i as usize % 2]) }
+                .write(i)
+                .into_shared()
+        })
+        .collect();
+    assert_eq!(arena.allocated_bytes(), allocated);
+    drop(second);
+    drop(locals);
+    assert_eq!(arena.num_live(), 0);
+}
+
+#[test]
+fn test_local_free_lists_concurrently() {
+    let arena = std::sync::Arc::new(ArcArena::new());
+    let threads: Vec<_> = (0..4)
+        .map(|t| {
+            let arena = arena.clone();
+            std::thread::spawn(move || {
+                let local = LocalFreeList::new();
+                for round in 0..200 {
+                    let arcs: Vec<_> = (0..50usize)
+                        .map(|i| {
+                            unsafe { arena.alloc_uninit_local(&local) }
+                                .write(t * 1_000_000 + round * 100 + i)
+                                .into_shared()
+                        })
+                        .collect();
+                    for (i, a) in arcs.iter().enumerate() {
+                        assert_eq!(**a, t * 1_000_000 + round * 100 + i);
+                    }
+                }
+            })
+        })
+        .collect();
+    for t in threads {
+        t.join().unwrap();
+    }
+    assert_eq!(arena.num_live(), 0);
+}

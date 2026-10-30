@@ -24,6 +24,7 @@ use crate::dom::ElementContext;
 use crate::font_metrics::{FontMetrics, FontMetricsOrientation};
 #[cfg(feature = "gecko")]
 use crate::properties;
+use crate::properties::ComputedValuesArc;
 use crate::properties::{ComputedValues, StyleBuilder};
 use crate::rule_cache::RuleCacheConditions;
 use crate::rule_tree::{CascadeLevel, RuleCascadeFlags};
@@ -298,7 +299,7 @@ impl<'a> Context<'a> {
     pub fn for_container_query_evaluation<F, R>(
         device: &Device,
         stylist: Option<&Stylist>,
-        container_info_and_style: Option<(ContainerInfo, Arc<ComputedValues>)>,
+        container_info_and_style: Option<(ContainerInfo, ComputedValuesArc)>,
         container_size_query: ContainerSizeQuery,
         element_context: &dyn ElementContext,
         f: F,

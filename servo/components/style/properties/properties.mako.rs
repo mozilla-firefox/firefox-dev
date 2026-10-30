@@ -8,9 +8,8 @@
 <% from itertools import groupby %>
 <% from data import PropertyRestrictions, to_camel_case, RULE_VALUES, POSITION_TRY_RULE, SYSTEM_FONT_LONGHANDS, PRIORITARY_PROPERTIES, PRIORITARY_PROPERTY_DEPENDENCIES %>
 
-use servo_arc::Arc;
 #[cfg(feature = "servo")]
-use servo_arc::UniqueArc;
+use servo_arc::{Arc, UniqueArc};
 use std::{ops, ptr, fmt, mem};
 
 #[cfg(feature = "gecko")]
@@ -1628,7 +1627,14 @@ pub mod style_structs {
 
 
 #[cfg(feature = "gecko")]
-pub use super::gecko::{ComputedValues, ComputedValuesInner, StyleStructArenas};
+pub use super::gecko::{computed_values_arena, ComputedValues, ComputedValuesInner, StyleStructArenas, StyleStructCollector, add_unseen_struct_bytes};
+
+/// The reference-counted pointer type that holds `ComputedValues`.
+#[cfg(feature = "gecko")]
+pub type ComputedValuesArc = arc_arena::Arc<ComputedValues>;
+/// The reference-counted pointer type that holds `ComputedValues`.
+#[cfg(feature = "servo")]
+pub type ComputedValuesArc = Arc<ComputedValues>;
 
 #[cfg(feature = "servo")]
 #[derive(Clone, Debug)]
@@ -1659,7 +1665,7 @@ pub struct ComputedValuesInner {
     /// The element's computed values if visited, only computed if there's a
     /// relevant link for this element. A element's "relevant link" is the
     /// element being matched if it is a link or the nearest ancestor link.
-    visited_style: Option<Arc<ComputedValues>>,
+    visited_style: Option<ComputedValuesArc>,
 }
 
 /// The struct that Servo uses to represent computed values.
@@ -1910,7 +1916,7 @@ impl ComputedValues {
         effective_zoom: computed::Zoom,
         flags: ComputedValueFlags,
         rules: Option<StrongRuleNode>,
-        visited_style: Option<Arc<ComputedValues>>,
+        visited_style: Option<ComputedValuesArc>,
         % for style_struct in data.active_style_structs():
         ${style_struct.ident}: Arc<style_structs::${style_struct.name}>,
         % endfor
@@ -2044,7 +2050,7 @@ impl ops::DerefMut for ComputedValues {
 #[cfg(feature = "servo")]
 impl ComputedValuesInner {
     /// Share ComputedValues but with different flags.
-    pub fn clone_with_flags(&self, flags: ComputedValueFlags, pseudo: Option<&PseudoElement>) -> Arc<ComputedValues> {
+    pub fn clone_with_flags(&self, flags: ComputedValueFlags, pseudo: Option<&PseudoElement>) -> ComputedValuesArc {
         Arc::new(ComputedValues {
             inner: Self {
                 custom_properties: self.custom_properties.clone(),
@@ -2276,7 +2282,7 @@ pub struct StyleBuilder<'a> {
     /// The element's style if visited, only computed if there's a relevant link
     /// for this element.  A element's "relevant link" is the element being
     /// matched if it is a link or the nearest ancestor link.
-    pub visited_style: Option<Arc<ComputedValues>>,
+    pub visited_style: Option<ComputedValuesArc>,
     % for style_struct in data.active_style_structs():
         ${style_struct.ident}: StyleStructRef<'a, style_structs::${style_struct.name}>,
     % endfor
@@ -2642,7 +2648,7 @@ impl<'a> StyleBuilder<'a> {
     }
 
     /// Turns this `StyleBuilder` into a proper `ComputedValues` instance.
-    pub fn build(self) -> Arc<ComputedValues> {
+    pub fn build(self) -> ComputedValuesArc {
         ComputedValues::new(
             self.pseudo,
             self.substitution_functions.custom_properties,
@@ -2865,7 +2871,7 @@ size_of_test!(ComputedValues, 248);
 size_of_test!(ComputedValues, 232);
 
 // FFI relies on this.
-size_of_test!(Option<Arc<ComputedValues>>, 8);
+size_of_test!(Option<ComputedValuesArc>, 8);
 
 // There are two reasons for this test to fail:
 //

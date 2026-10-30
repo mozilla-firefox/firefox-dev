@@ -27,13 +27,16 @@ use servo_arc::Arc;
 
 macro_rules! impl_simple_arc_ffi {
     ($ty:ty, $addref:ident, $release:ident) => {
+        impl_simple_arc_ffi!($ty, $addref, $release, Arc<$ty>);
+    };
+    ($ty:ty, $addref:ident, $release:ident, $arc:ty) => {
         /// # Safety
         ///
         /// `obj` must be a valid pointer and Arc-allocated.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $addref(obj: *const $ty) {
             unsafe {
-                std::mem::forget(Arc::from_raw_addrefed(obj));
+                std::mem::forget(<$arc>::from_raw_addrefed(obj));
             }
         }
 
@@ -43,7 +46,7 @@ macro_rules! impl_simple_arc_ffi {
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $release(obj: *const $ty) {
             unsafe {
-                let _ = Arc::from_raw(obj);
+                let _ = <$arc>::from_raw(obj);
             }
         }
     };
@@ -181,7 +184,8 @@ impl_simple_arc_ffi!(
 impl_simple_arc_ffi!(
     ComputedValues,
     Servo_ComputedStyle_AddRef,
-    Servo_ComputedStyle_Release
+    Servo_ComputedStyle_Release,
+    arc_arena::Arc<ComputedValues>
 );
 impl_simple_arc_ffi!(
     AnimationValue,

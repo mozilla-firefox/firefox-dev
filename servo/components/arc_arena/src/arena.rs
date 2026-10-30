@@ -3,6 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use std::alloc::{Layout, alloc, dealloc};
+use std::cell::Cell;
 use std::marker::PhantomData;
 use std::ptr::{self, NonNull};
 use std::sync::Mutex;
@@ -262,6 +263,85 @@ impl ArcArenaStorage {
         }
     }
 
+    /// Like `alloc_slot_header`, but reuses free slots through `local`
+    /// before growing the arena.
+    fn alloc_slot_header_local(&self, local: &LocalFreeList) -> NonNull<ArcSlotHeader> {
+        if let Some(header) = self.claim_local_free_slot(local) {
+            return header;
+        }
+        loop {
+            let head_chunk = self.head_chunk.load(Acquire);
+            if !head_chunk.is_null() {
+                if let Some(header) =
+                    unsafe { ArcArenaChunkHeader::try_alloc_slot(head_chunk, self) }
+                {
+                    return header;
+                }
+            }
+            self.try_allocate_fresh_chunk();
+        }
+    }
+
+    /// Pops a slot from `local`, refilling it with up to
+    /// `LOCAL_FREE_LIST_BATCH` slots from the shared free list if it is
+    /// empty.
+    fn claim_local_free_slot(&self, local: &LocalFreeList) -> Option<NonNull<ArcSlotHeader>> {
+        debug_assert!(local.storage.get().is_null() || local.storage.get() == self.this);
+        let mut head = local.head.get();
+        if head.is_null() {
+            head = self.claim_free_batch()?;
+            local.storage.set(self.this);
+        }
+        let header = unsafe { &*head };
+        local
+            .head
+            .set(header.link_ptr.load(Relaxed) as *mut ArcSlotHeader);
+        debug_assert_eq!(header.refcount.load(Relaxed), REFCOUNT_ARENA_FREE);
+        header.link_ptr.store(self.this as *mut (), Release);
+        Some(unsafe { NonNull::new_unchecked(head) })
+    }
+
+    /// Removes up to `LOCAL_FREE_LIST_BATCH` slots from the shared free list
+    /// and returns them as a null-terminated list.
+    ///
+    /// Taking a bounded batch rather than the whole list keeps one thread
+    /// from hoarding every free slot while other threads grow the arena.
+    /// Like `claim_free_slot`, this holds `free_list_pop_lock`, so the
+    /// nodes below the head can't be popped while the batch is walked, and
+    /// concurrent pushes only make the final CAS fail.
+    fn claim_free_batch(&self) -> Option<*mut ArcSlotHeader> {
+        if self.free_list_head.load(Relaxed).is_null() {
+            return None;
+        }
+        let _guard = self
+            .free_list_pop_lock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        loop {
+            let head = self.free_list_head.load(Acquire);
+            if head.is_null() {
+                return None;
+            }
+            let mut last = head;
+            for _ in 1..LOCAL_FREE_LIST_BATCH {
+                let next = unsafe { &*last }.link_ptr.load(Acquire) as *mut ArcSlotHeader;
+                if next.is_null() {
+                    break;
+                }
+                last = next;
+            }
+            let rest = unsafe { &*last }.link_ptr.load(Acquire) as *mut ArcSlotHeader;
+            if self
+                .free_list_head
+                .compare_exchange(head, rest, Acquire, Relaxed)
+                .is_ok()
+            {
+                unsafe { &*last }.link_ptr.store(ptr::null_mut(), Relaxed);
+                return Some(head);
+            }
+        }
+    }
+
     /// Allocates a fresh chunk and tries to install it as the new head.
     /// Returns without allocating a slot - caller should retry the allocation loop.
     fn try_allocate_fresh_chunk(&self) {
@@ -400,6 +480,52 @@ impl Drop for ArcArenaStorage {
     }
 }
 
+/// The number of free slots that a `LocalFreeList` takes from the shared
+/// free list at a time.
+const LOCAL_FREE_LIST_BATCH: usize = 128;
+
+/// One thread's private list of free slots of an `ArcArena`.
+///
+/// `ArcArena::alloc_uninit_local` takes the arena's free slots in batches
+/// and keeps them here, so that threads don't contend on the shared
+/// free list for every allocation. Dropping the list returns its slots to
+/// the arena.
+///
+/// A list must only be used with one arena, and must not outlive it.
+pub struct LocalFreeList {
+    head: Cell<*mut ArcSlotHeader>,
+    storage: Cell<*mut ArcArenaStorage>,
+}
+
+impl LocalFreeList {
+    pub const fn new() -> Self {
+        LocalFreeList {
+            head: Cell::new(ptr::null_mut()),
+            storage: Cell::new(ptr::null_mut()),
+        }
+    }
+}
+
+impl Default for LocalFreeList {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Drop for LocalFreeList {
+    fn drop(&mut self) {
+        let storage = self.storage.get();
+        let mut head = self.head.get();
+        while !head.is_null() {
+            unsafe {
+                let next = (*head).link_ptr.load(Relaxed) as *mut ArcSlotHeader;
+                (*storage).free_slot(NonNull::new_unchecked(head));
+                head = next;
+            }
+        }
+    }
+}
+
 /// An arena allocator for reference-counted values.
 pub struct ArcArena<T> {
     storage: NonNull<ArcArenaStorage>,
@@ -462,6 +588,24 @@ impl<T> ArcArena<T> {
         UniqueMaybeUninitArc(ptr.cast())
     }
 
+    /// Like `alloc_uninit`, but takes free slots from `local`, which the
+    /// calling thread owns.
+    ///
+    /// # Safety
+    ///
+    /// `local` must only ever be used with this arena, and the arena must
+    /// outlive it.
+    pub unsafe fn alloc_uninit_local(&self, local: &LocalFreeList) -> UniqueMaybeUninitArc<T> {
+        let storage = self.storage();
+        storage.acquire_storage_ref();
+        let header_ptr = storage.alloc_slot_header_local(local);
+        let header = unsafe { header_ptr.as_ref() };
+        let ptr = unsafe { ArcSlotHeader::value_from_header_ptr::<T>(header_ptr) };
+        debug_assert_eq!(header.refcount.load(Relaxed), REFCOUNT_ARENA_FREE);
+        header.refcount.store(REFCOUNT_ARENA_UNIQUE, Release);
+        UniqueMaybeUninitArc(ptr.cast())
+    }
+
     /// Returns an iterator over all live Arcs in the arena.
     ///
     /// The iterator only yields slots in STATE_ACTIVE. It atomically increments
@@ -500,6 +644,21 @@ impl<T> ArcArena<T> {
 
     fn storage(&self) -> &ArcArenaStorage {
         unsafe { self.storage.as_ref() }
+    }
+
+    /// Returns the size of all chunks in bytes, including free and unused
+    /// slots.
+    pub fn allocated_bytes(&self) -> usize {
+        let storage = self.storage();
+        let mut bytes = 0;
+        let mut chunk = storage.head_chunk.load(Acquire) as *const ArcArenaChunkHeader;
+        while !chunk.is_null() {
+            let header = unsafe { &*chunk };
+            bytes += ArcArenaChunkHeader::layout_for_capacity(header.capacity, storage.slot_layout)
+                .size();
+            chunk = header.next_chunk;
+        }
+        bytes
     }
 
     /// Returns the total capacity, i.e. the total number of slots which fit into the allocated space.

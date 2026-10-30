@@ -231,9 +231,9 @@ impl IntermediateComputedKeyframe {
         self,
         element: E,
         context: &SharedStyleContext,
-        base_style: &Arc<ComputedValues>,
+        base_style: &ComputedValuesArc,
         resolver: &mut StyleResolverForElement<E>,
-    ) -> Arc<ComputedValues>
+    ) -> ComputedValuesArc
     where
         E: TElement,
     {
@@ -419,7 +419,7 @@ impl ComputedKeyframe {
         element: E,
         animation: &KeyframesAnimation,
         context: &SharedStyleContext,
-        base_style: &Arc<ComputedValues>,
+        base_style: &ComputedValuesArc,
         default_timing_function: TimingFunction,
         default_composition: AnimationComposition,
         resolver: &mut StyleResolverForElement<E>,
@@ -603,7 +603,7 @@ pub struct Animation {
 
 impl Animation {
     /// Whether or not this animation is cancelled by changes from a new style.
-    fn is_cancelled_in_new_style(&self, new_style: &Arc<ComputedValues>) -> bool {
+    fn is_cancelled_in_new_style(&self, new_style: &ComputedValuesArc) -> bool {
         let new_ui = new_style.get_ui();
         let index = new_ui
             .animation_name_iter()
@@ -1213,7 +1213,7 @@ impl ElementAnimationSet {
     pub fn apply_active_animations(
         &self,
         context: &SharedStyleContext,
-        style: &mut Arc<ComputedValues>,
+        style: &mut ComputedValuesArc,
     ) {
         let now = context.current_time_for_animations;
         let mutable_style = Arc::make_mut(style);
@@ -1289,7 +1289,7 @@ impl ElementAnimationSet {
         &mut self,
         element: E,
         context: &SharedStyleContext,
-        new_style: &Arc<ComputedValues>,
+        new_style: &ComputedValuesArc,
         resolver: &mut StyleResolverForElement<E>,
     ) where
         E: TElement,
@@ -1309,8 +1309,8 @@ impl ElementAnimationSet {
         &mut self,
         might_need_transitions_update: bool,
         context: &SharedStyleContext,
-        old_style: Option<&Arc<ComputedValues>>,
-        after_change_style: &Arc<ComputedValues>,
+        old_style: Option<&ComputedValuesArc>,
+        after_change_style: &ComputedValuesArc,
     ) {
         // If this is the first style, we don't trigger any transitions and we assume
         // there were no previously triggered transitions.
@@ -1373,7 +1373,7 @@ impl ElementAnimationSet {
         property_declaration_id: &PropertyDeclarationId,
         index: usize,
         old_style: &ComputedValues,
-        new_style: &Arc<ComputedValues>,
+        new_style: &ComputedValuesArc,
     ) {
         let style = new_style.get_ui();
         let allow_discrete =
@@ -1764,7 +1764,7 @@ impl DocumentAnimationSet {
 pub fn start_transitions_if_applicable(
     context: &SharedStyleContext,
     old_style: &ComputedValues,
-    new_style: &Arc<ComputedValues>,
+    new_style: &ComputedValuesArc,
     animation_state: &mut ElementAnimationSet,
 ) -> PropertyDeclarationIdSet {
     // See <https://www.w3.org/TR/css-transitions-1/#transitions>
@@ -1812,7 +1812,7 @@ pub fn start_transitions_if_applicable(
 pub fn maybe_start_animations<E>(
     element: E,
     context: &SharedStyleContext,
-    new_style: &Arc<ComputedValues>,
+    new_style: &ComputedValuesArc,
     animation_state: &mut ElementAnimationSet,
     resolver: &mut StyleResolverForElement<E>,
 ) where

@@ -9,7 +9,7 @@ use crate::data::{ElementData, ElementDataFlags, ElementStyles, RestyleKind};
 use crate::dom::{OpaqueNode, TElement, TNode};
 use crate::invalidation::element::restyle_hints::RestyleHint;
 use crate::matching::MatchMethods;
-use crate::properties::ComputedValues;
+use crate::properties::ComputedValuesArc;
 use crate::selector_parser::PseudoElement;
 use crate::sharing::StyleSharingTarget;
 use crate::style_resolver::{
@@ -21,12 +21,11 @@ use hashbrown::HashMap;
 use selectors::matching::SelectorCaches;
 #[cfg(feature = "gecko")]
 use selectors::parser::PseudoElement as PseudoElementTrait;
-use servo_arc::Arc;
 use smallvec::SmallVec;
 
 /// A cache from element reference to known-valid computed style.
 pub type UndisplayedStyleCache =
-    HashMap<selectors::OpaqueElement, servo_arc::Arc<crate::properties::ComputedValues>>;
+    HashMap<selectors::OpaqueElement, crate::properties::ComputedValuesArc>;
 
 /// We use this structure, rather than just returning a boolean from pre_traverse,
 /// to enforce that callers process root invalidations before starting the traversal.
@@ -475,7 +474,7 @@ fn compute_before_change_style<E>(
     hint: RestyleHint,
     kind: &RestyleKind,
     new_styles: &ResolvedElementStyles,
-) -> Option<Arc<ComputedValues>>
+) -> Option<ComputedValuesArc>
 where
     E: TElement,
 {

@@ -29,7 +29,6 @@ use app_units::{AU_PER_PX, Au};
 use euclid::default::Size2D;
 use euclid::{Scale, SideOffsets2D};
 use parking_lot::RwLock;
-use servo_arc::Arc;
 use siphasher::sip::SipHasher13;
 use std::hash::Hasher;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -54,7 +53,7 @@ impl Device {
         let doc = unsafe { &*document };
         let prefs = unsafe { &*bindings::Gecko_GetPrefSheetPrefs(doc) };
         let default_values = ComputedValues::default_values(doc);
-        let root_style = RwLock::new(Arc::clone(&default_values));
+        let root_style = RwLock::new(default_values.clone());
         let mut submit_str = nsString::new();
         unsafe { bindings::Gecko_GetSubmitString(doc, &mut *submit_str) };
         Device {

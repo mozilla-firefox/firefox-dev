@@ -1696,4 +1696,44 @@ UACacheReporter::CollectReports(nsIHandleReportCallback* aHandleReport,
   return NS_OK;
 }
 
+NS_IMPL_ISUPPORTS(StyleArenaReporter, nsIMemoryReporter)
+
+NS_IMETHODIMP
+StyleArenaReporter::CollectReports(nsIHandleReportCallback* aHandleReport,
+                                   nsISupports* aData, bool aAnonymize) {
+  size_t structChunks, structUsed, structReachable, chunkPool, cvChunks, cvLive;
+  Servo_StyleArenas_GetMemoryStats(&structChunks, &structUsed, &structReachable,
+                                   &chunkPool, &cvChunks, &cvLive);
+
+  // Reachable structs and ComputedValues are reported per window.
+  MOZ_COLLECT_REPORT(
+      "explicit/layout/style-arenas/struct-garbage", KIND_HEAP, UNITS_BYTES,
+      structUsed > structReachable ? structUsed - structReachable : 0,
+      "Memory used by style structs that no ComputedValues references and "
+      "that the next style struct collection will destroy.");
+  MOZ_COLLECT_REPORT("explicit/layout/style-arenas/struct-unused", KIND_HEAP,
+                     UNITS_BYTES, structChunks - structUsed,
+                     "Unused space at the end of style struct arena chunks.");
+  MOZ_COLLECT_REPORT("explicit/layout/style-arenas/chunk-pool", KIND_HEAP,
+                     UNITS_BYTES, chunkPool,
+                     "Freed style struct arena chunks kept for reuse.");
+  MOZ_COLLECT_REPORT(
+      "explicit/layout/style-arenas/computed-values-overhead", KIND_HEAP,
+      UNITS_BYTES, cvChunks > cvLive ? cvChunks - cvLive : 0,
+      "Free slots and slot headers in the ComputedValues arena.");
+
+  MOZ_COLLECT_REPORT("style-arenas/struct-chunks", KIND_OTHER, UNITS_BYTES,
+                     structChunks,
+                     "Memory held by style struct arena chunks, excluding "
+                     "the chunk pool.");
+  MOZ_COLLECT_REPORT("style-arenas/struct-reachable", KIND_OTHER, UNITS_BYTES,
+                     structReachable,
+                     "Memory used by distinct style structs that a live "
+                     "ComputedValues references.");
+  MOZ_COLLECT_REPORT("style-arenas/computed-values-chunks", KIND_OTHER,
+                     UNITS_BYTES, cvChunks,
+                     "Memory held by ComputedValues arena chunks.");
+  return NS_OK;
+}
+
 }  // namespace mozilla

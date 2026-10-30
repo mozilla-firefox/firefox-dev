@@ -15,31 +15,127 @@
 
 use std::alloc::{Layout, alloc, dealloc, handle_alloc_error};
 use std::cell::UnsafeCell;
-use std::collections::{HashMap, HashSet};
-use std::hash::{BuildHasherDefault, Hasher};
 use std::marker::PhantomData;
 use std::mem::{self, ManuallyDrop};
 use std::ptr::{self, NonNull};
+use std::sync::Mutex;
 
 const FIRST_CHUNK_BYTES: usize = 4096;
-const MAX_CHUNK_BYTES: usize = 2 * 1024 * 1024;
+const MAX_CHUNK_BYTES: usize = 256 * 1024;
+/// Chunks of a power-of-two size between `FIRST_CHUNK_BYTES` and
+/// `MAX_CHUNK_BYTES` can be recycled through the chunk pool.
+const POOL_SIZE_CLASSES: usize =
+    (MAX_CHUNK_BYTES.trailing_zeros() - FIRST_CHUNK_BYTES.trailing_zeros() + 1) as usize;
+/// The alignment of every chunk, so that pooled chunks fit any element type
+/// with at most this alignment.
+const CHUNK_ALIGN: usize = 64;
+
+/// Freed chunks that new chunks of the same size can reuse, so that they
+/// don't go back to the system allocator. Reused memory is already mapped,
+/// which avoids page faults, and it is not poisoned on free.
+struct ChunkPool {
+    free: [Vec<NonNull<u8>>; POOL_SIZE_CLASSES],
+    bytes: usize,
+    limit: usize,
+}
+
+// SAFETY: The pool only holds unused allocations.
+unsafe impl Send for ChunkPool {}
+
+static CHUNK_POOL: Mutex<ChunkPool> = Mutex::new(ChunkPool {
+    free: [const { Vec::new() }; POOL_SIZE_CLASSES],
+    bytes: 0,
+    limit: 0,
+});
+
+fn pool_size_class(bytes: usize) -> Option<usize> {
+    if bytes.is_power_of_two() && (FIRST_CHUNK_BYTES..=MAX_CHUNK_BYTES).contains(&bytes) {
+        Some((bytes.trailing_zeros() - FIRST_CHUNK_BYTES.trailing_zeros()) as usize)
+    } else {
+        None
+    }
+}
+
+fn chunk_layout(bytes: usize) -> Layout {
+    Layout::from_size_align(bytes, CHUNK_ALIGN).unwrap()
+}
+
+fn pool_lock() -> std::sync::MutexGuard<'static, ChunkPool> {
+    CHUNK_POOL.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Sets how many bytes of freed chunks the process-wide chunk pool may keep
+/// for reuse, and frees any excess. The limit starts at zero.
+pub fn set_chunk_pool_limit(limit: usize) {
+    let mut excess = Vec::new();
+    {
+        let mut pool = pool_lock();
+        pool.limit = limit;
+        let mut class = POOL_SIZE_CLASSES;
+        while pool.bytes > pool.limit && class > 0 {
+            class -= 1;
+            while pool.bytes > pool.limit {
+                let Some(p) = pool.free[class].pop() else {
+                    break;
+                };
+                pool.bytes -= FIRST_CHUNK_BYTES << class;
+                excess.push((p, FIRST_CHUNK_BYTES << class));
+            }
+        }
+    }
+    for (p, bytes) in excess {
+        unsafe { dealloc(p.as_ptr(), chunk_layout(bytes)) };
+    }
+}
+
+/// Returns the number of bytes in the chunk pool.
+pub fn chunk_pool_bytes() -> usize {
+    pool_lock().bytes
+}
+
+fn alloc_chunk(bytes: usize) -> NonNull<u8> {
+    if let Some(class) = pool_size_class(bytes) {
+        let mut pool = pool_lock();
+        if let Some(p) = pool.free[class].pop() {
+            pool.bytes -= bytes;
+            return p;
+        }
+    }
+    let layout = chunk_layout(bytes);
+    let Some(p) = NonNull::new(unsafe { alloc(layout) }) else {
+        handle_alloc_error(layout);
+    };
+    p
+}
+
+unsafe fn free_chunk(p: NonNull<u8>, bytes: usize) {
+    if let Some(class) = pool_size_class(bytes) {
+        let mut pool = pool_lock();
+        if pool.bytes + bytes <= pool.limit {
+            pool.free[class].push(p);
+            pool.bytes += bytes;
+            return;
+        }
+    }
+    dealloc(p.as_ptr(), chunk_layout(bytes));
+}
 
 struct Chunk<T> {
     ptr: NonNull<T>,
+    /// The allocation size.
+    bytes: usize,
     capacity: usize,
     /// The first `len` elements are initialized.
     len: usize,
 }
 
 impl<T> Chunk<T> {
-    fn new(capacity: usize) -> Self {
-        let layout = Layout::array::<T>(capacity).unwrap();
-        let ptr = unsafe { alloc(layout) } as *mut T;
-        let Some(ptr) = NonNull::new(ptr) else {
-            handle_alloc_error(layout);
-        };
+    fn new(bytes: usize) -> Self {
+        let capacity = bytes / mem::size_of::<T>();
+        debug_assert!(capacity > 0);
         Chunk {
-            ptr,
+            ptr: alloc_chunk(bytes).cast(),
+            bytes,
             capacity,
             len: 0,
         }
@@ -54,10 +150,7 @@ impl<T> Chunk<T> {
 
     /// Deallocates the chunk without dropping any elements.
     unsafe fn dealloc(&mut self) {
-        dealloc(
-            self.ptr.as_ptr() as *mut u8,
-            Layout::array::<T>(self.capacity).unwrap(),
-        );
+        free_chunk(self.ptr.cast(), self.bytes);
     }
 }
 
@@ -81,6 +174,7 @@ impl<T> Default for TypedArena<T> {
 impl<T> TypedArena<T> {
     pub fn new() -> Self {
         assert!(mem::size_of::<T>() != 0, "TypedArena doesn't support ZSTs");
+        assert!(mem::align_of::<T>() <= CHUNK_ALIGN);
         TypedArena {
             chunks: UnsafeCell::new(Vec::new()),
             _marker: PhantomData,
@@ -133,12 +227,12 @@ impl<T> TypedArena<T> {
 
     #[cold]
     fn grow(chunks: &mut Vec<Chunk<T>>) -> &mut Chunk<T> {
-        let size = mem::size_of::<T>();
-        let capacity = match chunks.last() {
-            None => (FIRST_CHUNK_BYTES / size).max(1),
-            Some(last) => (last.capacity * 2).min((MAX_CHUNK_BYTES / size).max(1)),
+        let bytes = match chunks.last() {
+            None => FIRST_CHUNK_BYTES,
+            Some(last) => (last.bytes * 2).min(MAX_CHUNK_BYTES),
         };
-        chunks.push(Chunk::new(capacity));
+        let bytes = bytes.max(mem::size_of::<T>().next_power_of_two());
+        chunks.push(Chunk::new(bytes));
         chunks.last_mut().unwrap()
     }
 
@@ -149,6 +243,11 @@ impl<T> TypedArena<T> {
 
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    /// Returns the size of all chunks in bytes, including unused space.
+    pub fn allocated_bytes(&self) -> usize {
+        self.chunks().iter().map(|c| c.bytes).sum()
     }
 
     /// Returns whether `p` points to an element of this arena.
@@ -198,85 +297,120 @@ impl<T> Drop for TypedArena<T> {
     }
 }
 
-/// A hasher for pointer keys. Pointers to arena elements are distinct and
-/// aligned, so mixing the address with a multiplication is enough.
-#[derive(Default)]
-struct PtrHasher(u64);
-
-impl Hasher for PtrHasher {
-    fn finish(&self) -> u64 {
-        self.0
-    }
-
-    fn write(&mut self, _bytes: &[u8]) {
-        unreachable!("PtrHasher only hashes pointers");
-    }
-
-    fn write_usize(&mut self, n: usize) {
-        self.0 = (n as u64)
-            .wrapping_mul(0x9E37_79B9_7F4A_7C15)
-            .rotate_left(26);
-    }
+/// A chunk of the arena being collected, with one bit per element that is
+/// set once the element has moved.
+struct FromChunk {
+    start: usize,
+    end: usize,
+    chunk_index: usize,
+    moved: Box<[u64]>,
 }
-
-type PtrBuildHasher = BuildHasherDefault<PtrHasher>;
 
 /// Moves the reachable elements of an arena into a fresh arena.
 ///
 /// Call `relocate` once for every pointer that is still reachable. Pointers
 /// to the same element are rewritten to the same new address, so sharing is
 /// preserved. Then call `finish`.
+///
+/// A moved element's old memory holds the address of its new location, and
+/// a bitmap per old chunk records which elements moved. Finding the chunk of
+/// a pointer is a binary search over the old chunks.
 pub struct CopyCollector<T> {
     old: TypedArena<T>,
     new: TypedArena<T>,
-    forwarding: HashMap<*const T, NonNull<T>, PtrBuildHasher>,
+    /// The old chunks, sorted by address.
+    from_chunks: Vec<FromChunk>,
+    /// The index in `from_chunks` of the last chunk `relocate` found.
+    last_hit: usize,
+    moved_count: usize,
 }
 
 impl<T> CopyCollector<T> {
     pub fn new(old: TypedArena<T>) -> Self {
+        assert!(
+            mem::size_of::<T>() >= mem::size_of::<NonNull<T>>(),
+            "CopyCollector stores a forwarding pointer in each moved element"
+        );
+        let size = mem::size_of::<T>();
+        let mut from_chunks: Vec<FromChunk> = old
+            .chunks()
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.len > 0)
+            .map(|(chunk_index, c)| {
+                let start = c.ptr.as_ptr() as usize;
+                FromChunk {
+                    start,
+                    end: start + c.len * size,
+                    chunk_index,
+                    moved: vec![0u64; c.len.div_ceil(64)].into_boxed_slice(),
+                }
+            })
+            .collect();
+        from_chunks.sort_unstable_by_key(|c| c.start);
         CopyCollector {
             old,
             new: TypedArena::new(),
-            forwarding: HashMap::default(),
+            from_chunks,
+            last_hit: 0,
+            moved_count: 0,
         }
     }
 
     /// Moves the element `*slot` points to into the new arena, unless it was
-    /// moved already, and makes `*slot` point to the new location.
+    /// moved already, and makes `*slot` point to the new location. Leaves
+    /// `*slot` unchanged if it doesn't point into the old arena.
     ///
     /// # Safety
     ///
-    /// - `*slot` must point to an element of the arena passed to `new`.
+    /// - If `*slot` points into the old arena, it must point to an element.
     /// - Nothing may read or write the old arena's elements through any other
     ///   pointer until `finish` has been called and every remaining pointer
     ///   into the old arena has been relocated.
+    #[inline]
     pub unsafe fn relocate(&mut self, slot: &mut NonNull<T>) {
-        let old = slot.as_ptr() as *const T;
-        debug_assert!(self.old.contains(old), "relocating a foreign pointer");
-        let new = match self.forwarding.get(&old) {
-            Some(new) => *new,
-            None => {
-                let new = self.new.alloc_ptr(ptr::read(old));
-                self.forwarding.insert(old, new);
-                new
-            },
+        let old = slot.as_ptr();
+        let addr = old as usize;
+        let last = &self.from_chunks.get(self.last_hit);
+        let i = if last.is_some_and(|c| c.start <= addr && addr < c.end) {
+            self.last_hit
+        } else {
+            let i = self.from_chunks.partition_point(|c| c.start <= addr);
+            if i == 0 || addr >= self.from_chunks[i - 1].end {
+                return;
+            }
+            self.last_hit = i - 1;
+            i - 1
         };
+        let chunk = &mut self.from_chunks[i];
+        let index = (addr - chunk.start) / mem::size_of::<T>();
+        debug_assert_eq!((addr - chunk.start) % mem::size_of::<T>(), 0);
+        let (word, bit) = (index / 64, 1u64 << (index % 64));
+        let forwarding = old as *mut NonNull<T>;
+        if chunk.moved[word] & bit != 0 {
+            *slot = ptr::read_unaligned(forwarding);
+            return;
+        }
+        chunk.moved[word] |= bit;
+        let new = self.new.alloc_with(|p| ptr::copy_nonoverlapping(old, p, 1));
+        ptr::write_unaligned(forwarding, new);
+        self.moved_count += 1;
         *slot = new;
     }
 
     /// Returns the number of elements moved so far.
     pub fn moved_count(&self) -> usize {
-        self.forwarding.len()
+        self.moved_count
     }
 
     /// Returns the new arena and the garbage left in the old one.
     pub fn finish(self) -> (TypedArena<T>, Garbage<T>) {
-        let moved = self.forwarding.into_keys().collect();
         (
             self.new,
             Garbage {
                 old: ManuallyDrop::new(self.old),
-                moved,
+                from_chunks: self.from_chunks,
+                moved_count: self.moved_count,
             },
         )
     }
@@ -286,16 +420,16 @@ impl<T> CopyCollector<T> {
 /// not moved out and frees the old chunks.
 pub struct Garbage<T> {
     old: ManuallyDrop<TypedArena<T>>,
-    moved: HashSet<*const T, PtrBuildHasher>,
+    from_chunks: Vec<FromChunk>,
+    moved_count: usize,
 }
 
-// SAFETY: The raw pointers in `moved` are only compared, never dereferenced.
 unsafe impl<T: Send> Send for Garbage<T> {}
 
 impl<T> Garbage<T> {
     /// Returns the number of unreachable elements that dropping will destroy.
     pub fn len(&self) -> usize {
-        self.old.len() - self.moved.len()
+        self.old.len() - self.moved_count
     }
 
     pub fn is_empty(&self) -> bool {
@@ -305,8 +439,18 @@ impl<T> Garbage<T> {
 
 impl<T> Drop for Garbage<T> {
     fn drop(&mut self) {
-        let moved = &self.moved;
-        self.old.drop_except(|p| moved.contains(&p));
+        let mut chunks = mem::take(self.old.chunks.get_mut());
+        for from in &self.from_chunks {
+            let chunk = &chunks[from.chunk_index];
+            for i in 0..chunk.len {
+                if from.moved[i / 64] & (1u64 << (i % 64)) == 0 {
+                    unsafe { ptr::drop_in_place(chunk.ptr.as_ptr().add(i)) };
+                }
+            }
+        }
+        for chunk in &mut chunks {
+            unsafe { chunk.dealloc() };
+        }
     }
 }
 
@@ -433,6 +577,44 @@ mod tests {
         }
         drop(new_arena);
         assert_eq!(drops.load(Ordering::Relaxed), 102);
+    }
+
+    #[test]
+    fn collect_leaves_foreign_pointers_alone() {
+        let arena = TypedArena::new();
+        let mut inside = arena.alloc_ptr(1u64);
+        let outside = Box::leak(Box::new(2u64));
+        let mut foreign = NonNull::from(&mut *outside);
+        let mut collector = CopyCollector::new(arena);
+        unsafe {
+            collector.relocate(&mut foreign);
+            collector.relocate(&mut inside);
+        }
+        assert_eq!(foreign, NonNull::from(&mut *outside));
+        assert_eq!(collector.moved_count(), 1);
+        let (new_arena, _garbage) = collector.finish();
+        assert!(new_arena.contains(inside.as_ptr()));
+        assert_eq!(unsafe { *inside.as_ref() }, 1);
+        drop(unsafe { Box::from_raw(outside) });
+    }
+
+    #[test]
+    fn chunk_pool_recycles_chunks() {
+        // Other tests may use the pool concurrently, so only check that this
+        // test's chunks come back.
+        set_chunk_pool_limit(usize::MAX);
+        let arena = TypedArena::new();
+        let first = arena.alloc_ptr([0u64; 8]).as_ptr() as usize;
+        drop(arena);
+        let reused = (0..64).any(|_| {
+            let arena = TypedArena::new();
+            let p = arena.alloc_ptr([0u64; 8]).as_ptr() as usize;
+            std::mem::forget(arena);
+            p == first
+        });
+        assert!(reused);
+        set_chunk_pool_limit(0);
+        assert_eq!(chunk_pool_bytes(), 0);
     }
 
     #[test]

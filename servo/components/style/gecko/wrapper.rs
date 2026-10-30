@@ -45,6 +45,7 @@ use crate::gecko_bindings::structs::{Element as RawGeckoElement, nsINode as RawG
 use crate::gecko_bindings::structs::{nsAtom, nsIContent, nsINode_BooleanFlag};
 use crate::global_style_data::GLOBAL_STYLE_DATA;
 use crate::invalidation::element::restyle_hints::RestyleHint;
+use crate::properties::ComputedValuesArc;
 use crate::properties::{
     ComputedValues, OwnedPropertyDeclarationId, PropertyDeclarationBlock, PropertyDeclarationId,
     PropertyDeclarationIdSet,
@@ -1465,7 +1466,7 @@ impl<'le> TElement for GeckoElement<'le> {
     /// results of normal restyle.
     fn update_animations(
         &self,
-        before_change_style: Option<Arc<ComputedValues>>,
+        before_change_style: Option<ComputedValuesArc>,
         tasks: UpdateAnimationsTasks,
     ) {
         // We have to update animations even if the element has no computed

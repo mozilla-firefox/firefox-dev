@@ -778,6 +778,14 @@ class UACacheReporter final : public nsIMemoryReporter {
   ~UACacheReporter() = default;
 };
 
+class StyleArenaReporter final : public nsIMemoryReporter {
+  NS_DECL_ISUPPORTS
+  NS_DECL_NSIMEMORYREPORTER
+
+ private:
+  ~StyleArenaReporter() = default;
+};
+
 }  // namespace mozilla
 
 #endif  // mozilla_ServoStyleSet_h

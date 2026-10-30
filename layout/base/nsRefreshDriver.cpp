@@ -51,6 +51,8 @@
 #include "mozilla/RestyleManager.h"
 #include "mozilla/SMILAnimationController.h"
 #include "mozilla/ScopeExit.h"
+#include "mozilla/ServoBindings.h"
+#include "mozilla/ServoStyleSet.h"
 #include "mozilla/StaticPrefs_apz.h"
 #include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/StaticPrefs_idle_period.h"
@@ -135,6 +137,33 @@ namespace {
 // disconnected). When this reaches zero we will call
 // nsRefreshDriver::Shutdown.
 static uint32_t sRefreshDriverCount = 0;
+
+// Collects the garbage that the last style struct collection left behind, and
+// frees the chunks it kept for reuse, once the style struct arenas have not
+// changed for this long.
+static StaticRefPtr<nsITimer> sStyleStructIdleTimer;
+static constexpr uint32_t kStyleStructIdleDelayMs = 5000;
+
+static void MaybeCollectStyleStructGarbage() {
+  if (!Servo_MaybeCollectStyleStructGarbage()) {
+    return;
+  }
+  if (!sStyleStructIdleTimer) {
+    sStyleStructIdleTimer = NS_NewTimer();
+    if (!sStyleStructIdleTimer) {
+      return;
+    }
+  }
+  // Like the refresh driver tick, the timer callback runs with no style or
+  // layout code on the stack.
+  sStyleStructIdleTimer->InitWithNamedFuncCallback(
+      [](nsITimer*, void*) {
+        MOZ_ASSERT(!ServoStyleSet::IsInServoTraversal());
+        Servo_CollectStyleStructGarbageWhenIdle();
+      },
+      nullptr, kStyleStructIdleDelayMs, nsITimer::TYPE_ONE_SHOT,
+      "StyleStructIdleCollection"_ns);
+}
 }  // namespace
 
 namespace mozilla {
@@ -357,6 +386,11 @@ class RefreshDriverTimer {
 
     TickRefreshDrivers(aId, now, mContentRefreshDrivers);
     TickRefreshDrivers(aId, now, mRootRefreshDrivers);
+
+    // No style or layout code is on the stack here, so style structs may
+    // move.
+    MOZ_ASSERT(!ServoStyleSet::IsInServoTraversal());
+    MaybeCollectStyleStructGarbage();
 
     LOG("[%p] done.", this);
   }
@@ -1326,6 +1360,10 @@ void nsRefreshDriver::Shutdown() {
   sRegularRateTimer = nullptr;
   sRegularRateTimerList = nullptr;
   sThrottledRateTimer = nullptr;
+  if (sStyleStructIdleTimer) {
+    sStyleStructIdleTimer->Cancel();
+    sStyleStructIdleTimer = nullptr;
+  }
 }
 
 /* static */

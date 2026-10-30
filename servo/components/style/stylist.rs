@@ -29,6 +29,7 @@ use crate::invalidation::media_queries::{
 };
 use crate::invalidation::stylesheets::{RuleChangeKind, StylesheetInvalidationSet};
 use crate::parser::ParserContext;
+use crate::properties::ComputedValuesArc;
 use crate::properties::StyleBuilder;
 use crate::properties::{
     self, AnimationDeclarations, CascadeMode, CascadeReparenting, ComputedValues,
@@ -1240,7 +1241,7 @@ impl Stylist {
         guards: &StylesheetGuards,
         pseudo: &PseudoElement,
         parent: Option<&ComputedValues>,
-    ) -> Arc<ComputedValues>
+    ) -> ComputedValuesArc
     where
         E: TElement,
     {
@@ -1262,7 +1263,7 @@ impl Stylist {
         pseudo: &PseudoElement,
         parent: Option<&ComputedValues>,
         rules: StrongRuleNode,
-    ) -> Arc<ComputedValues>
+    ) -> ComputedValuesArc
     where
         E: TElement,
     {
@@ -1325,7 +1326,7 @@ impl Stylist {
         guards: &StylesheetGuards,
         pseudo: &PseudoElement,
         parent_style: &ComputedValues,
-    ) -> Arc<ComputedValues>
+    ) -> ComputedValuesArc
     where
         E: TElement,
     {
@@ -1348,7 +1349,7 @@ impl Stylist {
         originating_element_style: &ComputedValues,
         is_probe: bool,
         matching_fn: Option<&dyn Fn(&PseudoElement) -> bool>,
-    ) -> Option<Arc<ComputedValues>>
+    ) -> Option<ComputedValuesArc>
     where
         E: TElement,
     {
@@ -1382,7 +1383,7 @@ impl Stylist {
         guards: &StylesheetGuards,
         parent_style: Option<&ComputedValues>,
         element: Option<E>,
-    ) -> Arc<ComputedValues>
+    ) -> ComputedValuesArc
     where
         E: TElement,
     {
@@ -1421,7 +1422,7 @@ impl Stylist {
         scope: CascadeLevel,
         element: E,
         fallback_item: &PositionTryFallbacksItem,
-    ) -> Option<Arc<ComputedValues>>
+    ) -> Option<ComputedValuesArc>
     where
         E: TElement,
     {
@@ -1515,7 +1516,7 @@ impl Stylist {
         rule_cache: Option<&RuleCache>,
         rule_cache_conditions: &mut RuleCacheConditions,
         tree_counting_caches: &mut TreeCountingCaches,
-    ) -> Arc<ComputedValues>
+    ) -> ComputedValuesArc
     where
         E: TElement,
     {
@@ -2015,7 +2016,7 @@ impl Stylist {
         guards: &StylesheetGuards,
         parent_style: &ComputedValues,
         declarations: Arc<Locked<PropertyDeclarationBlock>>,
-    ) -> Arc<ComputedValues>
+    ) -> ComputedValuesArc
     where
         E: TElement,
     {

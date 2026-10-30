@@ -11,6 +11,7 @@ use crate::dom::{AttributeTracker, TElement};
 use crate::logical_geometry::{LogicalSize, WritingMode};
 use crate::parser::{Parse, ParserContext};
 use crate::properties::ComputedValues;
+use crate::properties::ComputedValuesArc;
 use crate::queries::ContainerQuery;
 use crate::queries::boolean_expression::BooleanExprTest;
 use crate::queries::feature::{
@@ -162,7 +163,7 @@ pub struct ContainerLookupResult<E> {
     /// The sizing / writing-mode information of the container.
     pub info: ContainerInfo,
     /// The style of the element.
-    pub style: Arc<ComputedValues>,
+    pub style: ComputedValuesArc,
 }
 
 fn container_type_axes(ty_: ContainerType, wm: WritingMode) -> FeatureFlags {
@@ -507,7 +508,7 @@ impl ContainerCondition {
 pub struct ContainerInfo {
     size: Size2D<Option<Au>>,
     wm: WritingMode,
-    inherited_style: Option<Arc<ComputedValues>>,
+    inherited_style: Option<ComputedValuesArc>,
 }
 
 impl ContainerInfo {

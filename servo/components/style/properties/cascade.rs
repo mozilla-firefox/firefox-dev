@@ -17,6 +17,7 @@ use crate::custom_properties::{
 use crate::dom::{AttributeTracker, DummyElementContext, ElementContext, TElement};
 #[cfg(feature = "gecko")]
 use crate::font_metrics::FontMetricsOrientation;
+use crate::properties::ComputedValuesArc;
 use crate::properties::{
     CASCADE_PROPERTY, CSSWideKeyword, ComputedValues, DeclarationImportanceIterator, LonghandId,
     LonghandIdSet, NonCustomPropertyId, PrioritaryPropertyId, PrioritaryPropertyIdSet,
@@ -100,7 +101,7 @@ pub fn cascade<E>(
     rule_cache_conditions: &mut RuleCacheConditions,
     element: Option<E>,
     tree_counting_caches: &mut TreeCountingCaches,
-) -> Arc<ComputedValues>
+) -> ComputedValuesArc
 where
     E: TElement,
 {
@@ -222,7 +223,7 @@ fn cascade_rules<E>(
     rule_cache_conditions: &mut RuleCacheConditions,
     element: Option<E>,
     tree_counting_caches: &mut TreeCountingCaches,
-) -> Arc<ComputedValues>
+) -> ComputedValuesArc
 where
     E: TElement,
 {
@@ -302,7 +303,7 @@ pub fn apply_declarations<'decls, E, I>(
     rule_cache_conditions: &mut RuleCacheConditions,
     element: Option<E>,
     tree_counting_caches: &mut TreeCountingCaches,
-) -> Arc<ComputedValues>
+) -> ComputedValuesArc
 where
     E: TElement,
     I: Iterator<Item = (&'decls PropertyDeclaration, CascadePriority)>,

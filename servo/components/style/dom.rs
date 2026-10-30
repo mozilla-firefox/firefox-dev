@@ -13,6 +13,7 @@ use crate::context::UpdateAnimationsTasks;
 use crate::context::{SharedStyleContext, TreeCountingCaches};
 use crate::data::{ElementData, ElementDataMut, ElementDataRef};
 use crate::device::Device;
+use crate::properties::ComputedValuesArc;
 use crate::properties::{AnimationDeclarations, ComputedValues, PropertyDeclarationBlock};
 use crate::selector_map::PrecomputedHashMap;
 use crate::selector_parser::{AttrValue, Lang, PseudoElement, RestyleDamage, SelectorImpl};
@@ -732,7 +733,7 @@ pub trait TElement:
     #[cfg(feature = "gecko")]
     fn update_animations(
         &self,
-        before_change_style: Option<Arc<ComputedValues>>,
+        before_change_style: Option<ComputedValuesArc>,
         tasks: UpdateAnimationsTasks,
     );
 

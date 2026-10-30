@@ -91,6 +91,7 @@ use style::invalidation::stylesheets::RuleChangeKind;
 use style::logical_geometry::{LogicalAxis, PhysicalAxis, PhysicalSide, WritingMode};
 use style::media_queries::MediaList;
 use style::parser::{Parse, ParserContext};
+use style::properties::ComputedValuesArc;
 #[cfg(feature = "gecko_debug")]
 use style::properties::LonghandIdSet;
 use style::properties::{
@@ -230,6 +231,55 @@ pub unsafe extern "C" fn Servo_Initialize(
         DUMMY_URL_DATA = dummy_url_data;
         DUMMY_CHROME_URL_DATA = dummy_chrome_url_data;
     }
+}
+
+/// Destroys unreachable style structs if enough of them have accumulated.
+/// Returns whether the style struct arenas changed since the previous call.
+///
+/// # Safety
+///
+/// Must be called on the main thread with no style or layout code on the
+/// stack and no style traversal in progress.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn Servo_MaybeCollectStyleStructGarbage() -> bool {
+    unsafe { style::gecko::style_struct_arena::maybe_collect_garbage() }
+}
+
+/// Destroys unreachable style structs, if there may be any, and frees the
+/// arena chunks that were kept for reuse.
+///
+/// # Safety
+///
+/// Same as `Servo_MaybeCollectStyleStructGarbage`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn Servo_CollectStyleStructGarbageWhenIdle() {
+    unsafe { style::gecko::style_struct_arena::collect_garbage_when_idle() };
+}
+
+/// Frees the style struct arena chunks that were kept for reuse.
+#[unsafe(no_mangle)]
+pub extern "C" fn Servo_ReleaseStyleStructChunkPool() {
+    style::gecko::style_struct_arena::release_chunk_pool();
+}
+
+/// Measures the style struct arenas and the `ComputedValues` arena. Must be
+/// called on the main thread with no style traversal in progress.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn Servo_StyleArenas_GetMemoryStats(
+    struct_chunk_bytes: &mut usize,
+    struct_used_bytes: &mut usize,
+    struct_reachable_bytes: &mut usize,
+    chunk_pool_bytes: &mut usize,
+    computed_values_chunk_bytes: &mut usize,
+    computed_values_live_bytes: &mut usize,
+) {
+    let stats = unsafe { style::gecko::style_struct_arena::memory_stats() };
+    *struct_chunk_bytes = stats.struct_chunk_bytes;
+    *struct_used_bytes = stats.struct_used_bytes;
+    *struct_reachable_bytes = stats.struct_reachable_bytes;
+    *chunk_pool_bytes = stats.chunk_pool_bytes;
+    *computed_values_chunk_bytes = stats.computed_values_chunk_bytes;
+    *computed_values_live_bytes = stats.computed_values_live_bytes;
 }
 
 #[unsafe(no_mangle)]
@@ -1060,7 +1110,7 @@ fn resolve_rules_for_element_with_context<'a>(
     mut context: StyleContext<GeckoElement<'a>>,
     rules: StrongRuleNode,
     original_computed_values: &ComputedValues,
-) -> Arc<ComputedValues> {
+) -> ComputedValuesArc {
     use style::style_resolver::{PseudoElementResolution, StyleResolverForElement};
 
     // This currently ignores visited styles, which seems acceptable, as
@@ -1118,17 +1168,15 @@ pub extern "C" fn Servo_StyleSet_GetBaseComputedValuesForElement(
     snapshots: *const ServoElementSnapshotTable,
 ) -> Strong<ComputedValues> {
     debug_assert!(!snapshots.is_null());
-    let computed_values = unsafe { ArcBorrow::from_ref(computed_values) };
-
     let rules = match computed_values.rules {
-        None => return computed_values.clone_arc().into(),
+        None => return computed_values.to_arc().into(),
         Some(ref rules) => rules,
     };
 
     let doc_data = raw_style_set.borrow();
     let Some(without_animations_rules) = doc_data.stylist.rule_tree().remove_animation_rules(rules)
     else {
-        return computed_values.clone_arc().into();
+        return computed_values.to_arc().into();
     };
 
     let element = GeckoElement(element);
@@ -1153,7 +1201,7 @@ pub extern "C" fn Servo_StyleSet_GetBaseComputedValuesForElement(
         element,
         context,
         without_animations_rules,
-        &computed_values,
+        computed_values,
     )
     .into()
 }
@@ -4768,7 +4816,7 @@ pub extern "C" fn Servo_SetExplicitStyle(element: &RawGeckoElement, style: &Comp
     // work for other things, we just haven't had a reason to do so.
     debug_assert!(!element.has_data());
     let mut data = unsafe { element.ensure_data() };
-    data.styles.primary = Some(unsafe { Arc::from_raw_addrefed(style) });
+    data.styles.primary = Some(unsafe { ComputedValuesArc::from_raw_addrefed(style) });
 }
 
 fn get_pseudo_style(
@@ -4781,7 +4829,7 @@ fn get_pseudo_style(
     stylist: &Stylist,
     is_probe: bool,
     matching_func: Option<&dyn Fn(&PseudoElement) -> bool>,
-) -> Option<Arc<ComputedValues>> {
+) -> Option<ComputedValuesArc> {
     let style = match pseudo.cascade_type() {
         PseudoElementCascadeType::Eager => {
             match *pseudo {
@@ -7322,7 +7370,7 @@ pub extern "C" fn Servo_ResolveStyleLazily(
     }
 
     let stylist = &data.stylist;
-    let finish = |styles: &ElementStyles, is_probe: bool| -> Option<Arc<ComputedValues>> {
+    let finish = |styles: &ElementStyles, is_probe: bool| -> Option<ComputedValuesArc> {
         match pseudo_element {
             Some(ref pseudo) => {
                 get_pseudo_style(
@@ -11639,7 +11687,7 @@ fn compute_arbritrary_substitution_functions(
 struct ContextForSubstitution<'a> {
     element: GeckoElement<'a>,
     is_pseudo: bool,
-    parent_style: Option<Arc<ComputedValues>>,
+    parent_style: Option<ComputedValuesArc>,
     conditions: RuleCacheConditions,
     tree_counting_caches: TreeCountingCaches,
 }

@@ -16,8 +16,8 @@ mod arena;
 mod typed_arena;
 
 use arena::ArcArenaStorage;
-pub use arena::{ArcArena, ArcArenaIter};
-pub use typed_arena::{CopyCollector, Garbage, TypedArena};
+pub use arena::{ArcArena, ArcArenaIter, LocalFreeList};
+pub use typed_arena::{CopyCollector, Garbage, TypedArena, chunk_pool_bytes, set_chunk_pool_limit};
 
 /* # ArcArena Architecture Overview
 

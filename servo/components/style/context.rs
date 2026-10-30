@@ -16,6 +16,7 @@ use crate::dom::{ElementContext, SendElement, TElement};
 use crate::gecko_bindings::structs;
 use crate::parallel::{STACK_SAFETY_MARGIN_KB, STYLE_THREAD_STACK_SIZE_KB};
 use crate::properties::ComputedValues;
+use crate::properties::ComputedValuesArc;
 #[cfg(feature = "servo")]
 use crate::properties::PropertyId;
 use crate::rule_cache::RuleCache;
@@ -34,7 +35,6 @@ use euclid::default::Size2D;
 use selectors::OpaqueElement;
 use selectors::context::SelectorCaches;
 #[cfg(feature = "gecko")]
-use servo_arc::Arc;
 use std::fmt;
 use std::ops;
 use std::time::{Duration, Instant};
@@ -453,7 +453,7 @@ pub enum SequentialTask<E: TElement> {
         /// The before-change style for transitions. We use before-change style
         /// as the initial value of its Keyframe. Required if |tasks| includes
         /// CSSTransitions.
-        before_change_style: Option<Arc<ComputedValues>>,
+        before_change_style: Option<ComputedValuesArc>,
         /// The tasks which are performed in this SequentialTask.
         tasks: UpdateAnimationsTasks,
     },
@@ -482,7 +482,7 @@ impl<E: TElement> SequentialTask<E> {
     #[cfg(feature = "gecko")]
     pub fn update_animations(
         el: E,
-        before_change_style: Option<Arc<ComputedValues>>,
+        before_change_style: Option<ComputedValuesArc>,
         tasks: UpdateAnimationsTasks,
     ) -> Self {
         use self::SequentialTask::*;

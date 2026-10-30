@@ -1241,6 +1241,7 @@ Length Gecko_nsStyleFont_ComputeMinSize(const nsStyleFont* aFont,
 }
 
 static StaticRefPtr<UACacheReporter> gUACacheReporter;
+static StaticRefPtr<StyleArenaReporter> gStyleArenaReporter;
 
 namespace mozilla {
 
@@ -1250,6 +1251,8 @@ void InitializeServo() {
 
   gUACacheReporter = new UACacheReporter();
   RegisterWeakMemoryReporter(gUACacheReporter);
+  gStyleArenaReporter = new StyleArenaReporter();
+  RegisterWeakMemoryReporter(gStyleArenaReporter);
 
   sServoFFILock = new Mutex("Servo::FFILock");
 }
@@ -1259,6 +1262,8 @@ void ShutdownServo() {
 
   UnregisterWeakMemoryReporter(gUACacheReporter);
   gUACacheReporter = nullptr;
+  UnregisterWeakMemoryReporter(gStyleArenaReporter);
+  gStyleArenaReporter = nullptr;
 
   sServoFFILock = nullptr;
   Servo_Shutdown();
