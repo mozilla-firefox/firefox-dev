@@ -113,6 +113,8 @@ pub struct StyleStructSweepStats {
     pub live_bytes: usize,
     /// The number of structs that were destroyed.
     pub dropped: usize,
+    /// Bytes of structs that were destroyed.
+    pub dropped_bytes: usize,
     /// The number of chunks that became empty.
     pub freed_chunks: usize,
 }
@@ -130,6 +132,7 @@ pub unsafe fn sweep_style_structs() -> StyleStructSweepStats {
         let s = unsafe { ${style_struct.ident.upper()}_HEAP.sweep() };
         stats.live_bytes += s.live * std::mem::size_of::<style_structs::${style_struct.name}>();
         stats.dropped += s.dropped;
+        stats.dropped_bytes += s.dropped * std::mem::size_of::<style_structs::${style_struct.name}>();
         stats.freed_chunks += s.freed_chunks;
     }
     % endfor

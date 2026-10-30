@@ -313,7 +313,7 @@ pub unsafe fn maybe_collect_garbage() -> bool {
     if !should_collect(used) {
         return changed;
     }
-    unsafe { collect_garbage() };
+    unsafe { collect_garbage(GcTrigger::RefreshTick, used) };
     true
 }
 
@@ -325,17 +325,22 @@ pub unsafe fn maybe_collect_garbage() -> bool {
 ///
 /// See `collect_garbage`.
 pub unsafe fn maybe_collect_garbage_after_style_flush() {
-    if should_collect(unsafe { used_bytes() }) {
-        unsafe { collect_garbage() };
+    let used = unsafe { used_bytes() };
+    if should_collect(used) {
+        unsafe { collect_garbage(GcTrigger::StyleFlush, used) };
     }
 }
 
 fn should_collect(used: usize) -> bool {
+    used >= collection_threshold()
+}
+
+fn collection_threshold() -> usize {
     let live = LIVE_BYTES_AFTER_LAST_COLLECTION.load(Ordering::Relaxed);
     let growth_percent = static_prefs::pref!("layout.css.style-struct-gc.growth-percent") as usize;
     let min_bytes =
         static_prefs::pref!("layout.css.style-struct-gc.min-megabytes") as usize * 1024 * 1024;
-    used >= min_bytes.max(live * growth_percent / 100)
+    min_bytes.max(live * growth_percent / 100)
 }
 
 /// Collects garbage if more than a megabyte of structs was allocated since
@@ -348,8 +353,9 @@ fn should_collect(used: usize) -> bool {
 /// See `collect_garbage`.
 pub unsafe fn collect_garbage_when_idle() {
     let live = LIVE_BYTES_AFTER_LAST_COLLECTION.load(Ordering::Relaxed);
-    if unsafe { used_bytes() } > live + 1024 * 1024 {
-        unsafe { collect_garbage() };
+    let used = unsafe { used_bytes() };
+    if used > live + 1024 * 1024 {
+        unsafe { collect_garbage(GcTrigger::Idle, used) };
     }
     release_chunk_pool();
 }
@@ -360,8 +366,96 @@ pub fn release_chunk_pool() {
     arc_arena::set_chunk_pool_limit(0);
 }
 
+/// What started a collection.
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
+enum GcTrigger {
+    RefreshTick,
+    StyleFlush,
+    Idle,
+}
+
+/// The profiler marker of one collection.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+struct StyleStructGcMarker {
+    trigger: GcTrigger,
+    /// `used_bytes` when the collection started.
+    used_bytes_before: u64,
+    /// The `used_bytes` value that triggers a collection, before this one.
+    threshold_bytes: u64,
+    live_bytes: u64,
+    destroyed_bytes: u64,
+    destroyed_structs: u64,
+    live_computed_values: u64,
+    /// Bytes of struct chunks after the sweep.
+    chunk_bytes: u64,
+    freed_chunks: u64,
+    chunk_pool_bytes: u64,
+    mark_ms: f64,
+    sweep_ms: f64,
+    /// Time since the end of the previous collection, or 0 for the first.
+    since_last_ms: f64,
+}
+
+impl gecko_profiler::ProfilerMarker for StyleStructGcMarker {
+    fn marker_type_name() -> &'static str {
+        "StyleStructGC"
+    }
+
+    fn marker_type_display() -> gecko_profiler::MarkerSchema {
+        use gecko_profiler::schema::*;
+        let mut schema = MarkerSchema::new(&[
+            Location::MarkerChart,
+            Location::MarkerTable,
+            Location::TimelineOverview,
+        ]);
+        schema.set_all_labels(
+            "{marker.data.trigger}: {marker.data.destroyed} destroyed, {marker.data.live} live",
+        );
+        schema.add_key_label_format("trigger", "Trigger", Format::UniqueString);
+        schema.add_key_label_format("usedBefore", "Used before", Format::Bytes);
+        schema.add_key_label_format("threshold", "Threshold", Format::Bytes);
+        schema.add_key_label_format("live", "Live after", Format::Bytes);
+        schema.add_key_label_format("destroyed", "Destroyed", Format::Bytes);
+        schema.add_key_label_format("destroyedStructs", "Destroyed structs", Format::Integer);
+        schema.add_key_label_format("liveCV", "Live ComputedValues", Format::Integer);
+        schema.add_key_label_format("chunkBytes", "Chunks after", Format::Bytes);
+        schema.add_key_label_format("freedChunks", "Freed chunks", Format::Integer);
+        schema.add_key_label_format("poolBytes", "Chunk pool", Format::Bytes);
+        schema.add_key_label_format("markMs", "Mark", Format::Milliseconds);
+        schema.add_key_label_format("sweepMs", "Sweep", Format::Milliseconds);
+        schema.add_key_label_format("sinceLastMs", "Since last GC", Format::Milliseconds);
+        schema
+    }
+
+    fn stream_json_marker_data(&self, json_writer: &mut gecko_profiler::JSONWriter) {
+        let trigger = match self.trigger {
+            GcTrigger::RefreshTick => "RefreshTick",
+            GcTrigger::StyleFlush => "StyleFlush",
+            GcTrigger::Idle => "Idle",
+        };
+        json_writer.unique_string_property("trigger", trigger);
+        json_writer.int_property("usedBefore", self.used_bytes_before as i64);
+        json_writer.int_property("threshold", self.threshold_bytes as i64);
+        json_writer.int_property("live", self.live_bytes as i64);
+        json_writer.int_property("destroyed", self.destroyed_bytes as i64);
+        json_writer.int_property("destroyedStructs", self.destroyed_structs as i64);
+        json_writer.int_property("liveCV", self.live_computed_values as i64);
+        json_writer.int_property("chunkBytes", self.chunk_bytes as i64);
+        json_writer.int_property("freedChunks", self.freed_chunks as i64);
+        json_writer.int_property("poolBytes", self.chunk_pool_bytes as i64);
+        json_writer.float_property("markMs", self.mark_ms);
+        json_writer.float_property("sweepMs", self.sweep_ms);
+        json_writer.float_property("sinceLastMs", self.since_last_ms);
+    }
+}
+
+thread_local! {
+    /// When the previous collection ended. Only the main thread collects.
+    static LAST_COLLECTION_END: Cell<Option<std::time::Instant>> = const { Cell::new(None) };
+}
+
 /// Destroys every style struct that no live `ComputedValues` references.
-/// Structs don't move.
+/// Structs don't move. `used` is the current `used_bytes`.
 ///
 /// # Safety
 ///
@@ -371,9 +465,11 @@ pub fn release_chunk_pool() {
 /// to a style struct must be in a live `ComputedValues` or be a document-
 /// independent default struct: in particular, no `StyleBuilder` may be
 /// alive.
-pub unsafe fn collect_garbage() {
+unsafe fn collect_garbage(trigger: GcTrigger, used: usize) {
     debug_assert!(thread_state::get().is_layout() && !thread_state::get().is_worker());
     let start = gecko_profiler::ProfilerTime::now();
+    let start_instant = std::time::Instant::now();
+    let threshold = collection_threshold();
     // Hold the lock so that other threads can't allocate during the sweep.
     let shared = SHARED_ARENAS.lock();
     unsafe {
@@ -392,6 +488,7 @@ pub unsafe fn collect_garbage() {
             live_values += 1;
         })
     };
+    let mark_end = std::time::Instant::now();
     // Let the pool take every chunk that the sweep frees. The heaps held
     // them until now, so this doesn't raise the peak, and the next
     // allocations reuse them instead of faulting in new memory.
@@ -400,20 +497,33 @@ pub unsafe fn collect_garbage() {
     drop(shared);
     LIVE_BYTES_AFTER_LAST_COLLECTION.store(stats.live_bytes, Ordering::Relaxed);
     arc_arena::set_chunk_pool_limit(stats.freed_chunks * arc_arena::CHUNK_BYTES);
-    gecko_profiler::add_text_marker(
+    let end = std::time::Instant::now();
+    let previous_end = LAST_COLLECTION_END.with(|last| last.replace(Some(end)));
+    if !gecko_profiler::current_thread_is_being_profiled_for_markers() {
+        return;
+    }
+    gecko_profiler::add_marker(
         "StyleStructGC",
         gecko_profiler::ProfilingCategoryPair::Layout(None),
         gecko_profiler::MarkerOptions {
             timing: gecko_profiler::MarkerTiming::interval_until_now_from(start),
             ..Default::default()
         },
-        &format!(
-            "{} live ComputedValues, {} structs destroyed, {} KB live, {} chunks freed",
-            live_values,
-            stats.dropped,
-            stats.live_bytes / 1024,
-            stats.freed_chunks,
-        ),
+        StyleStructGcMarker {
+            trigger,
+            used_bytes_before: used as u64,
+            threshold_bytes: threshold as u64,
+            live_bytes: stats.live_bytes as u64,
+            destroyed_bytes: stats.dropped_bytes as u64,
+            destroyed_structs: stats.dropped as u64,
+            live_computed_values: live_values as u64,
+            chunk_bytes: style_struct_chunk_bytes() as u64,
+            freed_chunks: stats.freed_chunks as u64,
+            chunk_pool_bytes: arc_arena::chunk_pool_bytes() as u64,
+            mark_ms: (mark_end - start_instant).as_secs_f64() * 1000.0,
+            sweep_ms: (end - mark_end).as_secs_f64() * 1000.0,
+            since_last_ms: previous_end.map_or(0.0, |p| (start_instant - p).as_secs_f64() * 1000.0),
+        },
     );
 }
 
