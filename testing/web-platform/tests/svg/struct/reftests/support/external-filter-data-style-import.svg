@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<style>@import url("data:text/css,feFlood%7Bflood-color:green%7D");</style>
+<filter id="f" x="0" y="0" width="1" height="1"><feFlood/></filter>
+</svg>

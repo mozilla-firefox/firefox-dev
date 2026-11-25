@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="timeout" content="long">
+<title>Subresources of an external document referenced by an SVG use element</title>
+<link rel="help" href="https://svgwg.org/svg2-draft/struct.html#UseElement">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script src="/common/utils.js"></script>
+<svg id="container" width="200" height="200"></svg>
+<script>
+const RECORD = "support/external-subresources-record.py";
+
+// Loads issued by the external resource document itself, outside the element
+// the use element references.
+const DOCUMENT_CASES = {
+  "style-import": "css",
+  "xml-stylesheet-pi": "css",
+  "font-face": "font",
+  "image": "png",
+  "feImage": "png",
+  "css-mask-image": "png",
+  "nested-external-use": "svg",
+  "external-paint-server": "svg",
+  "script": "js",
+  "foreignObject-img": "png",
+  "foreignObject-link-stylesheet": "css",
+  "foreignObject-background-image": "png",
+  "foreignObject-iframe": "html",
+};
+
+async function hits(key) {
+  const response = await fetch(`${RECORD}?key=${key}&take`, {cache: "no-store"});
+  return response.json();
+}
+
+async function waitForHit(key, type, timeout) {
+  const deadline = performance.now() + timeout;
+  while (performance.now() < deadline) {
+    if ((await hits(key)).includes(type)) {
+      return true;
+    }
+    await new Promise(resolve => step_timeout(resolve, 100));
+  }
+  return false;
+}
+
+function useExternal(t, testCase) {
+  const key = token();
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `${RECORD}?key=${key}&type=doc&case=${testCase}#target`);
+  document.getElementById("container").appendChild(use);
+  t.add_cleanup(() => use.remove());
+  return key;
+}
+
+async function subresourceFetched(t, testCase, type) {
+  const key = useExternal(t, testCase);
+  assert_true(await waitForHit(key, "doc", 5000),
+              "The external resource document should be fetched");
+  return waitForHit(key, type, 1500);
+}
+
+for (const [testCase, type] of Object.entries(DOCUMENT_CASES)) {
+  promise_test(async t => {
+    assert_false(await subresourceFetched(t, testCase, type),
+                 `${type} subresource should not be fetched`);
+  }, `${testCase} in an external resource document is not fetched`);
+}
+
+promise_test(async t => {
+  assert_true(await subresourceFetched(t, "image-inside-referenced-element", "png"),
+              "png subresource should be fetched");
+}, "image inside the referenced element is fetched by the use element's clone");
+
+promise_test(async t => {
+  assert_true(await subresourceFetched(t, "image-inside-referenced-element-absolute-url", "png"),
+              "png subresource should be fetched");
+}, "image with an absolute URL inside the referenced element is fetched by the use element's clone");
+</script>

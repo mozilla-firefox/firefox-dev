@@ -1,0 +1,4 @@
+<?xml-stylesheet type="text/css" href="data:text/css,feFlood%7Bflood-color:green%7D"?>
+<svg xmlns="http://www.w3.org/2000/svg">
+<filter id="f" x="0" y="0" width="1" height="1"><feFlood/></filter>
+</svg>
