@@ -58,10 +58,30 @@ class JS_PUBLIC_API JobQueue {
    *
    * incumbentGlobal and optionalHostDefinedData should be same compartment
    * as cx, and will be wrapped as necessary by the JS engine.
+   *
+   * See reuseHostDefinedDataForRunningJobs() for when the engine may skip
+   * this call.
    */
   virtual bool getHostDefinedData(
       JSContext* cx, JS::MutableHandle<JSObject*> incumbentGlobal,
       JS::MutableHandle<JSObject*> optionalHostDefinedData) const = 0;
+
+  /**
+   * Whether the engine may reuse a running promise job's host defined data
+   * when the job itself enqueues another job with no script on the stack.
+   *
+   * The engine can do this when the running job's incumbent global is the
+   * current global and it has no optional host defined data. In that case,
+   * the embedding must guarantee that calling getHostDefinedData would
+   * return the same incumbent global and no optional host defined data,
+   * even after the running job has called into script.
+   *
+   * Reuse is disabled by default. Embeddings that provide this guarantee
+   * can enable it with setReuseHostDefinedDataForRunningJobs(true).
+   */
+  bool reuseHostDefinedDataForRunningJobs() const {
+    return reuseHostDefinedDataForRunningJobs_;
+  }
 
   /**
    * If the embedding has a host-defined global, return it. This is used when
@@ -123,6 +143,14 @@ class JS_PUBLIC_API JobQueue {
   friend class AutoDebuggerJobQueueInterruption;
 
   /**
+   * Enable or disable reuse of a running promise job's host defined data.
+   * See reuseHostDefinedDataForRunningJobs() for the embedding requirements.
+   */
+  void setReuseHostDefinedDataForRunningJobs(bool reuse) {
+    reuseHostDefinedDataForRunningJobs_ = reuse;
+  }
+
+  /**
    * A saved job queue, represented however the JobQueue implementation pleases.
    * Use AutoDebuggerJobQueueInterruption rather than trying to construct one of
    * these directly; see documentation there.
@@ -145,6 +173,9 @@ class JS_PUBLIC_API JobQueue {
    * and return a null UniquePtr.
    */
   virtual js::UniquePtr<SavedJobQueue> saveJobQueue(JSContext*) = 0;
+
+ private:
+  bool reuseHostDefinedDataForRunningJobs_ = false;
 };
 
 /**

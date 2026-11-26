@@ -1967,8 +1967,21 @@ struct MOZ_STACK_CLASS RunningJobHostDefinedData {
   HandleObject optionalHostDefinedData;
 };
 
+// Whether the embedding allows reuse and the running job satisfies the
+// conditions documented in JS::JobQueue::reuseHostDefinedDataForRunningJobs.
+static bool CanReuseRunningJobHostDefinedData(
+    JSContext* cx, const RunningJobHostDefinedData* runningJob) {
+  if (!runningJob || runningJob->optionalHostDefinedData ||
+      !cx->jobQueue->reuseHostDefinedDataForRunningJobs()) {
+    return false;
+  }
+  JSObject* incumbent = runningJob->incumbentGlobalRepresentative;
+  return incumbent && incumbent == &cx->global()->getObjectPrototype();
+}
+
 // Get the host defined data for a job enqueued while |runningJob| runs, by the
-// running job's own code rather than by script it calls.
+// running job's own code rather than by script it calls. The engine may skip
+// asking the host when it can reuse the running job's data.
 //
 // |runningJob| is NoRunningJob for enqueues which aren't made by a running
 // job's own code.
@@ -1976,8 +1989,24 @@ struct MOZ_STACK_CLASS RunningJobHostDefinedData {
     JSContext* cx, const RunningJobHostDefinedData* runningJob,
     MutableHandleObject incumbentGlobalRepresentative,
     MutableHandleObject optionalHostDefinedData) {
-  return GetObjectFromHostDefinedData(cx, incumbentGlobalRepresentative,
-                                      optionalHostDefinedData);
+  if (!CanReuseRunningJobHostDefinedData(cx, runningJob)) {
+    return GetObjectFromHostDefinedData(cx, incumbentGlobalRepresentative,
+                                        optionalHostDefinedData);
+  }
+
+#ifdef DEBUG
+  if (!GetObjectFromHostDefinedData(cx, incumbentGlobalRepresentative,
+                                    optionalHostDefinedData)) {
+    return false;
+  }
+  MOZ_ASSERT(incumbentGlobalRepresentative ==
+             runningJob->incumbentGlobalRepresentative);
+  MOZ_ASSERT(!optionalHostDefinedData);
+#endif
+
+  incumbentGlobalRepresentative.set(runningJob->incumbentGlobalRepresentative);
+  optionalHostDefinedData.set(nullptr);
+  return true;
 }
 
 // For enqueues which aren't made by a running job's own code.

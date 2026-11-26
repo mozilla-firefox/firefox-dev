@@ -144,6 +144,14 @@ nsresult CycleCollectedJSContext::Initialize(JSRuntime* aParentRuntime,
   NS_GetCurrentThread()->SetCanInvokeJS(true);
 
   JS::SetJobQueue(mJSContext, this);
+
+  // Calls into script restore the running job's incumbent and entry settings
+  // when they return. A callback run in a nested event loop can change the
+  // current scheduling state, but leaves a null state null. So if the job
+  // started with no optional host defined data, getHostDefinedData still
+  // returns none after the call.
+  this->setReuseHostDefinedDataForRunningJobs(true);
+
   JS::SetPromiseRejectionTrackerCallback(mJSContext,
                                          PromiseRejectionTrackerCallback, this);
   mUncaughtRejections.init(mJSContext,

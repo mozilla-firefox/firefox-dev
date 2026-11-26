@@ -524,3 +524,129 @@ BEGIN_TEST(testMicroTask_peekAndDequeueInPlace) {
   return true;
 }
 END_TEST(testMicroTask_peekAndDequeueInPlace)
+
+namespace {
+
+// Reports the current global, or |otherGlobal| if set, as the incumbent global.
+// With |withHostData|, also reports fresh optional host defined data for every
+// call, so that a job's data identifies the call it came from.
+class CountingHostDataJobQueue : public TestJobQueue {
+ public:
+  using TestJobQueue::setReuseHostDefinedDataForRunningJobs;
+
+  JS::PersistentRootedObject otherGlobal;
+  bool withHostData = false;
+  mutable int32_t calls = 0;
+
+  explicit CountingHostDataJobQueue(JSContext* cx) : otherGlobal(cx) {}
+
+  bool getHostDefinedData(
+      JSContext* cx, MutableHandleObject incumbentGlobal,
+      MutableHandleObject optionalHostDefinedData) const override {
+    incumbentGlobal.set(otherGlobal ? otherGlobal.get()
+                                    : JS::CurrentGlobalOrNull(cx));
+    ++calls;
+    if (!withHostData) {
+      optionalHostDefinedData.set(nullptr);
+      return true;
+    }
+    optionalHostDefinedData.set(JS_NewPlainObject(cx));
+    return optionalHostDefinedData &&
+           JS_DefineProperty(cx, optionalHostDefinedData, "call", calls, 0);
+  }
+};
+
+}  // namespace
+
+// Run the next microtask, returning its optional host defined data.
+static bool RunNextMicroTask(JSContext* cx, MutableHandleObject hostData) {
+  JS::Rooted<mozilla::Maybe<MicroTask>> task(cx);
+  JS::DequeueNextMicroTask(cx, &task);
+  if (task.isNothing() || !task->isJS()) {
+    return false;
+  }
+  RootedObject incumbentGlobal(cx);
+  if (!task->asJS().maybeGetHostDefinedData(&incumbentGlobal, hostData)) {
+    return false;
+  }
+  return JS::RunJSMicroTask(cx, task);
+}
+
+// A promise reaction job whose handler returns a native promise enqueues a
+// thenable job, which in turn creates the reaction that forwards the
+// promise's result. Neither job is enqueued from script.
+//
+// Each enqueue can reuse the running job's host defined data if the host
+// allows reuse, the running job's incumbent global is the current global,
+// and it has no optional host defined data. Otherwise, it asks the host.
+// Debug builds always ask the host to verify that reuse gives the same result.
+BEGIN_TEST(testMicroTask_internalJobsReuseRunningJobHostData) {
+  CountingHostDataJobQueue queue(cx);
+  JS::SetJobQueue(cx, &queue);
+
+  for (bool hostAllowsReuse : {false, true}) {
+    for (bool withHostData : {false, true}) {
+      for (bool otherIncumbent : {false, true}) {
+        queue.setReuseHostDefinedDataForRunningJobs(hostAllowsReuse);
+        queue.withHostData = withHostData;
+        queue.otherGlobal = otherIncumbent ? createGlobal() : nullptr;
+        if (otherIncumbent) {
+          CHECK(queue.otherGlobal);
+        }
+
+#ifdef DEBUG
+        const int32_t callsPerEnqueue = 1;
+#else
+        const bool reuse = hostAllowsReuse && !withHostData && !otherIncumbent;
+        const int32_t callsPerEnqueue = reuse ? 0 : 1;
+#endif
+
+        JS::RootedValue v(cx);
+        EVAL(
+            "var log = [];"
+            "var inner = Promise.resolve(7);"
+            "Promise.resolve().then(() => inner).then(x => log.push(x));",
+            &v);
+
+        // The reaction calling () => inner, which enqueues the thenable job.
+        int32_t callsBefore = queue.calls;
+        RootedObject reactionData(cx);
+        CHECK(RunNextMicroTask(cx, &reactionData));
+        CHECK_EQUAL(queue.calls - callsBefore, callsPerEnqueue);
+
+        // The thenable job, which enqueues the forwarding reaction.
+        callsBefore = queue.calls;
+        RootedObject thenableData(cx);
+        CHECK(RunNextMicroTask(cx, &thenableData));
+        CHECK_EQUAL(queue.calls - callsBefore, callsPerEnqueue);
+
+        // The reaction forwarding inner's result.
+        RootedObject forwardingData(cx);
+        CHECK(RunNextMicroTask(cx, &forwardingData));
+
+        CHECK(!!reactionData == withHostData);
+        CHECK(!!thenableData == withHostData);
+        CHECK(!!forwardingData == withHostData);
+        if (withHostData) {
+          CHECK(thenableData != reactionData);
+          CHECK(forwardingData != thenableData);
+        }
+
+        // The reaction calling x => log.push(x).
+        RootedObject lastData(cx);
+        CHECK(RunNextMicroTask(cx, &lastData));
+        CHECK(!JS::HasAnyMicroTasks(cx));
+
+        EVAL("log.join()", &v);
+        JSString* str = v.toString();
+        bool match;
+        CHECK(JS_StringEqualsLiteral(cx, str, "7", &match));
+        CHECK(match);
+      }
+    }
+  }
+
+  JS::SetJobQueue(cx, nullptr);
+  return true;
+}
+END_TEST(testMicroTask_internalJobsReuseRunningJobHostData)
