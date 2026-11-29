@@ -1,0 +1,17 @@
+{
+    "parameters": {
+        "base_rev": "0a8b275f07ab736d8d16f06232ec190270d51f25",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "GTEST_FILTER": "APZ*",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-linux2204-64-wayland/debug-gtest-1proc",
+                "test-linux2404-64/debug-gtest-1proc"
+            ]
+        }
+    },
+    "version": 2
+}
