@@ -9,6 +9,7 @@ import androidx.navigation.NavController
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButtonRes
 import mozilla.components.compose.browser.toolbar.concept.Action.TabCounterAction
 import mozilla.components.compose.browser.toolbar.concept.PageOrigin
+import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction.EnterEditMode
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent
@@ -21,8 +22,11 @@ import mozilla.components.compose.browser.toolbar.store.BrowserToolbarState
 import mozilla.components.compose.browser.toolbar.store.DisplayState
 import mozilla.components.compose.browser.toolbar.store.EditState
 import mozilla.components.compose.browser.toolbar.store.Mode
+import mozilla.components.compose.browser.toolbar.ui.BrowserToolbarQuery
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
+import mozilla.components.support.ktx.kotlin.isUrl
+import mozilla.components.support.ktx.kotlin.toNormalizedUrl
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.samples.compose.browser.BrowserComposeActivity.Companion.ROUTE_SETTINGS
 import org.mozilla.samples.compose.browser.R
@@ -30,6 +34,7 @@ import org.mozilla.samples.compose.browser.browser.DisplayBrowserActionsInteract
 import org.mozilla.samples.compose.browser.browser.DisplayPageActionsEndInteractions.RefreshClicked
 import org.mozilla.samples.compose.browser.browser.DisplayPageOriginInteractions.PageOriginClicked
 import org.mozilla.samples.compose.browser.browser.EditActionsInteractions.ClearClicked
+import org.mozilla.samples.compose.browser.ext.components
 
 private sealed class DisplayPageOriginInteractions : BrowserToolbarEvent {
     data object PageOriginClicked : DisplayPageOriginInteractions()
@@ -75,6 +80,23 @@ internal class BrowserToolbarMiddleware(initialDependencies: Dependencies) :
 
             is MenuInteractions.SettingsClicked -> {
                 dependencies.navController.navigate(ROUTE_SETTINGS)
+            }
+
+            is ClearClicked -> {
+                next(BrowserEditToolbarAction.SearchQueryUpdated(BrowserToolbarQuery("")))
+            }
+
+            is BrowserToolbarAction.CommitUrl -> {
+                val text = action.text.trim()
+                if (text.isNotEmpty()) {
+                    val components = dependencies.context.components
+                    if (text.isUrl()) {
+                        components.sessionUseCases.loadUrl(text.toNormalizedUrl())
+                    } else {
+                        components.searchUseCases.defaultSearch(text)
+                    }
+                    next(BrowserToolbarAction.ExitEditMode)
+                }
             }
 
             else -> {

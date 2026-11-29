@@ -5,26 +5,49 @@
 package org.mozilla.samples.compose.browser.browser
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.navigation.NavController
+import mozilla.components.browser.chrome.BrowserChromeHost
+import mozilla.components.browser.chrome.rememberBrowserChromeState
 import mozilla.components.browser.state.helper.Target
+import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.compose.base.button.FilledButton
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.browser.awesomebar.AwesomeBar
@@ -35,6 +58,7 @@ import mozilla.components.compose.browser.toolbar.store.BrowserToolbarState
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
 import mozilla.components.compose.browser.toolbar.ui.BrowserToolbarQuery
 import mozilla.components.compose.engine.WebContent
+import mozilla.components.compose.engine.rememberWebContentState
 import mozilla.components.compose.tabstray.TabList
 import mozilla.components.concept.awesomebar.AwesomeBar
 import mozilla.components.concept.awesomebar.AwesomeBar.GroupedSuggestion
@@ -56,6 +80,7 @@ import org.mozilla.samples.compose.browser.components
 @Composable
 fun BrowserScreen(navController: NavController) {
     val context = LocalContext.current
+    val appComponents = components()
 
     val store by
         composableStore(BrowserScreenState()) { restoredState ->
@@ -80,39 +105,87 @@ fun BrowserScreen(navController: NavController) {
         }
 
     val toolbarState by toolbarStore.stateFlow.collectAsState()
+    val isEditMode by remember { derivedStateOf { toolbarState.isEditMode() } }
+    val suggestionsQuery by remember {
+        derivedStateOf {
+            toolbarState.editState.query.current.takeIf { toolbarState.isEditMode() && it.isNotEmpty() }
+        }
+    }
     val showTabs = store.observeAsComposableState { state -> state.showTabs }
+    val webContentState = rememberWebContentState()
+    val chromeState = rememberBrowserChromeState()
+    val isFullScreen = appComponents.store.observeAsComposableState { it.selectedTab?.content?.fullScreen == true }
+    var toolbarHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
 
-    BackHandler(enabled = toolbarState.isEditMode()) {
+    LaunchedEffect(isFullScreen.value) { chromeState.isVisible = isFullScreen.value != true }
+    LaunchedEffect(isEditMode) {
+        if (isEditMode) {
+            chromeState.expand()
+            chromeState.disableScrolling()
+        } else {
+            chromeState.enableScrolling()
+        }
+    }
+
+    FullScreenSystemBars(isFullScreen = isFullScreen.value == true)
+    BackHandler(enabled = isFullScreen.value == true) {
+        appComponents.sessionUseCases.exitFullscreen()
+    }
+    BackHandler(enabled = isEditMode) {
         toolbarStore.dispatch(BrowserToolbarAction.ExitEditMode)
     }
     AcornTheme {
         Box {
-            Column {
-                BrowserToolbar(store = toolbarStore)
-
+            BrowserChromeHost(
+                webContentState = webContentState,
+                state = chromeState,
+                hideSystemBarsOnScroll = true,
+                bottomBars = {
+                    Box(Modifier.onSizeChanged { toolbarHeight = with(density) { it.height.toDp() } }) {
+                        BrowserToolbar(store = toolbarStore)
+                    }
+                },
+            ) {
                 Box {
                     WebContent(
-                        components().engine,
-                        components().store,
+                        appComponents.engine,
+                        appComponents.store,
                         Target.SelectedTab,
+                        state = webContentState,
                     )
 
-                    val query = toolbarState.editState.query
-                    if (toolbarState.isEditMode() && query.current.isNotEmpty()) {
-                        Suggestions(
-                            query.current,
-                            onSuggestionClicked = { suggestion ->
-                                toolbarStore.dispatch(BrowserToolbarAction.ExitEditMode)
-                                suggestion.onSuggestionClicked?.invoke()
-                            },
-                            onAutoComplete = { suggestion ->
-                                toolbarStore.dispatch(
-                                    BrowserEditToolbarAction.SearchQueryUpdated(
-                                        BrowserToolbarQuery(suggestion.editSuggestion!!)
-                                    )
+                    suggestionsQuery?.let { query ->
+                        val bottomBarPadding =
+                            if (chromeState.contentOverlapsBottomBars) {
+                                Modifier.padding(bottom = toolbarHeight)
+                            } else {
+                                Modifier
+                            }
+                        Box(
+                            Modifier.fillMaxSize()
+                                .windowInsetsPadding(
+                                    WindowInsets.ime
+                                        .exclude(WindowInsets.navigationBarsIgnoringVisibility)
+                                        .only(WindowInsetsSides.Bottom)
                                 )
-                            },
-                        )
+                                .then(bottomBarPadding)
+                        ) {
+                            Suggestions(
+                                query,
+                                onSuggestionClicked = { suggestion ->
+                                    toolbarStore.dispatch(BrowserToolbarAction.ExitEditMode)
+                                    suggestion.onSuggestionClicked?.invoke()
+                                },
+                                onAutoComplete = { suggestion ->
+                                    toolbarStore.dispatch(
+                                        BrowserEditToolbarAction.SearchQueryUpdated(
+                                            BrowserToolbarQuery(suggestion.editSuggestion!!)
+                                        )
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -122,6 +195,23 @@ fun BrowserScreen(navController: NavController) {
                     store = store,
                     toolbarStore = toolbarStore,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FullScreenSystemBars(isFullScreen: Boolean) {
+    val window = LocalActivity.current?.window
+    DisposableEffect(isFullScreen, window) {
+        if (window != null && isFullScreen) {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (window != null && isFullScreen) {
+                WindowCompat.getInsetsController(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
             }
         }
     }

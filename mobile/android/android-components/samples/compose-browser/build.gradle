@@ -55,6 +55,7 @@ tasks.matching { it.name.startsWith("explodeAssetSource") }.configureEach { t ->
 }
 
 dependencies {
+    implementation project(':components:browser-chrome')
     implementation project(':components:browser-engine-gecko')
     implementation project(':components:browser-icons')
     implementation project(':components:browser-state')
@@ -78,6 +79,7 @@ dependencies {
     implementation project(':components:ui-icons')
 
     implementation libs.androidx.activity
+    implementation libs.androidx.activity.compose
     implementation libs.androidx.appcompat
     implementation libs.androidx.core
     implementation platform(libs.androidx.compose.bom)
