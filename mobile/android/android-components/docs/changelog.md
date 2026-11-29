@@ -9,9 +9,12 @@ permalink: /changelog/
 # 163.0
 * **compose-base**
   * 🆕 Added `CFRTooltip`, `CFR` and their supporting types in `mozilla.components.compose.base.cfr`. [Bug 2096210](https://bugzilla.mozilla.org/show_bug.cgi?id=2096210)
+* **compose-browser-toolbar**
+  * ⚠️ **Breaking change**: Renamed `BrowserToolbarCFR` to `BrowserToolbarCfr`, and `BrowserDisplayToolbarAction.ToolbarCFRShown` and `ToolbarCFRDismissed` to `ToolbarCfrShown` and `ToolbarCfrDismissed`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 * **compose-cfr**
   * ⚠️ **Breaking change**: Renamed `CFRBox` to `CFRTooltip` and moved it, `CFR` and their supporting types to `mozilla.components.compose.base.cfr`. `CFRTooltip` now takes `mozilla.components.compose.base.cfr.IndicatorDirection` instead of `CFRPopup.IndicatorDirection`. [Bug 2096210](https://bugzilla.mozilla.org/show_bug.cgi?id=2096210)
-  * ⚠️ **Breaking change**: Removed `CFRPopupLayout` and `DismissAction`. Use `CFRTooltip` with `CFR` from compose-base for Compose anchors, or `CFRPopup` for View anchors. [Bug 2096083](https://bugzilla.mozilla.org/show_bug.cgi?id=2096083)
+  * ⚠️ **Breaking change**: Removed `CFRPopupLayout` and `DismissAction`. Use `CFRTooltip` with `CFR` from compose-base for Compose anchors, or `CfrPopup` for View anchors. [Bug 2096083](https://bugzilla.mozilla.org/show_bug.cgi?id=2096083)
+  * ⚠️ **Breaking change**: Renamed `CFRPopup`, `CFRPopupProperties`, `CFRPopupBackground` and `CFRPopupShape` to `CfrPopup`, `CfrPopupProperties`, `CfrPopupBackground` and `CfrPopupShape`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 * **browser-engine-gecko**
   * ⚠️ **Behavior change for embedders**: Implement `DownloadDelegate.getContentFileName` so that downloaded and shared PDFs from `content://` tabs keep their local filename. [Bug 2071966](https://bugzilla.mozilla.org/show_bug.cgi?id=2071966)
 * **compose-base**
