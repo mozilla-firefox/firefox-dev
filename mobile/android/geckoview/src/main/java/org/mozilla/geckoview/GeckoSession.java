@@ -7107,6 +7107,18 @@ public class GeckoSession {
     public final @SourceType int source;
 
     /**
+     * The maximum value of scrollX in CSS pixels at the time of this update, or {@link Float#NaN}
+     * if unknown.
+     */
+    public final float maxScrollX;
+
+    /**
+     * The maximum value of scrollY in CSS pixels at the time of this update, or {@link Float#NaN}
+     * if unknown.
+     */
+    public final float maxScrollY;
+
+    /**
      * Construct a new, immutable ScrollPositionUpdate.
      *
      * @param scrollX The new horizontal scroll position in CSS pixels.
@@ -7115,13 +7127,38 @@ public class GeckoSession {
      * @param source The source of the scroll position change, one of {@link
      *     #SOURCE_USER_INTERACTION} or {@link #SOURCE_OTHER}.
      */
-    @WrapForJNI
     public ScrollPositionUpdate(
         final float scrollX, final float scrollY, final float zoom, final @SourceType int source) {
+      this(scrollX, scrollY, zoom, source, Float.NaN, Float.NaN);
+    }
+
+    /**
+     * Construct a new, immutable ScrollPositionUpdate.
+     *
+     * @param scrollX The new horizontal scroll position in CSS pixels.
+     * @param scrollY The new vertical scroll position in CSS pixels.
+     * @param zoom The new zoom level.
+     * @param source The source of the scroll position change, one of {@link
+     *     #SOURCE_USER_INTERACTION} or {@link #SOURCE_OTHER}.
+     * @param maxScrollX The maximum value of scrollX in CSS pixels, or {@link Float#NaN} if
+     *     unknown.
+     * @param maxScrollY The maximum value of scrollY in CSS pixels, or {@link Float#NaN} if
+     *     unknown.
+     */
+    @WrapForJNI
+    public ScrollPositionUpdate(
+        final float scrollX,
+        final float scrollY,
+        final float zoom,
+        final @SourceType int source,
+        final float maxScrollX,
+        final float maxScrollY) {
       this.scrollX = scrollX;
       this.scrollY = scrollY;
       this.zoom = zoom;
       this.source = source;
+      this.maxScrollX = maxScrollX;
+      this.maxScrollY = maxScrollY;
     }
   }
 

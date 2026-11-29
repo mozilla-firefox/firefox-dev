@@ -2034,8 +2034,11 @@ package org.mozilla.geckoview {
 
   public class GeckoSession.ScrollPositionUpdate {
     ctor public ScrollPositionUpdate(float, float, float, int);
+    ctor public ScrollPositionUpdate(float, float, float, int, float, float);
     field public static final int SOURCE_OTHER = 1;
     field public static final int SOURCE_USER_INTERACTION = 0;
+    field public final float maxScrollX;
+    field public final float maxScrollY;
     field public final float scrollX;
     field public final float scrollY;
     field public final int source;
@@ -2570,8 +2573,10 @@ package org.mozilla.geckoview {
 
   public static class PanZoomController.InputResultDetail {
     ctor protected InputResultDetail(int, int, int);
+    ctor protected InputResultDetail(int, int, int, boolean);
     method @AnyThread public int handledResult();
     method @AnyThread public int overscrollDirections();
+    method @AnyThread public boolean rootWillNotScroll();
     method @AnyThread public int scrollableDirections();
   }
 

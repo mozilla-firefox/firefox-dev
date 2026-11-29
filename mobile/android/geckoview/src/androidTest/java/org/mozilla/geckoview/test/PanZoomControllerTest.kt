@@ -771,11 +771,53 @@ class PanZoomControllerTest : BaseSessionTest() {
 
         val fuzzyEqual = { a: Float, b: Float -> Math.abs(a - b) <= 1.0 }
 
+        // Wait for the initial SOURCE_OTHER update so it is not counted as a user update
+        var attempts = 0
+        while ((updates.isEmpty() || !fuzzyEqual(updates.last().maxScrollY, scrollMaxY)) && attempts < 50) {
+            mainSession.promiseAllPaintsDone()
+            mainSession.flushApzRepaints()
+            attempts++
+        }
+        assertThat("initial update received", updates.isNotEmpty(), equalTo(true))
+        assertThat(
+            "initial update source is SOURCE_OTHER",
+            updates.last().source,
+            equalTo(ScrollPositionUpdate.SOURCE_OTHER),
+        )
+        assertThat(
+            "initial maxScrollY matches scrollMaxY (${updates.last().maxScrollY} vs $scrollMaxY)",
+            updates.last().maxScrollY.toDouble(),
+            closeTo(scrollMaxY.toDouble(), 1.0),
+        )
+        updates.clear()
+
         // Scroll down to the bottom using touch gestures, and check
         // that the expected scroll updates are reported
-        while (updates.size == 0 || !fuzzyEqual(updates[updates.size - 1].scrollY, scrollMaxY)) {
+        attempts = 0
+        while ((updates.isEmpty() || !fuzzyEqual(updates.last().scrollY, scrollMaxY)) && attempts < 50) {
             pan(25f, 15f)
             mainSession.flushApzRepaints()
+            attempts++
+        }
+        assertThat("scroll updates received", updates.isNotEmpty(), equalTo(true))
+        val actualScrollY = updates.last().scrollY
+        assertThat(
+            "scrollY ($actualScrollY vs $scrollMaxY)",
+            actualScrollY.toDouble(),
+            closeTo(scrollMaxY.toDouble(), 1.0),
+        )
+        val actual = updates.last().maxScrollY
+        assertThat(
+            "maxScrollY ($actual vs $scrollMaxY)",
+            actual.toDouble(),
+            closeTo(scrollMaxY.toDouble(), 1.0),
+        )
+        for (update in updates) {
+            assertThat(
+                "maxScrollY is not NaN",
+                update.maxScrollY.isNaN(),
+                equalTo(false),
+            )
         }
         for (i in 0 until updates.size - 1) {
             assertThat(
@@ -812,6 +854,112 @@ class PanZoomControllerTest : BaseSessionTest() {
         }
 
         // Clean up
+        mainSession.setCompositorScrollDelegate(null)
+    }
+
+    @WithDisplay(width = 100, height = 100)
+    @Test
+    fun compositorScrollDelegateShortPage() {
+        setupDocument(ROOT_98VH_HTML_PATH)
+
+        val updates: MutableList<ScrollPositionUpdate> = mutableListOf()
+        mainSession.setCompositorScrollDelegate(
+            object : CompositorScrollDelegate {
+                override fun onScrollChanged(session: GeckoSession, update: ScrollPositionUpdate) {
+                    updates.add(update)
+                }
+            }
+        )
+
+        val fuzzyEqual = { a: Float, b: Float -> Math.abs(a - b) <= 1.0 }
+
+        var attempts = 0
+        while (updates.isEmpty() && attempts < 50) {
+            mainSession.promiseAllPaintsDone()
+            mainSession.flushApzRepaints()
+            attempts++
+        }
+        assertThat("initial update received on short page", updates.isNotEmpty(), equalTo(true))
+        assertThat(
+            "initial update source is SOURCE_OTHER",
+            updates.last().source,
+            equalTo(ScrollPositionUpdate.SOURCE_OTHER),
+        )
+        assertThat(
+            "initial maxScrollY is 0 on short page (${updates.last().maxScrollY} vs 0.0)",
+            updates.last().maxScrollY,
+            equalTo(0f),
+        )
+
+        updates.clear()
+        mainSession.evaluateJS("document.body.style.height = '1000px'")
+        val scrollMaxY = (mainSession.evaluateJS("window.scrollMaxY") as Number).toFloat()
+        assertThat("grown page is scrollable", scrollMaxY, greaterThan(0f))
+
+        attempts = 0
+        while ((updates.isEmpty() || !fuzzyEqual(updates.last().maxScrollY, scrollMaxY)) && attempts < 50) {
+            mainSession.promiseAllPaintsDone()
+            mainSession.flushApzRepaints()
+            attempts++
+        }
+        assertThat("grown page update received", updates.isNotEmpty(), equalTo(true))
+        assertThat(
+            "grown page update source is SOURCE_OTHER",
+            updates.last().source,
+            equalTo(ScrollPositionUpdate.SOURCE_OTHER),
+        )
+        assertThat(
+            "grown page maxScrollY matches scrollMaxY (${updates.last().maxScrollY} vs $scrollMaxY)",
+            updates.last().maxScrollY.toDouble(),
+            closeTo(scrollMaxY.toDouble(), 1.0),
+        )
+
+        mainSession.setCompositorScrollDelegate(null)
+    }
+
+    @WithDisplay(width = 100, height = 100)
+    @Test
+    fun compositorScrollDelegateDynamicToolbar() {
+        val toolbarHeightPx = 20
+        sessionRule.display?.run { setDynamicToolbarMaxHeight(toolbarHeightPx) }
+
+        setupDocument(SIMPLE_SCROLL_TEST_PATH)
+
+        val updates: MutableList<ScrollPositionUpdate> = mutableListOf()
+        mainSession.setCompositorScrollDelegate(
+            object : CompositorScrollDelegate {
+                override fun onScrollChanged(session: GeckoSession, update: ScrollPositionUpdate) {
+                    updates.add(update)
+                }
+            }
+        )
+
+        val scrollMaxY = (mainSession.evaluateJS("window.scrollMaxY") as Number).toFloat()
+        val fuzzyEqual = { a: Float, b: Float -> Math.abs(a - b) <= 1.0 }
+        val expectedMaxScrollY = { update: ScrollPositionUpdate ->
+            scrollMaxY - toolbarHeightPx / update.zoom
+        }
+
+        var attempts = 0
+        while (
+            (updates.isEmpty() || !fuzzyEqual(updates.last().maxScrollY, expectedMaxScrollY(updates.last()))) &&
+                attempts < 50
+        ) {
+            mainSession.promiseAllPaintsDone()
+            mainSession.flushApzRepaints()
+            attempts++
+        }
+        assertThat("dynamic toolbar update received", updates.isNotEmpty(), equalTo(true))
+
+        val lastUpdate = updates.last()
+        val expected = expectedMaxScrollY(lastUpdate)
+
+        assertThat(
+            "maxScrollY equals scrollMaxY minus dynamic toolbar height (${lastUpdate.maxScrollY} vs $expected)",
+            lastUpdate.maxScrollY.toDouble(),
+            closeTo(expected.toDouble(), 1.0),
+        )
+
         mainSession.setCompositorScrollDelegate(null)
     }
 

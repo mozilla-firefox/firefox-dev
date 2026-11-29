@@ -531,7 +531,8 @@ class NPZCSupport final
     return java::PanZoomController::InputResultDetail::New(
         ConvertAPZHandledPlace(aHandledResult.mPlace),
         ConvertSideBits(aHandledResult.mScrollableDirections),
-        ConvertScrollDirections(aHandledResult.mOverscrollDirections));
+        ConvertScrollDirections(aHandledResult.mOverscrollDirections),
+        aHandledResult.mRootWillNotScroll);
   }
 
   static bool IsIntoDoubleClickThreshold(float aX, float aY) {
@@ -996,7 +997,7 @@ class NPZCSupport final
         aReturnResult->Complete(java::PanZoomController::InputResultDetail::New(
             INPUT_RESULT_UNHANDLED,
             java::PanZoomController::SCROLLABLE_FLAG_NONE,
-            java::PanZoomController::OVERSCROLL_FLAG_NONE));
+            java::PanZoomController::OVERSCROLL_FLAG_NONE, false));
       }
       return;
     }
@@ -1025,7 +1026,7 @@ class NPZCSupport final
               java::PanZoomController::InputResultDetail::New(
                   INPUT_RESULT_IGNORED,
                   java::PanZoomController::SCROLLABLE_FLAG_NONE,
-                  java::PanZoomController::OVERSCROLL_FLAG_NONE));
+                  java::PanZoomController::OVERSCROLL_FLAG_NONE, false));
         }
       }
       return;
@@ -3860,7 +3861,9 @@ void nsWindow::NotifyCompositorScrollUpdates(
       auto javaUpdate = java::GeckoSession::ScrollPositionUpdate::New(
           session, update.mMetrics.mVisualScrollOffset.x,
           update.mMetrics.mVisualScrollOffset.y, update.mMetrics.mZoom.scale,
-          ConvertScrollUpdateSource(update.mSource));
+          ConvertScrollUpdateSource(update.mSource),
+          update.mMetrics.mMaxVisualScrollOffset.x,
+          update.mMetrics.mMaxVisualScrollOffset.y);
       updates->SetElement(i, javaUpdate);
     }
     compositor->NotifyCompositorScrollUpdates(updates);

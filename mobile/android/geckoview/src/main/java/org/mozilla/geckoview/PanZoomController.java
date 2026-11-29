@@ -171,13 +171,35 @@ public class PanZoomController {
      * @param overscrollDirections an OR-ed {@link OverscrollDirections} value indicating which
      *     directions were overscrollable when the event fired
      */
+    @WrapForJNI(skip = true)
     protected InputResultDetail(
         final @InputResult int handledResult,
         final @ScrollableDirections int scrollableDirections,
         final @OverscrollDirections int overscrollDirections) {
+      this(handledResult, scrollableDirections, overscrollDirections, false);
+    }
+
+    /**
+     * Creates a detail object describing how a MotionEvent was handled.
+     *
+     * @param handledResult one of {@link #INPUT_RESULT_UNHANDLED}, {@link #INPUT_RESULT_HANDLED},
+     *     {@link #INPUT_RESULT_HANDLED_CONTENT}, or {@link #INPUT_RESULT_IGNORED}
+     * @param scrollableDirections an OR-ed {@link ScrollableDirections} value indicating which
+     *     directions were scrollable when the event fired
+     * @param overscrollDirections an OR-ed {@link OverscrollDirections} value indicating which
+     *     directions were overscrollable when the event fired
+     * @param rootWillNotScroll whether the page will not scroll for this touch and only the dynamic
+     *     toolbar can move
+     */
+    protected InputResultDetail(
+        final @InputResult int handledResult,
+        final @ScrollableDirections int scrollableDirections,
+        final @OverscrollDirections int overscrollDirections,
+        final boolean rootWillNotScroll) {
       mHandledResult = handledResult;
       mScrollableDirections = scrollableDirections;
       mOverscrollDirections = overscrollDirections;
+      mRootWillNotScroll = rootWillNotScroll;
     }
 
     /**
@@ -207,9 +229,21 @@ public class PanZoomController {
       return mOverscrollDirections;
     }
 
+    /**
+     * Meaningful only when {@link #handledResult()} is {@link #INPUT_RESULT_HANDLED}: indicates
+     * that the page will not scroll for this touch and only the dynamic toolbar can move.
+     *
+     * @return {@code true} if the page will not scroll and only the dynamic toolbar can move.
+     */
+    @AnyThread
+    public boolean rootWillNotScroll() {
+      return mRootWillNotScroll;
+    }
+
     private final @InputResult int mHandledResult;
     private final @ScrollableDirections int mScrollableDirections;
     private final @OverscrollDirections int mOverscrollDirections;
+    private final boolean mRootWillNotScroll;
   }
 
   private SynthesizedEventState mPointerState;

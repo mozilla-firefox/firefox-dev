@@ -13,6 +13,20 @@ exclude: true
 
 ⚠️  breaking change and deprecation notices
 
+## v163
+- Added [`ScrollPositionUpdate.maxScrollX`][163.1], [`ScrollPositionUpdate.maxScrollY`][163.2], and
+    the `ScrollPositionUpdate(float, float, float, int, float, float)` constructor to report the
+    maximum visual scroll offset at the time of each compositor scroll update.
+    ([bug 2096702]({{bugzilla}}2096702))
+- Added [`InputResultDetail.rootWillNotScroll`][163.3] and the protected
+    `InputResultDetail(int, int, int, boolean)` constructor to indicate when a touch handled by the
+    root can only move the dynamic toolbar and will not scroll the page.
+    ([bug 2096702]({{bugzilla}}2096702))
+
+[163.1]: {{javadoc_uri}}/GeckoSession.ScrollPositionUpdate.html#maxScrollX
+[163.2]: {{javadoc_uri}}/GeckoSession.ScrollPositionUpdate.html#maxScrollY
+[163.3]: {{javadoc_uri}}/PanZoomController.InputResultDetail.html#rootWillNotScroll()
+
 ## v162
 - [`setKeepActive`][162.1] now returns whether a `GeckoView` skipped deactivating the session while it was kept active. ([bug 2075323]({{bugzilla}}2075323))
 - Added experimental [`GeckoRuntimeSettings.Builder.creditCardSecurityCodeEnabled`][162.2],
@@ -2155,4 +2169,4 @@ to allow adding gecko profiler markers.
 [65.24]: {{javadoc_uri}}/CrashReporter.html#sendCrashReport(android.content.Context,android.os.Bundle,java.lang.String)
 [65.25]: {{javadoc_uri}}/GeckoResult.html
 
-[api-version]: 3178a28d2e02b0ea9be0beb5d7c15ba598177d00
+[api-version]: fa89bb1209ce59d2f9d96121b1752bac1af82052

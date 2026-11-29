@@ -60,6 +60,7 @@ class InputResultDetailTest : BaseSessionTest() {
         expectedHandledResult: Int,
         expectedScrollableDirections: Int,
         expectedOverscrollDirections: Int,
+        expectedRootWillNotScroll: Boolean = false,
     ) {
         assertThat(
             testName + ": The handled result",
@@ -75,6 +76,11 @@ class InputResultDetailTest : BaseSessionTest() {
             testName + ": The overscroll directions",
             actual.overscrollDirections(),
             equalTo(expectedOverscrollDirections),
+        )
+        assertThat(
+            testName + ": rootWillNotScroll",
+            actual.rootWillNotScroll(),
+            equalTo(expectedRootWillNotScroll),
         )
     }
 
@@ -380,6 +386,7 @@ class InputResultDetailTest : BaseSessionTest() {
                 // thus pull-to-refresh should not be triggered, that's the reason
                 // why we don't receive OVERSCROLL_FLAG_VERTICAL here.
                 PanZoomController.OVERSCROLL_FLAG_HORIZONTAL,
+                expectedRootWillNotScroll = true,
             )
         }
     }
