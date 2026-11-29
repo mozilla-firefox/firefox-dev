@@ -17,12 +17,36 @@ import mozilla.components.concept.engine.EngineView
 /**
  * Composes an [EngineView] obtained from the given [Engine] and renders the web content of the [target] from the
  * [store] on it.
+ *
+ * @param engine The [Engine] used to create the [EngineView].
+ * @param store The [BrowserStore] holding the tab state.
+ * @param target The [Target] tab to render.
+ * @param modifier [Modifier] applied to the underlying [AndroidView].
  */
 @Composable
 fun WebContent(
     engine: Engine,
     store: BrowserStore,
     target: Target,
+    modifier: Modifier = Modifier,
+) {
+    WebContent(rememberWebContentState(engine), store, target, modifier)
+}
+
+/**
+ * Composes the [EngineView] of [state] and renders the web content of the [target] from the [store] on it.
+ *
+ * @param state The [WebContentState] of where and how the tab is rendered.
+ * @param store The [BrowserStore] holding the tab state.
+ * @param target The [Target] tab to render.
+ * @param modifier [Modifier] applied to the underlying [AndroidView].
+ */
+@Composable
+fun WebContent(
+    state: WebContentState,
+    store: BrowserStore,
+    target: Target,
+    modifier: Modifier = Modifier,
 ) {
     val selectedTab =
         target.observeAsComposableStateFrom(
@@ -39,8 +63,8 @@ fun WebContent(
         )
 
     AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { context -> engine.createView(context).asView() },
+        modifier = modifier.fillMaxSize(),
+        factory = { state.engineView.asView() },
         update = { view ->
             val engineView = view as EngineView
 

@@ -12,6 +12,18 @@ Use Gradle to download the library from [maven.mozilla.org](https://maven.mozill
 implementation "org.mozilla.components:compose-engine:{latest-version}"
 ```
 
+### Following and configuring the web content from a parent
+
+```kotlin
+val webContentState = rememberWebContentState(engine)
+WebContent(
+    state = webContentState,
+    store = store,
+    target = Target.SelectedTab,
+)
+// webContentState.verticalScrollDelta, webContentState.setDynamicToolbarMaxHeight(height), ...
+```
+
 ## License
 
     This Source Code Form is subject to the terms of the Mozilla Public

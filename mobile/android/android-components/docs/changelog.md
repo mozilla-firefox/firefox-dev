@@ -37,6 +37,8 @@ permalink: /changelog/
   * ⚠️ **Breaking change**: Renamed `URLStringUtils`, `WebURLFinder` and `CreditCardIIN` to `UrlStringUtils`, `WebUrlFinder` and `CreditCardIin`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 * **browser-chrome**
   * 🆕 New component: `BrowserChromeHost`, a Jetpack Compose host for the browser bars around the web content. [Bug 2103951](https://bugzilla.mozilla.org/show_bug.cgi?id=2103951)
+* **compose-engine**
+  * 🆕 Added `WebContentState`, `rememberWebContentState(engine)` and a `WebContent` overload taking a `WebContentState`, and added a `modifier` parameter to `WebContent`, so parent composables such as browser chrome hosts can follow the scrolling of the web content and set the dynamic toolbar max height and vertical clipping. [Bug 2103952](https://bugzilla.mozilla.org/show_bug.cgi?id=2103952)
 
 # 163.0
 * **compose-base**
