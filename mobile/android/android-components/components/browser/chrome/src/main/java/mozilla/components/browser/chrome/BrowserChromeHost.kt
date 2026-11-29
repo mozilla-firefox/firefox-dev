@@ -46,22 +46,22 @@ import mozilla.components.compose.engine.WebContentState
  *
  * Example:
  * ```kotlin
- * val webContentState = rememberWebContentState(engine)
+ * val contentState = rememberWebContentState(engine)
  * val chromeState = rememberBrowserChromeState()
  * BrowserChromeHost(
- *     webContentState = webContentState,
- *     state = chromeState,
+ *     contentState = contentState,
+ *     chromeState = chromeState,
  *     bottomBars = { BrowserToolbar(toolbarStore) },
  * ) {
- *     WebContent(webContentState, store, Target.SelectedTab)
+ *     WebContent(contentState, store, Target.SelectedTab)
  * }
  * // Fullscreen: chromeState.isVisible = !tab.content.fullScreen
  * ```
  *
- * @param webContentState [WebContentState] of the [mozilla.components.compose.engine.WebContent] in [content], whose
+ * @param contentState [WebContentState] of the [mozilla.components.compose.engine.WebContent] in [content], whose
  *   scrolling the bars follow.
  * @param modifier [Modifier] applied to the host layout.
- * @param state [BrowserChromeState] controlling bar visibility, scroll locks, and expand/collapse animations.
+ * @param chromeState [BrowserChromeState] controlling bar visibility, scroll locks, and expand/collapse animations.
  * @param hideSystemBarsOnScroll Whether scrolling the bars off screen should also draw behind and hide the system bars.
  *   Requires an edge-to-edge activity.
  * @param topBars Dynamic top bars that scroll off screen with the page.
@@ -73,9 +73,9 @@ import mozilla.components.compose.engine.WebContentState
 @Suppress("LongParameterList")
 @Composable
 fun BrowserChromeHost(
-    webContentState: WebContentState,
+    contentState: WebContentState,
     modifier: Modifier = Modifier,
-    state: BrowserChromeState = rememberBrowserChromeState(),
+    chromeState: BrowserChromeState = rememberBrowserChromeState(),
     hideSystemBarsOnScroll: Boolean = false,
     topBars: @Composable () -> Unit = {},
     topStickyBars: @Composable () -> Unit = {},
@@ -84,34 +84,34 @@ fun BrowserChromeHost(
     content: @Composable () -> Unit,
 ) {
     val accessibilityState = rememberAccessibilityState()
-    DisposableEffect(state, accessibilityState) {
+    DisposableEffect(chromeState, accessibilityState) {
         val areA11yServicesActive =
             accessibilityState.touchExplorationIsEnabled || accessibilityState.switchServiceIsEnabled
         if (areA11yServicesActive) {
-            state.scrollLocks.add(ActiveAccessibilityServices)
+            chromeState.scrollLocks.add(ActiveAccessibilityServices)
         }
-        onDispose { state.scrollLocks.remove(ActiveAccessibilityServices) }
+        onDispose { chromeState.scrollLocks.remove(ActiveAccessibilityServices) }
     }
 
     val minimumFlingVelocity = LocalViewConfiguration.current.minimumFlingVelocity
     val scope = rememberCoroutineScope()
     val coordinator =
-        remember(state, scope, webContentState, minimumFlingVelocity) {
+        remember(chromeState, scope, contentState, minimumFlingVelocity) {
             ChromeCoordinator(
                 scope = scope,
-                state = state,
-                webContent = webContentState,
+                state = chromeState,
+                webContent = contentState,
                 minFlingVelocity = minimumFlingVelocity,
             )
         }
     DisposableEffect(coordinator) { onDispose { coordinator.cancel() } }
 
     LaunchedEffect(coordinator) {
-        coordinator.run(state.chromeRequests.receiveAsFlow(), webContentState.verticalScrollDelta)
+        coordinator.run(chromeState.chromeRequests.receiveAsFlow(), contentState.verticalScrollDelta)
     }
 
     if (hideSystemBarsOnScroll) {
-        SystemBarsAutoHide(layoutState = state.layoutState, mode = { state.mode })
+        SystemBarsAutoHide(layoutState = chromeState.layoutState, mode = { chromeState.mode })
     }
 
     ChromeLayout(
@@ -120,8 +120,8 @@ fun BrowserChromeHost(
         bottomStickyBars = bottomStickyBars,
         bottomBars = bottomBars,
         content = content,
-        state = state,
-        webContent = webContentState,
+        state = chromeState,
+        webContent = contentState,
         gestureListener = coordinator,
         drawBehindSystemBars = hideSystemBarsOnScroll,
         modifier = modifier,

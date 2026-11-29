@@ -9,6 +9,8 @@ import androidx.navigation.NavController
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButtonRes
 import mozilla.components.compose.browser.toolbar.concept.Action.TabCounterAction
 import mozilla.components.compose.browser.toolbar.concept.PageOrigin
+import mozilla.components.compose.browser.toolbar.store.BrowserDisplayToolbarAction
+import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction.EnterEditMode
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent
@@ -21,8 +23,12 @@ import mozilla.components.compose.browser.toolbar.store.BrowserToolbarState
 import mozilla.components.compose.browser.toolbar.store.DisplayState
 import mozilla.components.compose.browser.toolbar.store.EditState
 import mozilla.components.compose.browser.toolbar.store.Mode
+import mozilla.components.compose.browser.toolbar.store.ToolbarGravity
+import mozilla.components.compose.browser.toolbar.ui.BrowserToolbarQuery
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
+import mozilla.components.support.ktx.kotlin.isUrl
+import mozilla.components.support.ktx.kotlin.toNormalizedUrl
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.samples.compose.browser.BrowserComposeActivity.Companion.ROUTE_SETTINGS
 import org.mozilla.samples.compose.browser.R
@@ -30,6 +36,9 @@ import org.mozilla.samples.compose.browser.browser.DisplayBrowserActionsInteract
 import org.mozilla.samples.compose.browser.browser.DisplayPageActionsEndInteractions.RefreshClicked
 import org.mozilla.samples.compose.browser.browser.DisplayPageOriginInteractions.PageOriginClicked
 import org.mozilla.samples.compose.browser.browser.EditActionsInteractions.ClearClicked
+import org.mozilla.samples.compose.browser.ext.components
+
+private const val ABOUT_BLANK = "about:blank"
 
 private sealed class DisplayPageOriginInteractions : BrowserToolbarEvent {
     data object PageOriginClicked : DisplayPageOriginInteractions()
@@ -62,11 +71,20 @@ internal class BrowserToolbarMiddleware(initialDependencies: Dependencies) :
     ) {
         when (action) {
             is BrowserToolbarAction.Init -> {
-                next(buildInitialState())
+                next(buildInitialState(action.gravity))
             }
 
             is PageOriginClicked -> {
                 next(EnterEditMode(false))
+            }
+
+            is RefreshClicked -> {
+                dependencies.context.components.sessionUseCases.reload()
+            }
+
+            is BrowserDisplayToolbarAction.PageOriginUpdated -> {
+                next(action)
+                next(BrowserDisplayToolbarAction.PageActionsEndUpdated(buildDisplayPageActions(action.pageOrigin.url)))
             }
 
             is TabCounterClicked -> {
@@ -77,13 +95,40 @@ internal class BrowserToolbarMiddleware(initialDependencies: Dependencies) :
                 dependencies.navController.navigate(ROUTE_SETTINGS)
             }
 
+            is ClearClicked -> {
+                store.dispatch(BrowserEditToolbarAction.SearchQueryUpdated(BrowserToolbarQuery("")))
+            }
+
+            is BrowserEditToolbarAction.SearchQueryUpdated -> {
+                next(action)
+                next(BrowserEditToolbarAction.SearchActionsEndUpdated(buildEditPageActionsEnd(action.query.current)))
+            }
+
+            is BrowserToolbarAction.ExitEditMode -> {
+                next(action)
+                next(BrowserEditToolbarAction.SearchActionsEndUpdated(emptyList()))
+            }
+
+            is BrowserToolbarAction.CommitUrl -> {
+                val text = action.text.trim()
+                if (text.isNotEmpty()) {
+                    val components = dependencies.context.components
+                    if (text.isUrl()) {
+                        components.sessionUseCases.loadUrl(text.toNormalizedUrl())
+                    } else {
+                        components.searchUseCases.defaultSearch(text)
+                    }
+                    store.dispatch(BrowserToolbarAction.ExitEditMode)
+                }
+            }
+
             else -> {
                 next(action)
             }
         }
     }
 
-    private fun buildInitialState() =
+    private fun buildInitialState(gravity: ToolbarGravity) =
         BrowserToolbarAction.Init(
             mode = Mode.DISPLAY,
             displayState =
@@ -95,20 +140,24 @@ internal class BrowserToolbarMiddleware(initialDependencies: Dependencies) :
                             url = null,
                             onClick = PageOriginClicked,
                         ),
-                    pageActionsEnd = buildDisplayPageActions(),
                     browserActionsEnd = buildDisplayBrowserActions(),
                 ),
-            editState = EditState(editActionsEnd = buildEditPageActionsEnd()),
+            editState = EditState(),
+            gravity = gravity,
         )
 
-    private fun buildDisplayPageActions() =
-        listOf(
-            ActionButtonRes(
-                drawableResId = iconsR.drawable.mozac_ic_arrow_clockwise_24,
-                contentDescription = R.string.page_action_refresh_description,
-                onClick = RefreshClicked,
+    private fun buildDisplayPageActions(url: CharSequence?) =
+        if (url.isNullOrEmpty() || url == ABOUT_BLANK) {
+            emptyList()
+        } else {
+            listOf(
+                ActionButtonRes(
+                    drawableResId = iconsR.drawable.mozac_ic_arrow_clockwise_24,
+                    contentDescription = R.string.page_action_refresh_description,
+                    onClick = RefreshClicked,
+                )
             )
-        )
+        }
 
     private fun buildDisplayBrowserActions() =
         listOf(
@@ -138,14 +187,18 @@ internal class BrowserToolbarMiddleware(initialDependencies: Dependencies) :
             ),
         )
 
-    private fun buildEditPageActionsEnd() =
-        listOf(
-            ActionButtonRes(
-                drawableResId = iconsR.drawable.mozac_ic_cross_24,
-                contentDescription = R.string.clear_input_description,
-                onClick = ClearClicked,
+    private fun buildEditPageActionsEnd(query: String) =
+        if (query.isEmpty()) {
+            emptyList()
+        } else {
+            listOf(
+                ActionButtonRes(
+                    drawableResId = iconsR.drawable.mozac_ic_cross_24,
+                    contentDescription = R.string.clear_input_description,
+                    onClick = ClearClicked,
+                )
             )
-        )
+        }
 
     companion object {
         data class Dependencies(

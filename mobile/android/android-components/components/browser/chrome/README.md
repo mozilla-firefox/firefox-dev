@@ -15,14 +15,14 @@ implementation "org.mozilla.components:browser-chrome:{latest-version}"
 ### Hosting browser bars around `WebContent`
 
 ```kotlin
-val webContentState = rememberWebContentState(engine)
+val contentState = rememberWebContentState(engine)
 val chromeState = rememberBrowserChromeState()
 BrowserChromeHost(
-    webContentState = webContentState,
-    state = chromeState,
+    contentState = contentState,
+    chromeState = chromeState,
     bottomBars = { BrowserToolbar(toolbarStore) },
 ) {
-    WebContent(webContentState, store, Target.SelectedTab)
+    WebContent(contentState, store, Target.SelectedTab)
 }
 // Fullscreen: chromeState.isVisible = !tab.content.fullScreen
 ```

@@ -7,7 +7,6 @@ package mozilla.components.browser.chrome.utils
 import android.view.View
 import android.view.Window
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
