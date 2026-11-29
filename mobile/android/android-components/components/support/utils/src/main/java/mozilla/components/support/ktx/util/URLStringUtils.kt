@@ -16,6 +16,7 @@ import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 import java.util.regex.Pattern
 
+/** Helpers for checking, normalizing and formatting strings that may be URLs. */
 object URLStringUtils {
     /**
      * Determine whether a string is a URL.

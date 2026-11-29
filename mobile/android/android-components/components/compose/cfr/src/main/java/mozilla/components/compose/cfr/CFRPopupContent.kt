@@ -39,6 +39,8 @@ import mozilla.components.compose.cfr.CFRPopup.IndicatorDirection.DOWN
 import mozilla.components.compose.cfr.CFRPopup.IndicatorDirection.UP
 import mozilla.components.ui.icons.R as iconsR
 
+private const val DISMISS_ICON_UP_INDICATOR_OFFSET = 9
+
 /**
  * Complete content of the popup. [CFRPopupShape] with a gradient background containing [text] and a dismiss ("X")
  * button.
@@ -104,25 +106,26 @@ fun CFRPopupContent(
                     .wrapContentHeight()
                     .width(popupWidth),
         ) {
+            val topIndicatorHeight =
+                if (indicatorDirection == CFRPopup.IndicatorDirection.UP) {
+                    CFRPopup.DEFAULT_INDICATOR_HEIGHT.dp
+                } else {
+                    0.dp
+                }
+            val bottomIndicatorHeight =
+                if (indicatorDirection == CFRPopup.IndicatorDirection.DOWN) {
+                    CFRPopup.DEFAULT_INDICATOR_HEIGHT.dp
+                } else {
+                    0.dp
+                }
+
             Column(
                 modifier =
                     Modifier.padding(
-                        start = 16.dp,
-                        top =
-                            16.dp +
-                                if (indicatorDirection == CFRPopup.IndicatorDirection.UP) {
-                                    CFRPopup.DEFAULT_INDICATOR_HEIGHT.dp
-                                } else {
-                                    0.dp
-                                },
-                        end = 16.dp,
-                        bottom =
-                            16.dp +
-                                if (indicatorDirection == CFRPopup.IndicatorDirection.DOWN) {
-                                    CFRPopup.DEFAULT_INDICATOR_HEIGHT.dp
-                                } else {
-                                    0.dp
-                                },
+                        start = AcornTheme.layout.space.static200,
+                        top = AcornTheme.layout.space.static200 + topIndicatorHeight,
+                        end = AcornTheme.layout.space.static200,
+                        bottom = AcornTheme.layout.space.static200 + bottomIndicatorHeight,
                     )
             ) {
                 Box(
@@ -147,6 +150,9 @@ fun CFRPopupContent(
         }
 
         if (showDismissButton) {
+            val dismissIconTopOffset =
+                if (indicatorDirection == CFRPopup.IndicatorDirection.UP) DISMISS_ICON_UP_INDICATOR_OFFSET.dp else 0.dp
+
             IconButton(
                 onClick = { onDismiss(true) },
                 contentDescription = stringResource(R.string.mozac_cfr_dismiss_button_content_description),
@@ -164,7 +170,7 @@ fun CFRPopupContent(
                             // Following alignment and padding are intended to visually align the middle
                             // of the "X" button with the top of the text.
                             .align(Alignment.Center)
-                            .padding(top = if (indicatorDirection == CFRPopup.IndicatorDirection.UP) 9.dp else 0.dp),
+                            .padding(top = dismissIconTopOffset),
                     tint = Color(dismissButtonColor),
                 )
             }
