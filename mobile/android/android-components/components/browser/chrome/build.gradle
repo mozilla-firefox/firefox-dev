@@ -1,0 +1,50 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+plugins {
+    id 'com.android.library'
+    alias(libs.plugins.dependency.analysis)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    buildFeatures {
+        compose = true
+    }
+
+    namespace = 'mozilla.components.browser.chrome'
+}
+
+dependencies {
+    api project(':components:compose-engine')
+    implementation project(':components:concept-engine')
+
+    api platform(libs.androidx.compose.bom)
+    api libs.androidx.compose.ui
+    implementation libs.androidx.compose.animation.core
+    implementation libs.androidx.compose.foundation
+    implementation libs.androidx.compose.material3
+    implementation libs.androidx.compose.ui.graphics
+
+    implementation libs.androidx.activity.compose
+    implementation libs.androidx.annotation
+    implementation libs.androidx.core
+    implementation libs.kotlinx.coroutines.core
+
+    testImplementation project(':components:browser-state')
+    testImplementation project(':components:support-test')
+
+    testImplementation libs.androidx.compose.ui.test
+    testRuntimeOnly libs.androidx.compose.ui.test.manifest
+    testImplementation libs.androidx.test.core
+    testImplementation libs.androidx.test.junit
+    testImplementation libs.junit4
+    testImplementation libs.kotlinx.coroutines.test
+    testImplementation libs.mockito
+    testImplementation libs.robolectric
+}
+
+apply from: '../../../common-config.gradle'
+apply from: '../../../publish.gradle'
+ext.configurePublish(config.componentsGroupId, project.name, project.ext.description)

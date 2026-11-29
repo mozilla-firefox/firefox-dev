@@ -266,6 +266,7 @@ treeherder:
         'fenix-release': 'Fenix production-related tasks'
 
         # This list is based on mobile/android/android-components/.buildconfig.yml except the exceptions down below
+        'browser-chrome': 'browser-chrome'
         'browser-domains': 'browser-domains'
         'browser-engine-gecko': 'browser-engine-gecko'
         'browser-engine-system': 'browser-engine-system'

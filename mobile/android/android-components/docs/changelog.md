@@ -5,6 +5,9 @@ permalink: /changelog/
 ---
 
 # 163.0 (In Development)
+* **browser-chrome**
+  * 🆕 New component: `BrowserChromeHost`, a Jetpack Compose host for the browser bars around the web content. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
+  * 🆕 Added `BrowserChromeState.contentOverlapsBottomBars` to indicate whether the bottom bars are drawn over the bottom of the content. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
 * **compose-engine**
   * 🆕 Added `WebContentState` and `rememberWebContentState()`, and added `modifier` and `state` parameters to `WebContent` so parent composables such as browser chrome hosts can access the underlying `EngineView`. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
 * **browser-engine-gecko**, **concept-engine**, **ui-widgets**
