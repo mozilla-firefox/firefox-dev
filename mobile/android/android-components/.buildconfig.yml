@@ -1,4 +1,25 @@
 projects:
+  components:browser-chrome:
+    description: A Jetpack Compose host for the browser chrome (toolbars and other
+      bars) around the web content.
+    path: components/browser/chrome
+    publish: true
+    upstream_dependencies:
+    - components:browser-state
+    - components:compose-engine
+    - components:concept-awesomebar
+    - components:concept-base
+    - components:concept-engine
+    - components:concept-fetch
+    - components:concept-storage
+    - components:concept-storage-bookmarks
+    - components:lib-publicsuffixlist
+    - components:lib-state
+    - components:support-base
+    - components:support-ktx
+    - components:support-test
+    - components:support-utils
+    - components:tooling-lint
   components:browser-domains:
     description: Localized and customizable domain lists for auto-completion in browsers.
     path: components/browser/domains
