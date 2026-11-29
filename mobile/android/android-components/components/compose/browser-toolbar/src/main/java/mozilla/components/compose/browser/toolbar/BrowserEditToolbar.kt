@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.acornPrivateColorScheme
@@ -98,7 +99,12 @@ fun BrowserEditToolbar(
                         .padding(all = 8.dp)
                         .height(48.dp)
                         .clip(shape = CircleShape)
-                        .background(color = MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .background(color = MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .paddingOnSidesWithoutActions(
+                            startActions = editActionsStart,
+                            endActions = editActionsEnd,
+                            space = AcornTheme.layout.space.static100,
+                        ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ActionContainer(
@@ -140,6 +146,17 @@ fun BrowserEditToolbar(
             }
         }
     }
+}
+
+/** Pads the sides without actions, which would otherwise keep the text away from the rounded edges of the field. */
+private fun Modifier.paddingOnSidesWithoutActions(
+    startActions: List<Action>,
+    endActions: List<Action>,
+    space: Dp,
+): Modifier {
+    val start = if (startActions.isEmpty()) space else 0.dp
+    val end = if (endActions.isEmpty()) space else 0.dp
+    return padding(start = start, end = end)
 }
 
 @PreviewLightDark
