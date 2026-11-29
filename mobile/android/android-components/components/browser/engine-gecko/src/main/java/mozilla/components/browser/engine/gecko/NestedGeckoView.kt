@@ -33,6 +33,12 @@ open class NestedGeckoView(context: Context) : GeckoView(context), NestedScrolli
 
     private var gestureCanReachParent = true
 
+    private var gestureId = 0
+
+    private var gestureActive = false
+
+    private var gestureCancelled = false
+
     /** Represents the initial scroll. */
     enum class InitialScrollDirection {
         NOT_YET,
@@ -124,6 +130,8 @@ open class NestedGeckoView(context: Context) : GeckoView(context), NestedScrolli
                 // would then mean we send stale information to those features from a previous
                 // gesture's result.
                 inputResultDetail = InputResultDetail.newInstance(true)
+                gestureActive = false
+                gestureCancelled = event.actionMasked == MotionEvent.ACTION_CANCEL
                 stopNestedScroll()
 
                 // Allow touch event interception here so that the next ACTION_DOWN event can be properly
@@ -151,7 +159,28 @@ open class NestedGeckoView(context: Context) : GeckoView(context), NestedScrolli
     @VisibleForTesting
     internal fun updateInputResult(event: MotionEvent) {
         val eventAction = event.actionMasked
+        gestureId++
+        gestureActive = true
+        gestureCancelled = false
+        val resultGestureId = gestureId
         superOnTouchEventForDetailResult(event).accept {
+            if (resultGestureId != gestureId) {
+                return@accept
+            } else if (!gestureActive) {
+                if (!gestureCancelled && it?.handledResult() == PanZoomController.INPUT_RESULT_HANDLED) {
+                    inputResultDetail =
+                        inputResultDetail.copy(
+                            it.handledResult(),
+                            it.scrollableDirections(),
+                            it.overscrollDirections(),
+                        )
+                    startNestedScroll(ViewCompat.SCROLL_AXIS_VERTICAL)
+                    inputResultDetail = InputResultDetail.newInstance(true)
+                    stopNestedScroll()
+                }
+                return@accept
+            }
+
             // Since the response from APZ is async, we could theoretically have a response
             // which is out of time when we get the ACTION_MOVE events, and we do not want
             // to forward this to the parent pre-emptively.

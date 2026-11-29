@@ -29,13 +29,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.anyInt
+import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.inOrder
+import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.PanZoomController.INPUT_RESULT_HANDLED
 import org.mozilla.geckoview.PanZoomController.INPUT_RESULT_HANDLED_CONTENT
+import org.mozilla.geckoview.PanZoomController.INPUT_RESULT_UNHANDLED
 import org.mozilla.geckoview.PanZoomController.InputResultDetail
 import org.mozilla.geckoview.PanZoomController.OVERSCROLL_FLAG_HORIZONTAL
 import org.mozilla.geckoview.PanZoomController.OVERSCROLL_FLAG_NONE
@@ -175,6 +179,148 @@ class NestedGeckoViewTest {
 
         // onTouchEventForResult should never be called for ACTION_UP or ACTION_CANCEL
         verify(nestedWebView, times(0)).updateInputResult(any())
+    }
+
+    @Test
+    fun `GIVEN HANDLED ACTION_DOWN result arrives after ACTION_UP THEN expose detail during start and reset before stop`() {
+        val result: GeckoResult<InputResultDetail> = GeckoResult()
+        val nestedWebView =
+            object : NestedGeckoView(context) {
+                override fun superOnTouchEventForDetailResult(event: MotionEvent): GeckoResult<InputResultDetail> =
+                    result
+            }
+        val mockChildHelper: NestedScrollingChildHelper = mock()
+        nestedWebView.childHelper = mockChildHelper
+        val resetDetail = nestedWebView.inputResultDetail
+        var detailDuringStart = resetDetail
+        var detailDuringStop = resetDetail
+        doAnswer {
+                detailDuringStart = nestedWebView.inputResultDetail
+                true
+            }
+            .`when`(mockChildHelper)
+            .startNestedScroll(SCROLL_AXIS_VERTICAL)
+        doAnswer {
+                detailDuringStop = nestedWebView.inputResultDetail
+                Unit
+            }
+            .`when`(mockChildHelper)
+            .stopNestedScroll()
+
+        nestedWebView.onTouchEvent(mockMotionEvent(ACTION_DOWN, y = 0f))
+        nestedWebView.onTouchEvent(mockMotionEvent(ACTION_UP))
+
+        result.complete(generateOverscrollInputResultMock(INPUT_RESULT_HANDLED))
+        shadowOf(getMainLooper()).idle()
+
+        val order = inOrder(mockChildHelper)
+        order.verify(mockChildHelper).stopNestedScroll()
+        order.verify(mockChildHelper).startNestedScroll(SCROLL_AXIS_VERTICAL)
+        order.verify(mockChildHelper).stopNestedScroll()
+        assertEquals(INPUT_RESULT_HANDLED, detailDuringStart.inputResult)
+        assertTrue(detailDuringStart.canScrollToBottom())
+        assertTrue(detailDuringStart.canOverscrollTop())
+        assertEquals(resetDetail, detailDuringStop)
+        assertEquals(resetDetail, nestedWebView.inputResultDetail)
+    }
+
+    @Test
+    fun `GIVEN ACTION_DOWN result arrives after ACTION_CANCEL THEN do not start or stop nested scroll`() {
+        val result: GeckoResult<InputResultDetail> = GeckoResult()
+        val nestedWebView =
+            object : NestedGeckoView(context) {
+                override fun superOnTouchEventForDetailResult(event: MotionEvent): GeckoResult<InputResultDetail> =
+                    result
+            }
+        val mockChildHelper: NestedScrollingChildHelper = mock()
+        nestedWebView.childHelper = mockChildHelper
+        val resetDetail = nestedWebView.inputResultDetail
+
+        nestedWebView.onTouchEvent(mockMotionEvent(ACTION_DOWN, y = 0f))
+        nestedWebView.onTouchEvent(mockMotionEvent(ACTION_CANCEL))
+
+        result.complete(generateOverscrollInputResultMock(INPUT_RESULT_HANDLED))
+        shadowOf(getMainLooper()).idle()
+
+        verify(mockChildHelper, never()).startNestedScroll(anyInt())
+        verify(mockChildHelper, times(1)).stopNestedScroll()
+        assertEquals(resetDetail, nestedWebView.inputResultDetail)
+    }
+
+    @Test
+    fun `GIVEN non-HANDLED ACTION_DOWN result arrives after ACTION_UP THEN do not start or stop nested scroll`() {
+        val lateResults =
+            listOf(
+                generateOverscrollInputResultMock(INPUT_RESULT_UNHANDLED),
+                generateOverscrollInputResultMock(INPUT_RESULT_HANDLED_CONTENT),
+                null,
+            )
+
+        for (lateResult in lateResults) {
+            val result: GeckoResult<InputResultDetail> = GeckoResult()
+            val nestedWebView =
+                object : NestedGeckoView(context) {
+                    override fun superOnTouchEventForDetailResult(event: MotionEvent): GeckoResult<InputResultDetail> =
+                        result
+                }
+            val mockChildHelper: NestedScrollingChildHelper = mock()
+            nestedWebView.childHelper = mockChildHelper
+            val resetDetail = nestedWebView.inputResultDetail
+
+            nestedWebView.onTouchEvent(mockMotionEvent(ACTION_DOWN, y = 0f))
+            nestedWebView.onTouchEvent(mockMotionEvent(ACTION_UP))
+
+            result.complete(lateResult)
+            shadowOf(getMainLooper()).idle()
+
+            verify(mockChildHelper, never()).startNestedScroll(anyInt())
+            verify(mockChildHelper, times(1)).stopNestedScroll()
+            assertEquals(resetDetail, nestedWebView.inputResultDetail)
+        }
+    }
+
+    @Test
+    fun `GIVEN older gesture result arrives after new ACTION_DOWN THEN ignore it`() {
+        val results = mutableListOf<GeckoResult<InputResultDetail>>()
+        val nestedWebView =
+            object : NestedGeckoView(context) {
+                override fun superOnTouchEventForDetailResult(event: MotionEvent): GeckoResult<InputResultDetail> =
+                    GeckoResult<InputResultDetail>().also(results::add)
+            }
+        val mockChildHelper: NestedScrollingChildHelper = mock()
+        nestedWebView.childHelper = mockChildHelper
+        val resetDetail = nestedWebView.inputResultDetail
+
+        nestedWebView.onTouchEvent(mockMotionEvent(ACTION_DOWN, y = 0f))
+        nestedWebView.onTouchEvent(mockMotionEvent(ACTION_UP))
+        nestedWebView.onTouchEvent(mockMotionEvent(ACTION_DOWN, y = 0f))
+
+        results[0].complete(generateOverscrollInputResultMock(INPUT_RESULT_HANDLED))
+        shadowOf(getMainLooper()).idle()
+
+        verify(mockChildHelper, never()).startNestedScroll(anyInt())
+        verify(mockChildHelper, times(1)).stopNestedScroll()
+        assertEquals(resetDetail, nestedWebView.inputResultDetail)
+    }
+
+    @Test
+    fun `GIVEN ACTION_DOWN result arrives during active gesture THEN update detail and start nested scroll`() {
+        val result: GeckoResult<InputResultDetail> = GeckoResult()
+        val nestedWebView =
+            object : NestedGeckoView(context) {
+                override fun superOnTouchEventForDetailResult(event: MotionEvent): GeckoResult<InputResultDetail> =
+                    result
+            }
+        val mockChildHelper: NestedScrollingChildHelper = mock()
+        nestedWebView.childHelper = mockChildHelper
+
+        nestedWebView.onTouchEvent(mockMotionEvent(ACTION_DOWN, y = 0f))
+        result.complete(generateOverscrollInputResultMock(INPUT_RESULT_HANDLED))
+        shadowOf(getMainLooper()).idle()
+
+        verify(mockChildHelper).startNestedScroll(SCROLL_AXIS_VERTICAL)
+        verify(mockChildHelper, never()).stopNestedScroll()
+        assertEquals(INPUT_RESULT_HANDLED, nestedWebView.inputResultDetail.inputResult)
     }
 
     @Test

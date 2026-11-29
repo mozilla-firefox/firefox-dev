@@ -7,8 +7,10 @@ package mozilla.components.ui.widgets.behavior
 import android.view.View
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.isVisible
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import mozilla.components.concept.engine.EngineView
@@ -31,6 +33,8 @@ class EngineViewScrollingDataBehavior(
     private val scrollListenerScope: CoroutineScope = engineView.asView().toScope(),
 ) : EngineViewScrollingBehavior(engineView, dependency, dependencyGravity) {
     private var scrollUpdatesJob: Job? = null
+    private var snapJob: Job? = null
+    private var isTouching = false
 
     override fun onStartNestedScroll(
         coordinatorLayout: CoordinatorLayout,
@@ -39,22 +43,30 @@ class EngineViewScrollingDataBehavior(
         target: View,
         axes: Int,
         type: Int,
-    ): Boolean =
-        when (dependency.isVisible && isScrollEnabled) {
-            true -> {
-                yTranslator.cancelInProgressTranslation()
+    ): Boolean {
+        if (!dependency.isVisible || !isScrollEnabled) {
+            stopScrollUpdates()
+            return false
+        }
 
-                scrollUpdatesJob = scrollListenerScope.launch {
-                    engineView.verticalScrollDelta.collect {
-                        if (isActive) {
-                            yTranslator.translate(dependency, it)
+        isTouching = true
+        snapJob?.cancel()
+        yTranslator.cancelInProgressTranslation()
+
+        if (scrollUpdatesJob?.isActive != true) {
+            scrollUpdatesJob = scrollListenerScope.launch {
+                engineView.verticalScrollDelta.collect { delta ->
+                    if (isActive && isScrollEnabled) {
+                        yTranslator.translate(dependency, delta)
+                        if (!isTouching) {
+                            scheduleSnap()
                         }
                     }
                 }
-                true
             }
-            false -> false // not interested in subsequent scroll events
         }
+        return true
+    }
 
     override fun onStopNestedScroll(
         coordinatorLayout: CoordinatorLayout,
@@ -62,10 +74,45 @@ class EngineViewScrollingDataBehavior(
         target: View,
         type: Int,
     ) {
-        scrollUpdatesJob?.cancel()
+        isTouching = false
+        scheduleSnap()
+    }
 
-        if (dependency.isVisible) {
-            yTranslator.snapWithAnimation(dependency)
+    override fun forceExpand() {
+        stopScrollUpdates()
+        super.forceExpand()
+    }
+
+    override fun forceCollapse() {
+        stopScrollUpdates()
+        super.forceCollapse()
+    }
+
+    override fun disableScrolling() {
+        stopScrollUpdates()
+        super.disableScrolling()
+    }
+
+    private fun scheduleSnap() {
+        snapJob?.cancel()
+        snapJob = scrollListenerScope.launch {
+            delay(SCROLL_IDLE_TIMEOUT_MS.milliseconds)
+            if (dependency.isVisible) {
+                yTranslator.snapWithAnimation(dependency)
+            }
+            scrollUpdatesJob?.cancel()
+            scrollUpdatesJob = null
         }
+    }
+
+    private fun stopScrollUpdates() {
+        snapJob?.cancel()
+        snapJob = null
+        scrollUpdatesJob?.cancel()
+        scrollUpdatesJob = null
+    }
+
+    companion object {
+        private const val SCROLL_IDLE_TIMEOUT_MS = 100L
     }
 }

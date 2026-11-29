@@ -18,6 +18,8 @@ import org.junit.Test
 import org.mockito.Mockito.isNull
 import org.mockito.Mockito.verify
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSession.ScrollPositionUpdate.SOURCE_OTHER
+import org.mozilla.geckoview.GeckoSession.ScrollPositionUpdate.SOURCE_USER_INTERACTION
 
 @ExperimentalCoroutinesApi
 class GeckoVerticalScrollListenerTest {
@@ -28,12 +30,15 @@ class GeckoVerticalScrollListenerTest {
     val testDispatcher = StandardTestDispatcher(testScheduler)
 
     @Test
-    fun `WHEN there is no scroll data THEN return 0 for scroll and delta`() =
+    fun `WHEN there is no scroll data THEN return 0 for scroll and no deltas`() =
         runTest(testScheduler) {
             val scrollListener = GeckoVerticalScrollListener(testDispatcher)
+            val deltas = mutableListOf<Float>()
+            scrollListener.scrollYDeltas.onEach { deltas.add(it) }.launchIn(backgroundScope)
+            runCurrent()
 
             assertEquals(0f, scrollListener.scrollYPosition.value)
-            assertEquals(0f, scrollListener.scrollYDeltas.value)
+            assertEquals(emptyList<Float>(), deltas)
         }
 
     @Test
@@ -66,9 +71,8 @@ class GeckoVerticalScrollListenerTest {
             runCurrent()
 
             assertEquals(listOf(0f, 50f, 120f, 140f, 192f, 180f, 150f), positions)
-            assertEquals(listOf(0f, 50f, 70f, 20f, -30f), deltas)
+            assertEquals(listOf(50f, 70f, -30f), deltas)
             assertEquals(150f, scrollListener.scrollYPosition.value)
-            assertEquals(-30f, scrollListener.scrollYDeltas.value)
         }
 
     @Test
@@ -103,38 +107,131 @@ class GeckoVerticalScrollListenerTest {
     fun `GIVEN already reporting scroll updates for a GeckoSession WHEN called to release the session THEN stop reporting scroll updates`() =
         runTest(testScheduler) {
             val scrollListener = GeckoVerticalScrollListener(testDispatcher)
-            val positions = mutableListOf<Float>()
-            scrollListener.scrollYPosition.onEach { positions.add(it) }.launchIn(backgroundScope)
+            val deltas = mutableListOf<Float>()
+            scrollListener.scrollYDeltas.onEach { deltas.add(it) }.launchIn(backgroundScope)
 
             scrollListener.observe(geckoSession)
             advanceUntilIdle()
             verify(geckoSession).compositorScrollDelegate = delegateCaptor.capture()
             val delegate = delegateCaptor.value
             delegate.onScrollChanged(geckoSession, buildScrollUpdate(100f))
-            advanceUntilIdle()
+            runCurrent()
             delegate.onScrollChanged(geckoSession, buildScrollUpdate(120f))
-            advanceUntilIdle()
+            runCurrent()
             assertEquals(120f, scrollListener.scrollYPosition.value)
-            assertEquals(20f, scrollListener.scrollYDeltas.value)
+            assertEquals(listOf(20f), deltas)
 
             scrollListener.release()
             assertEquals(0f, scrollListener.scrollYPosition.value)
-            assertEquals(0f, scrollListener.scrollYPosition.value)
             delegate.onScrollChanged(geckoSession, buildScrollUpdate(200f))
+            runCurrent()
+            assertEquals(0f, scrollListener.scrollYPosition.value)
+            assertEquals(listOf(20f), deltas)
+        }
+
+    @Test
+    fun `GIVEN scroll updates not caused by the user WHEN observing them THEN update the scroll position but report no deltas for them`() =
+        runTest(testScheduler) {
+            val scrollListener = GeckoVerticalScrollListener(testDispatcher)
+            val deltas = mutableListOf<Float>()
+            scrollListener.scrollYDeltas.onEach { deltas.add(it) }.launchIn(backgroundScope)
+
+            scrollListener.observe(geckoSession)
             advanceUntilIdle()
-            assertEquals(0f, scrollListener.scrollYPosition.value)
-            assertEquals(0f, scrollListener.scrollYPosition.value)
+            verify(geckoSession).compositorScrollDelegate = delegateCaptor.capture()
+            val delegate = delegateCaptor.value
+            delegate.onScrollChanged(geckoSession, buildScrollUpdate(0f))
+            runCurrent()
+            delegate.onScrollChanged(geckoSession, buildScrollUpdate(500f, source = SOURCE_OTHER))
+            runCurrent()
+            assertEquals(500f, scrollListener.scrollYPosition.value)
+            delegate.onScrollChanged(geckoSession, buildScrollUpdate(520f))
+            runCurrent()
+
+            assertEquals(listOf(20f), deltas)
+        }
+
+    @Test
+    fun `GIVEN consecutive user scrolls by the same distance WHEN observing them THEN report every delta`() =
+        runTest(testScheduler) {
+            val scrollListener = GeckoVerticalScrollListener(testDispatcher)
+            val deltas = mutableListOf<Float>()
+            scrollListener.scrollYDeltas.onEach { deltas.add(it) }.launchIn(backgroundScope)
+
+            scrollListener.observe(geckoSession)
+            advanceUntilIdle()
+            verify(geckoSession).compositorScrollDelegate = delegateCaptor.capture()
+            val delegate = delegateCaptor.value
+            delegate.onScrollChanged(geckoSession, buildScrollUpdate(0f))
+            runCurrent()
+            delegate.onScrollChanged(geckoSession, buildScrollUpdate(10f))
+            runCurrent()
+            delegate.onScrollChanged(geckoSession, buildScrollUpdate(20f))
+            runCurrent()
+            delegate.onScrollChanged(geckoSession, buildScrollUpdate(30f))
+            runCurrent()
+
+            assertEquals(listOf(10f, 10f, 10f), deltas)
+        }
+
+    @Test
+    fun `GIVEN a new GeckoSession WHEN observing it THEN report no delta between the scroll positions of the two sessions`() =
+        runTest(testScheduler) {
+            val scrollListener = GeckoVerticalScrollListener(testDispatcher)
+            val deltas = mutableListOf<Float>()
+            scrollListener.scrollYDeltas.onEach { deltas.add(it) }.launchIn(backgroundScope)
+
+            scrollListener.observe(geckoSession)
+            advanceUntilIdle()
+            verify(geckoSession).compositorScrollDelegate = delegateCaptor.capture()
+            val initialDelegate = delegateCaptor.value
+            initialDelegate.onScrollChanged(geckoSession, buildScrollUpdate(1000f))
+            runCurrent()
+
+            val otherGeckoSession: GeckoSession = mock()
+            scrollListener.observe(otherGeckoSession)
+            runCurrent()
+            verify(otherGeckoSession).compositorScrollDelegate = delegateCaptor.capture()
+            val newDelegate = delegateCaptor.value
+            newDelegate.onScrollChanged(otherGeckoSession, buildScrollUpdate(0f))
+            runCurrent()
+            newDelegate.onScrollChanged(otherGeckoSession, buildScrollUpdate(30f))
+            runCurrent()
+
+            assertEquals(listOf(30f), deltas)
+        }
+
+    @Test
+    fun `GIVEN a user scroll was already reported WHEN starting to observe the deltas THEN that older delta is not reported again`() =
+        runTest(testScheduler) {
+            val scrollListener = GeckoVerticalScrollListener(testDispatcher)
+
+            scrollListener.observe(geckoSession)
+            advanceUntilIdle()
+            verify(geckoSession).compositorScrollDelegate = delegateCaptor.capture()
+            val delegate = delegateCaptor.value
+            delegate.onScrollChanged(geckoSession, buildScrollUpdate(0f))
+            runCurrent()
+            delegate.onScrollChanged(geckoSession, buildScrollUpdate(40f))
+            runCurrent()
+
+            val deltas = mutableListOf<Float>()
+            scrollListener.scrollYDeltas.onEach { deltas.add(it) }.launchIn(backgroundScope)
+            runCurrent()
+
+            assertEquals(emptyList<Float>(), deltas)
         }
 
     private fun buildScrollUpdate(
         scrollY: Float,
         zoom: Float = 1f,
+        source: Int = SOURCE_USER_INTERACTION,
     ) =
         mock<GeckoSession>()
             .ScrollPositionUpdate(
                 0f,
                 scrollY,
                 zoom,
-                GeckoSession.ScrollPositionUpdate.SOURCE_USER_INTERACTION,
+                source,
             )
 }

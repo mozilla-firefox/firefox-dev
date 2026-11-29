@@ -28,12 +28,12 @@ abstract class EngineViewScrollingBehavior(
     internal var yTranslator = ViewYTranslator(dependencyGravity)
 
     /** Used to expand the dependent View. */
-    fun forceExpand() {
+    open fun forceExpand() {
         yTranslator.expandWithAnimation(dependency)
     }
 
     /** Used to collapse the dependent View. */
-    fun forceCollapse() {
+    open fun forceCollapse() {
         yTranslator.collapseWithAnimation(dependency)
     }
 
@@ -51,7 +51,7 @@ abstract class EngineViewScrollingBehavior(
      *
      * @see enableScrolling
      */
-    fun disableScrolling() {
+    open fun disableScrolling() {
         isScrollEnabled = false
     }
 }
