@@ -174,7 +174,7 @@ import org.mozilla.fenix.OpenInFirefoxBinding
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ReaderViewBinding
 import org.mozilla.fenix.bindings.FindInPageBinding
-import org.mozilla.fenix.bindings.SummarizeToolbarCFRBinding
+import org.mozilla.fenix.bindings.SummarizeToolbarCfrBinding
 import org.mozilla.fenix.browser.applinks.AppLinksPromptFragment
 import org.mozilla.fenix.browser.applinks.BrowserFirstHosts
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
@@ -355,7 +355,7 @@ abstract class BaseBrowserFragment :
     private val ipProtectionWarningBinding = ViewBoundFeatureWrapper<IPProtectionWarningBinding>()
     private val browsingModeObserver = ViewBoundFeatureWrapper<BrowsingModeObserver>()
 
-    protected val summarizeToolbarCfrBinding = ViewBoundFeatureWrapper<SummarizeToolbarCFRBinding>()
+    protected val summarizeToolbarCfrBinding = ViewBoundFeatureWrapper<SummarizeToolbarCfrBinding>()
 
     private val sitePermissionsLearnMoreUrlProvider: SitePermissionsLearnMoreUrlProvider by lazy {
         FenixSitePermissionLearnMoreUrlProvider()
@@ -1571,7 +1571,7 @@ abstract class BaseBrowserFragment :
         if (customTabSessionId == null) {
             summarizeToolbarCfrBinding.set(
                 feature =
-                    SummarizeToolbarCFRBinding(
+                    SummarizeToolbarCfrBinding(
                         browserStore = requireComponents.core.store,
                         browserToolbarStore = toolbarStore,
                         featureDiscovery = requireComponents.core.summarizeFeatureSettings,

@@ -141,7 +141,7 @@ import org.mozilla.fenix.settings.advanced.getSelectedLocale
 import org.mozilla.fenix.settings.downloads.DownloadLocationManager
 import org.mozilla.fenix.share.DefaultSentFromFirefoxManager
 import org.mozilla.fenix.share.DefaultSentFromStorage
-import org.mozilla.fenix.share.SaveToPDFMiddleware
+import org.mozilla.fenix.share.SaveToPdfMiddleware
 import org.mozilla.fenix.summarization.FenixSummarizationSettingsBinding
 import org.mozilla.fenix.summarization.eligibility.DefaultSummarizationEligibilityChecker
 import org.mozilla.fenix.summarization.eligibility.SummarizationEligibilityChecker
@@ -396,7 +396,7 @@ class Core(
                 HistoryMetadataMiddleware(historyMetadataService),
                 ProtectionsDashboardMiddleware(protectionsStorage),
                 SessionPrioritizationMiddleware(),
-                SaveToPDFMiddleware(context),
+                SaveToPdfMiddleware(context),
                 FxSuggestFactsMiddleware(),
                 FileUploadsDirCleanerMiddleware(fileUploadsDirCleaner),
                 DesktopModeMiddleware(repository = DefaultDesktopModeRepository(context = context)),
