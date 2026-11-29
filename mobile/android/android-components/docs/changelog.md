@@ -5,6 +5,8 @@ permalink: /changelog/
 ---
 
 # 163.0 (In Development)
+* **compose-engine**
+  * 🆕 Added `WebContentState` and `rememberWebContentState()`, and added `modifier` and `state` parameters to `WebContent` so parent composables such as browser chrome hosts can access the underlying `EngineView`. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
 * **browser-engine-gecko**, **concept-engine**, **ui-widgets**
   * Implemented `GeckoEngineView.canScrollVerticallyDown` using compositor scroll range updates and added touch-distance edge fallback to `EngineViewScrollingDataBehavior` (including `InputResultDetail.canOnlyMoveDynamicToolbar` for `overscroll-behavior: none` containers). [Bug 2096702](https://bugzilla.mozilla.org/show_bug.cgi?id=2096702)
 * **compose-base**

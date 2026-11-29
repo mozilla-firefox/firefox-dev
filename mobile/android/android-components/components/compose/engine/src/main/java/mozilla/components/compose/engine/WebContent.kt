@@ -6,6 +6,8 @@ package mozilla.components.compose.engine
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import mozilla.components.browser.state.action.EngineAction
@@ -17,12 +19,20 @@ import mozilla.components.concept.engine.EngineView
 /**
  * Composes an [EngineView] obtained from the given [Engine] and renders the web content of the [target] from the
  * [store] on it.
+ *
+ * @param engine The [Engine] used to create the [EngineView].
+ * @param store The [BrowserStore] holding the tab state.
+ * @param target The [Target] tab to render.
+ * @param modifier [Modifier] applied to the underlying [AndroidView].
+ * @param state [WebContentState] updated with the created [EngineView] while composed.
  */
 @Composable
 fun WebContent(
     engine: Engine,
     store: BrowserStore,
     target: Target,
+    modifier: Modifier = Modifier,
+    state: WebContentState = rememberWebContentState(),
 ) {
     val selectedTab =
         target.observeAsComposableStateFrom(
@@ -38,9 +48,11 @@ fun WebContent(
             },
         )
 
+    val createdView = remember { CreatedEngineView() }
+
     AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { context -> engine.createView(context).asView() },
+        modifier = modifier.fillMaxSize(),
+        factory = { context -> engine.createView(context).also { createdView.view = it }.asView() },
         update = { view ->
             val engineView = view as EngineView
 
@@ -59,5 +71,20 @@ fun WebContent(
                 }
             }
         },
+        onRelease = { createdView.view = null },
     )
+
+    DisposableEffect(state) {
+        val boundView = createdView.view
+        state.engineView = boundView
+        onDispose {
+            if (state.engineView === boundView) {
+                state.engineView = null
+            }
+        }
+    }
+}
+
+private class CreatedEngineView {
+    var view: EngineView? = null
 }

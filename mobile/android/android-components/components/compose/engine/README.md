@@ -12,6 +12,18 @@ Use Gradle to download the library from [maven.mozilla.org](https://maven.mozill
 implementation "org.mozilla.components:compose-engine:{latest-version}"
 ```
 
+### Sharing the `EngineView` with a parent
+
+```kotlin
+val webContentState = rememberWebContentState()
+WebContent(
+    engine = engine,
+    store = store,
+    target = Target.SelectedTab,
+    state = webContentState,
+)
+```
+
 ## License
 
     This Source Code Form is subject to the terms of the Mozilla Public
