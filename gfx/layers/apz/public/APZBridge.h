@@ -53,6 +53,10 @@ struct APZHandledResult {
   APZHandledPlace mPlace = APZHandledPlace::Invalid;
   SideBits mScrollableDirections = SideBits::eNone;
   ScrollDirections mOverscrollDirections = ScrollDirections();
+  // True when the event was attributed to the root content APZC only so that
+  // the dynamic toolbar can move; the root content itself will not scroll
+  // because scroll chaining from the target is blocked by overscroll-behavior.
+  bool mRootWillNotScroll = false;
 
   APZHandledResult() = default;
   // A constructor for cases where we have the target of the input block this
@@ -81,7 +85,8 @@ struct APZHandledResult {
   bool operator==(const APZHandledResult& aOther) const {
     return mPlace == aOther.mPlace &&
            mScrollableDirections == aOther.mScrollableDirections &&
-           mOverscrollDirections == aOther.mOverscrollDirections;
+           mOverscrollDirections == aOther.mOverscrollDirections &&
+           mRootWillNotScroll == aOther.mRootWillNotScroll;
   }
 
   // Compute an initial (optional) APZHandledResult for an event.

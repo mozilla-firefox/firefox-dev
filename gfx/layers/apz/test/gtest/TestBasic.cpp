@@ -7,6 +7,7 @@
 #include "InputBlockState.h"
 #include "InputUtils.h"
 #include "mozilla/ScrollPositionUpdate.h"
+#include "mozilla/layers/CompositorScrollUpdate.h"
 #include "mozilla/layers/ScrollableLayerGuid.h"
 
 using LayersUpdateFlags = AsyncPanZoomController::LayersUpdateFlags;
@@ -1202,4 +1203,116 @@ TEST_F(APZCFrameTimeTester, ImmediatelyInterruptedSmoothScroll_Bug1984589) {
   do {
     ASSERT_EQ(apzc->GetFrameMetrics().GetVisualScrollOffset().y, 900);
   } while (SampleAnimationOneFrame());
+}
+
+TEST_F(APZCBasicTester, CompositorScrollUpdateReportsMaxScrollOffset) {
+  FrameMetrics metrics;
+  metrics.SetScrollableRect(CSSRect(0, 0, 500, 2000));
+  metrics.SetCompositionBounds(ParentLayerRect(0, 0, 100, 200));
+  metrics.SetZoom(CSSToParentLayerScale(1.0));
+  metrics.SetIsRootContent(true);
+  apzc->SetFrameMetrics(metrics);
+
+  Pan(apzc, 150, 50);
+
+  SampleAnimationOnce();
+  SampleAnimationOnce();
+
+  nsTArray<CompositorScrollUpdate> updates = apzc->GetCompositorScrollUpdates();
+  EXPECT_FALSE(updates.IsEmpty());
+  for (const CompositorScrollUpdate& update : updates) {
+    EXPECT_EQ(update.mMetrics.mMaxVisualScrollOffset, CSSPoint(400, 1800));
+    EXPECT_EQ(update.mSource, CompositorScrollUpdate::Source::UserInteraction);
+  }
+}
+
+TEST_F(APZCBasicTester, CompositorScrollUpdateRecordedForFirstTransaction) {
+  RefPtr<TestAsyncPanZoomController> freshApzc =
+      new TestAsyncPanZoomController(LayersId{0}, mcc, tm, mGestureBehavior);
+  ScrollMetadata metadata;
+  FrameMetrics& metrics = metadata.GetMetrics();
+  metrics.SetScrollId(START_SCROLL_ID);
+  metrics.SetScrollableRect(CSSRect(0, 0, 100, 150));
+  metrics.SetCompositionBounds(ParentLayerRect(0, 0, 100, 200));
+  metrics.SetVisualScrollOffset(CSSPoint(0, 0));
+  metrics.SetLayoutScrollOffset(CSSPoint(0, 0));
+  metrics.SetZoom(CSSToParentLayerScale(1.0));
+  metrics.SetIsRootContent(true);
+
+  freshApzc->NotifyMainThreadTransaction(
+      metadata,
+      LayersUpdateFlags{.mIsFirstPaint = true, .mThisLayerTreeUpdated = true});
+
+  mcc->AdvanceByMillis(1);
+  EXPECT_TRUE(freshApzc->AdvanceAnimations(mcc->GetSampleTime()));
+  EXPECT_TRUE(freshApzc->GetCompositorScrollUpdates().IsEmpty());
+
+  mcc->AdvanceByMillis(1);
+  EXPECT_FALSE(freshApzc->AdvanceAnimations(mcc->GetSampleTime()));
+  nsTArray<CompositorScrollUpdate> updates =
+      freshApzc->GetCompositorScrollUpdates();
+  ASSERT_EQ(updates.Length(), 1u);
+  EXPECT_EQ(updates[0].mSource, CompositorScrollUpdate::Source::Other);
+  EXPECT_EQ(updates[0].mMetrics.mVisualScrollOffset, CSSPoint(0, 0));
+  EXPECT_EQ(updates[0].mMetrics.mMaxVisualScrollOffset, CSSPoint(0, 0));
+
+  freshApzc->NotifyMainThreadTransaction(
+      metadata,
+      LayersUpdateFlags{.mIsFirstPaint = false, .mThisLayerTreeUpdated = true});
+  mcc->AdvanceByMillis(1);
+  EXPECT_FALSE(freshApzc->AdvanceAnimations(mcc->GetSampleTime()));
+  mcc->AdvanceByMillis(1);
+  EXPECT_FALSE(freshApzc->AdvanceAnimations(mcc->GetSampleTime()));
+  EXPECT_TRUE(freshApzc->GetCompositorScrollUpdates().IsEmpty());
+
+  freshApzc->Destroy();
+}
+
+TEST_F(APZCBasicTester, CompositorScrollUpdateRangeChangeSameSampleTime) {
+  RefPtr<TestAsyncPanZoomController> freshApzc =
+      new TestAsyncPanZoomController(LayersId{0}, mcc, tm, mGestureBehavior);
+  ScrollMetadata metadata;
+  FrameMetrics& metrics = metadata.GetMetrics();
+  metrics.SetScrollId(START_SCROLL_ID);
+  metrics.SetScrollableRect(CSSRect(0, 0, 100, 150));
+  metrics.SetCompositionBounds(ParentLayerRect(0, 0, 100, 200));
+  metrics.SetVisualScrollOffset(CSSPoint(0, 0));
+  metrics.SetLayoutScrollOffset(CSSPoint(0, 0));
+  metrics.SetZoom(CSSToParentLayerScale(1.0));
+  metrics.SetIsRootContent(true);
+
+  freshApzc->NotifyMainThreadTransaction(
+      metadata,
+      LayersUpdateFlags{.mIsFirstPaint = true, .mThisLayerTreeUpdated = true});
+  mcc->AdvanceByMillis(1);
+  EXPECT_TRUE(freshApzc->AdvanceAnimations(mcc->GetSampleTime()));
+  mcc->AdvanceByMillis(1);
+  EXPECT_FALSE(freshApzc->AdvanceAnimations(mcc->GetSampleTime()));
+
+  // Grow the scrollable rect while keeping scroll offset and zoom unchanged.
+  metrics.SetScrollableRect(CSSRect(0, 0, 100, 500));
+  freshApzc->NotifyMainThreadTransaction(
+      metadata,
+      LayersUpdateFlags{.mIsFirstPaint = false, .mThisLayerTreeUpdated = true});
+
+  // Sampling again at the same SampleTime must request another composite so the
+  // queued range-only update is delivered.
+  EXPECT_TRUE(freshApzc->AdvanceAnimations(mcc->GetSampleTime()));
+
+  mcc->AdvanceByMillis(1);
+  EXPECT_TRUE(freshApzc->AdvanceAnimations(mcc->GetSampleTime()));
+  EXPECT_TRUE(freshApzc->GetCompositorScrollUpdates().IsEmpty());
+  // Same-SampleTime check while the update sits in mSampledState[1].
+  EXPECT_TRUE(freshApzc->AdvanceAnimations(mcc->GetSampleTime()));
+
+  mcc->AdvanceByMillis(1);
+  EXPECT_FALSE(freshApzc->AdvanceAnimations(mcc->GetSampleTime()));
+  nsTArray<CompositorScrollUpdate> updates =
+      freshApzc->GetCompositorScrollUpdates();
+  ASSERT_EQ(updates.Length(), 1u);
+  EXPECT_EQ(updates[0].mSource, CompositorScrollUpdate::Source::Other);
+  EXPECT_EQ(updates[0].mMetrics.mVisualScrollOffset, CSSPoint(0, 0));
+  EXPECT_EQ(updates[0].mMetrics.mMaxVisualScrollOffset, CSSPoint(0, 300));
+
+  freshApzc->Destroy();
 }

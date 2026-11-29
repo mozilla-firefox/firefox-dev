@@ -476,3 +476,57 @@ TEST_F(APZEventResultTesterMock, HandledByRootApzcFlag) {
             Some(APZHandledResult{APZHandledPlace::Unhandled, SideBits::eNone,
                                   EitherScrollDirection}));
 }
+
+TEST_F(APZEventResultTesterMock, OverscrollBehaviorNoneWithDynamicToolbar) {
+  const char* treeShape = "x(x)";
+  LayerIntRect layerVisibleRects[] = {
+      LayerIntRect(0, 0, 200, 200),
+      LayerIntRect(0, 0, 100, 100),
+  };
+  CreateScrollData(treeShape, layerVisibleRects);
+  SetScrollableFrameMetrics(root, START_SCROLL_ID, CSSRect(0, 0, 200, 400));
+  SetScrollableFrameMetrics(layers[1], START_SCROLL_ID + 1,
+                            CSSRect(0, 0, 100, 200));
+  SetScrollHandoff(layers[1], root);
+  ModifyFrameMetrics(root, [](ScrollMetadata& sm, FrameMetrics& metrics) {
+    metrics.SetIsRootContent(true);
+    metrics.SetCompositionSizeWithoutDynamicToolbar(ParentLayerSize(200, 180));
+  });
+  ModifyFrameMetrics(layers[1], [](ScrollMetadata& sm, FrameMetrics& metrics) {
+    // Start the subframe at its bottom edge. A new APZC takes its visual
+    // scroll offset from the visual destination, not the visual scroll offset.
+    metrics.SetLayoutScrollOffset(CSSPoint(0, 100));
+    metrics.SetVisualScrollUpdateType(ScrollOffsetUpdateType::MainThread);
+    metrics.SetVisualDestination(CSSPoint(0, 100));
+    OverscrollBehaviorInfo overscroll;
+    overscroll.mBehaviorX = StyleOverscrollBehavior::Auto;
+    overscroll.mBehaviorY = StyleOverscrollBehavior::None;
+    sm.SetOverscrollBehavior(overscroll);
+  });
+  registration =
+      std::make_unique<ScopedLayerTreeRegistration>(LayersId{0}, mcc);
+  UpdateHitTestingTree();
+
+  QueueMockHitResult(START_SCROLL_ID + 1);
+  APZEventResult result =
+      TouchDown(manager, ScreenIntPoint(50, 50), mcc->Time());
+  TouchUp(manager, ScreenIntPoint(50, 50), mcc->Time());
+  ASSERT_TRUE(result.GetHandledResult().isSome());
+  EXPECT_TRUE(result.GetHandledResult()->IsHandledByRoot());
+  EXPECT_TRUE(result.GetHandledResult()->mRootWillNotScroll);
+
+  ModifyFrameMetrics(layers[1], [](ScrollMetadata& sm, FrameMetrics&) {
+    OverscrollBehaviorInfo overscroll;
+    overscroll.mBehaviorX = StyleOverscrollBehavior::Auto;
+    overscroll.mBehaviorY = StyleOverscrollBehavior::Auto;
+    sm.SetOverscrollBehavior(overscroll);
+  });
+  UpdateHitTestingTree();
+
+  QueueMockHitResult(START_SCROLL_ID + 1);
+  result = TouchDown(manager, ScreenIntPoint(50, 50), mcc->Time());
+  TouchUp(manager, ScreenIntPoint(50, 50), mcc->Time());
+  ASSERT_TRUE(result.GetHandledResult().isSome());
+  EXPECT_TRUE(result.GetHandledResult()->IsHandledByRoot());
+  EXPECT_FALSE(result.GetHandledResult()->mRootWillNotScroll);
+}

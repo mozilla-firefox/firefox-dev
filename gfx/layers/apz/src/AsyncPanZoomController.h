@@ -1388,6 +1388,9 @@ class AsyncPanZoomController {
    */
   bool HavePendingFrameDelayedOffset() const;
 
+  // Returns whether any compositor scroll updates have not yet been delivered.
+  bool HavePendingCompositorScrollUpdates() const;
+
   /**
    * Samples the composited async transform, storing the result into
    * mSampledState. This will make the result of

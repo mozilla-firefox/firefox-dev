@@ -561,7 +561,8 @@ struct ParamTraits<mozilla::layers::ScrollDirections> {
 };
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::APZHandledResult, mPlace,
-                                  mScrollableDirections, mOverscrollDirections);
+                                  mScrollableDirections, mOverscrollDirections,
+                                  mRootWillNotScroll);
 
 template <>
 struct ParamTraits<mozilla::layers::APZEventResult> {
@@ -754,7 +755,7 @@ struct ParamTraits<mozilla::layers::CompositorScrollUpdate::Source>
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(
     mozilla::layers::CompositorScrollUpdate::Metrics, mVisualScrollOffset,
-    mZoom);
+    mZoom, mMaxVisualScrollOffset);
 
 DEFINE_IPC_SERIALIZER_WITH_FIELDS(mozilla::layers::CompositorScrollUpdate,
                                   mMetrics, mSource);

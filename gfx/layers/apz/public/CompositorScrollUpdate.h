@@ -13,16 +13,20 @@ namespace layers {
 /**
  * An update sent by APZ to interesting consumers (e.g. GeckoView)
  * to inform them, on every composite, about the effective visual
- * scroll offset and zoom level of the root content APZC at
- * composition time.
+ * scroll offset, zoom level, and scroll range of the root content
+ * APZC at composition time.
  */
 struct CompositorScrollUpdate {
   /**
-   * The compositor state (scroll offset and zoom level) after the update.
+   * The compositor state (scroll offset, zoom level, and scroll range) after
+   * the update.
    */
   struct Metrics {
     CSSPoint mVisualScrollOffset;
     CSSToParentLayerScale mZoom;
+    // The maximum visual scroll offset (CSS px) at the time of the update,
+    // i.e. the bottom-right of FrameMetrics::CalculateScrollRange().
+    CSSPoint mMaxVisualScrollOffset;
 
     bool operator==(const Metrics& aOther) const;
     bool operator!=(const Metrics& aOther) const { return !(*this == aOther); }

@@ -589,12 +589,14 @@ AsyncPanZoomController::AutoRecordCompositorScrollUpdate final {
  public:
   AutoRecordCompositorScrollUpdate(
       AsyncPanZoomController* aApzc, CompositorScrollUpdate::Source aSource,
-      const RecursiveMutexAutoLock& aProofOfApzcLock)
+      const RecursiveMutexAutoLock& aProofOfApzcLock,
+      bool aAlwaysRecord = false)
       : mApzc(aApzc),
         mProofOfApzcLock(aProofOfApzcLock),
         mSource(aSource),
         mPreviousMetrics(aApzc->GetCurrentMetricsForCompositorScrollUpdate(
-            aProofOfApzcLock)) {}
+            aProofOfApzcLock)),
+        mAlwaysRecord(aAlwaysRecord) {}
   ~AutoRecordCompositorScrollUpdate() {
     if (!mApzc->IsRootContent()) {
       // Compositor scroll updates are only recorded for the root content APZC.
@@ -604,7 +606,7 @@ AsyncPanZoomController::AutoRecordCompositorScrollUpdate final {
     }
     CompositorScrollUpdate::Metrics newMetrics =
         mApzc->GetCurrentMetricsForCompositorScrollUpdate(mProofOfApzcLock);
-    if (newMetrics != mPreviousMetrics) {
+    if (mAlwaysRecord || newMetrics != mPreviousMetrics) {
       mApzc->mUpdatesSinceLastSample.EmplaceBack(newMetrics, mSource);
     }
   }
@@ -614,6 +616,7 @@ AsyncPanZoomController::AutoRecordCompositorScrollUpdate final {
   const RecursiveMutexAutoLock& mProofOfApzcLock;
   CompositorScrollUpdate::Source mSource;
   CompositorScrollUpdate::Metrics mPreviousMetrics;
+  bool mAlwaysRecord;
 };
 
 SampleTime AsyncPanZoomController::GetFrameTime() const {
@@ -5005,9 +5008,11 @@ bool AsyncPanZoomController::UpdateAnimation(
   if (mLastSampleTime == aSampleTime) {
     APZC_LOGV_DETAIL(
         "UpdateAnimation short-circuit, animation=%p, pending frame-delayed "
-        "offset=%d\n",
-        this, mAnimation.get(), HavePendingFrameDelayedOffset());
-    return !!mAnimation || HavePendingFrameDelayedOffset();
+        "offset=%d, pending compositor scroll updates=%d\n",
+        this, mAnimation.get(), HavePendingFrameDelayedOffset(),
+        HavePendingCompositorScrollUpdates());
+    return !!mAnimation || HavePendingFrameDelayedOffset() ||
+           HavePendingCompositorScrollUpdates();
   }
 
   // We're at a new timestamp, so advance to the next sample in the deque, if
@@ -5067,7 +5072,7 @@ bool AsyncPanZoomController::UpdateAnimation(
     }
     needComposite = true;
   }
-  return needComposite;
+  return needComposite || HavePendingCompositorScrollUpdates();
 }
 
 AsyncTransformComponentMatrix AsyncPanZoomController::GetOverscrollTransform(
@@ -5352,6 +5357,21 @@ bool AsyncPanZoomController::HavePendingFrameDelayedOffset() const {
   const bool frameAfterThatWillChange =
       mSampledState.back() != SampledAPZCState(Metrics());
   return nextFrameWillChange || frameAfterThatWillChange;
+}
+
+bool AsyncPanZoomController::HavePendingCompositorScrollUpdates() const {
+  AssertOnSamplerThread();
+  RecursiveMutexAutoLock lock(mRecursiveMutex);
+
+  if (!mUpdatesSinceLastSample.IsEmpty()) {
+    return true;
+  }
+  for (size_t i = 1; i < mSampledState.size(); ++i) {
+    if (!mSampledState[i].Updates().IsEmpty()) {
+      return true;
+    }
+  }
+  return false;
 }
 
 bool AsyncPanZoomController::SampleCompositedAsyncTransform(
@@ -5646,8 +5666,10 @@ void AsyncPanZoomController::NotifyMainThreadTransaction(
   // FIXME: CompositorScrollUpdate::Source::Other is not accurate for every
   //        change made by NotifyMainThreadTransaction. We may need to track
   //        different sources for different ScrollPositionUpdates.
+  bool wasRootContent = Metrics().IsRootContent();
   AutoRecordCompositorScrollUpdate updater(
-      this, CompositorScrollUpdate::Source::Other, lock);
+      this, CompositorScrollUpdate::Source::Other, lock,
+      isDefault || !wasRootContent);
 
   // If the Metrics scroll offset is different from the last scroll offset
   // that the main-thread sent us, then we know that the user has been doing
@@ -6315,7 +6337,9 @@ bool CompositorScrollUpdate::Metrics::operator==(const Metrics& aOther) const {
   // should not change either.
   return RoundedToInt(mVisualScrollOffset * mZoom) ==
              RoundedToInt(aOther.mVisualScrollOffset * aOther.mZoom) &&
-         mZoom == aOther.mZoom;
+         mZoom == aOther.mZoom &&
+         RoundedToInt(mMaxVisualScrollOffset * mZoom) ==
+             RoundedToInt(aOther.mMaxVisualScrollOffset * aOther.mZoom);
 }
 
 bool CompositorScrollUpdate::operator==(
@@ -6333,7 +6357,8 @@ AsyncPanZoomController::GetCompositorScrollUpdates() {
 CompositorScrollUpdate::Metrics
 AsyncPanZoomController::GetCurrentMetricsForCompositorScrollUpdate(
     const RecursiveMutexAutoLock& aProofOfApzcLock) const {
-  return {Metrics().GetVisualScrollOffset(), Metrics().GetZoom()};
+  return {Metrics().GetVisualScrollOffset(), Metrics().GetZoom(),
+          Metrics().CalculateScrollRange().BottomRight()};
 }
 
 wr::MinimapData AsyncPanZoomController::GetMinimapData() const {
