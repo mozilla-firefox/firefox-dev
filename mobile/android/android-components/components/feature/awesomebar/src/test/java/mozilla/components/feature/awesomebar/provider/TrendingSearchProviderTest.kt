@@ -18,7 +18,7 @@ import mozilla.components.concept.fetch.Response
 import mozilla.components.feature.awesomebar.facts.AwesomeBarFacts
 import mozilla.components.feature.search.SearchUseCases
 import mozilla.components.feature.search.ext.createSearchEngine
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.support.base.Component
 import mozilla.components.support.base.facts.Action
 import mozilla.components.support.base.facts.processor.CollectionProcessor
@@ -61,7 +61,7 @@ class TrendingSearchProviderTest {
 
             val provider =
                 TrendingSearchProvider(
-                    fetchClient = HttpURLConnectionClient(),
+                    fetchClient = HttpUrlConnectionClient(),
                     privateMode = false,
                     searchUseCase = useCase,
                     limit = 11,
@@ -130,7 +130,7 @@ class TrendingSearchProviderTest {
 
             val provider =
                 TrendingSearchProvider(
-                    fetchClient = HttpURLConnectionClient(),
+                    fetchClient = HttpUrlConnectionClient(),
                     privateMode = false,
                     searchUseCase = useCase,
                     limit = 4,
@@ -181,7 +181,7 @@ class TrendingSearchProviderTest {
 
             val provider =
                 TrendingSearchProvider(
-                    fetchClient = HttpURLConnectionClient(),
+                    fetchClient = HttpUrlConnectionClient(),
                     privateMode = false,
                     searchUseCase = mock(),
                     limit = 4,
@@ -219,7 +219,7 @@ class TrendingSearchProviderTest {
 
             val provider =
                 TrendingSearchProvider(
-                    fetchClient = HttpURLConnectionClient(),
+                    fetchClient = HttpUrlConnectionClient(),
                     privateMode = false,
                     searchUseCase = mock(),
                     limit = 4,
@@ -279,7 +279,7 @@ class TrendingSearchProviderTest {
 
             val useCase: SearchUseCases.SearchUseCase = mock()
 
-            val provider = TrendingSearchProvider(HttpURLConnectionClient(), false, useCase)
+            val provider = TrendingSearchProvider(HttpUrlConnectionClient(), false, useCase)
 
             try {
                 val suggestions = provider.onInputChanged("")
@@ -351,7 +351,7 @@ class TrendingSearchProviderTest {
 
             val provider =
                 TrendingSearchProvider(
-                    fetchClient = HttpURLConnectionClient(),
+                    fetchClient = HttpUrlConnectionClient(),
                     privateMode = false,
                     searchUseCase = useCase,
                     limit = 11,
@@ -397,7 +397,7 @@ class TrendingSearchProviderTest {
 
             val provider =
                 TrendingSearchProvider(
-                    fetchClient = HttpURLConnectionClient(),
+                    fetchClient = HttpUrlConnectionClient(),
                     privateMode = false,
                     searchUseCase = mock(),
                     limit = 4,

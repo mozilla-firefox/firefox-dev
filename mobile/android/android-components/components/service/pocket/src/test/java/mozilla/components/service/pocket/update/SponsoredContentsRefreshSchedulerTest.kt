@@ -13,7 +13,7 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.service.pocket.PocketStoriesConfig
 import mozilla.components.service.pocket.update.DeleteUserWorker.Companion.DELETE_USER_WORK_TAG
 import mozilla.components.service.pocket.update.SponsoredContentsRefreshWorker.Companion.REFRESH_WORK_TAG
@@ -36,7 +36,7 @@ class SponsoredContentsRefreshSchedulerTest {
 
     @Test
     fun `WHEN periodic refresh work is started THEN work is queued`() {
-        val client: HttpURLConnectionClient = mock()
+        val client: HttpUrlConnectionClient = mock()
         val scheduler =
             spy(
                 SponsoredContentsRefreshScheduler(
@@ -93,7 +93,7 @@ class SponsoredContentsRefreshSchedulerTest {
 
     @Test
     fun `WHEN delete user work is scheduled THEN work is queued`() {
-        val client: HttpURLConnectionClient = mock()
+        val client: HttpUrlConnectionClient = mock()
         val scheduler =
             spy(
                 SponsoredContentsRefreshScheduler(

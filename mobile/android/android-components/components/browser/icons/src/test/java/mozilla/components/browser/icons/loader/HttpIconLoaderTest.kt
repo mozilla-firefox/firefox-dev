@@ -16,7 +16,7 @@ import mozilla.components.concept.fetch.Client
 import mozilla.components.concept.fetch.MutableHeaders
 import mozilla.components.concept.fetch.Request
 import mozilla.components.concept.fetch.Response
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.lib.fetch.okhttp.OkHttpClient
 import mozilla.components.support.test.any
 import mozilla.components.support.test.argumentCaptor
@@ -45,7 +45,7 @@ class HttpIconLoaderTest {
     fun `Loader downloads data and uses appropriate headers`() {
         val clients =
             listOf(
-                HttpURLConnectionClient(),
+                HttpUrlConnectionClient(),
                 OkHttpClient(),
             )
 
@@ -267,7 +267,7 @@ class HttpIconLoaderTest {
     fun `Loader will return NoResult for response with large Content-Length size`() {
         val clients =
             listOf(
-                HttpURLConnectionClient(),
+                HttpUrlConnectionClient(),
                 OkHttpClient(),
             )
 
@@ -307,7 +307,7 @@ class HttpIconLoaderTest {
     fun `Loader will return NoResult for valid Content-Length size and low available memory`() {
         val clients =
             listOf(
-                HttpURLConnectionClient(),
+                HttpUrlConnectionClient(),
                 OkHttpClient(),
             )
 
@@ -346,7 +346,7 @@ class HttpIconLoaderTest {
     fun `Loader will return NoResult for null Content-Length header and low available memory`() {
         val clients =
             listOf(
-                HttpURLConnectionClient(),
+                HttpUrlConnectionClient(),
                 OkHttpClient(),
             )
 
@@ -385,7 +385,7 @@ class HttpIconLoaderTest {
     fun `Loader downloads data for null Content-Length header and response size within limits`() {
         val clients =
             listOf(
-                HttpURLConnectionClient(),
+                HttpUrlConnectionClient(),
                 OkHttpClient(),
             )
 

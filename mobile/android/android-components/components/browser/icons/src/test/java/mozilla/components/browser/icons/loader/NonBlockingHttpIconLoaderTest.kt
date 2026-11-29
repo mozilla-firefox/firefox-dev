@@ -20,7 +20,7 @@ import mozilla.components.concept.fetch.Client
 import mozilla.components.concept.fetch.MutableHeaders
 import mozilla.components.concept.fetch.Request
 import mozilla.components.concept.fetch.Response
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.lib.fetch.okhttp.OkHttpClient
 import mozilla.components.support.test.any
 import mozilla.components.support.test.argumentCaptor
@@ -55,7 +55,7 @@ class NonBlockingHttpIconLoaderTest {
         runTest {
             val clients =
                 listOf(
-                    HttpURLConnectionClient(),
+                    HttpUrlConnectionClient(),
                     OkHttpClient(),
                 )
 

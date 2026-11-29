@@ -41,7 +41,7 @@ import org.mockito.Mockito.verify
 private const val LARGE_ICON_SIZE = 512
 
 @RunWith(AndroidJUnit4::class)
-class AMOAddonsProviderTest {
+class AmoAddonsProviderTest {
 
     private val dispatcher = StandardTestDispatcher()
 
@@ -49,7 +49,7 @@ class AMOAddonsProviderTest {
     fun `getFeaturedAddons - with a successful status response must contain add-ons`() =
         runTest(dispatcher) {
             val mockedClient = prepareClient(loadResourceAsString("/collection.json"))
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
             val addons = provider.getFeaturedAddons()
             val addon = addons.first()
 
@@ -61,7 +61,7 @@ class AMOAddonsProviderTest {
     fun `getFeaturedAddons - with a successful status response must handle empty values`() =
         runTest(dispatcher) {
             val client = prepareClient()
-            val provider = AMOAddonsProvider(testContext, client = client, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = client, ioDispatcher = dispatcher)
 
             val addons = provider.getFeaturedAddons()
             val addon = addons.first()
@@ -104,7 +104,7 @@ class AMOAddonsProviderTest {
     fun `getFeaturedAddons - with a language`() =
         runTest(dispatcher) {
             val client = prepareClient(loadResourceAsString("/localized_collection.json"))
-            val provider = AMOAddonsProvider(testContext, client = client, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = client, ioDispatcher = dispatcher)
 
             val addons = provider.getFeaturedAddons(language = "en")
             val addon = addons.first()
@@ -173,7 +173,7 @@ class AMOAddonsProviderTest {
         runTest(dispatcher) {
             val mockedClient = prepareClient()
 
-            val provider = spy(AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher))
+            val provider = spy(AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher))
             provider.getFeaturedAddons(readTimeoutInSeconds = 5)
             verify(mockedClient)
                 .fetch(
@@ -191,7 +191,7 @@ class AMOAddonsProviderTest {
     fun `getFeaturedAddons - with unexpected status will throw exception`() =
         runTest(dispatcher) {
             val mockedClient = prepareClient(status = 500)
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
             provider.getFeaturedAddons()
         }
 
@@ -200,7 +200,7 @@ class AMOAddonsProviderTest {
         runTest(dispatcher) {
             val mockedClient = prepareClient(loadResourceAsString("/collection.json"))
 
-            val provider = spy(AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher))
+            val provider = spy(AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher))
             provider.getFeaturedAddons(false)
             verify(provider, never()).readFromDiskCache(null, useFallbackFile = false)
 
@@ -221,7 +221,7 @@ class AMOAddonsProviderTest {
             val cachedAddons: List<Addon> = emptyList()
             whenever(mockedClient.fetch(any())).thenThrow(exception)
 
-            val provider = spy(AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher))
+            val provider = spy(AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher))
 
             try {
                 // allowCache = false
@@ -268,10 +268,10 @@ class AMOAddonsProviderTest {
             val jsonResponse = loadResourceAsString("/collection.json")
             val mockedClient = prepareClient(jsonResponse)
 
-            val provider = spy(AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher))
+            val provider = spy(AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher))
             val cachingProvider =
                 spy(
-                    AMOAddonsProvider(
+                    AmoAddonsProvider(
                         testContext,
                         client = mockedClient,
                         maxCacheAgeInMinutes = 1,
@@ -294,7 +294,7 @@ class AMOAddonsProviderTest {
 
             val provider =
                 spy(
-                    AMOAddonsProvider(
+                    AmoAddonsProvider(
                         testContext,
                         client = mockedClient,
                         maxCacheAgeInMinutes = 1,
@@ -321,7 +321,7 @@ class AMOAddonsProviderTest {
         assertTrue(collectionFile.exists())
 
         val provider =
-            AMOAddonsProvider(
+            AmoAddonsProvider(
                 testContext,
                 client = prepareClient(),
                 maxCacheAgeInMinutes = 1,
@@ -344,7 +344,7 @@ class AMOAddonsProviderTest {
         assertTrue(regularDir.exists())
 
         val provider =
-            AMOAddonsProvider(
+            AmoAddonsProvider(
                 testContext,
                 client = prepareClient(),
                 maxCacheAgeInMinutes = 1,
@@ -374,7 +374,7 @@ class AMOAddonsProviderTest {
     @Test
     fun `getBaseCacheFile - will return a first localized file WHEN the provided language file is not available`() {
         val provider =
-            AMOAddonsProvider(
+            AmoAddonsProvider(
                 testContext,
                 client = prepareClient(),
                 maxCacheAgeInMinutes = 1,
@@ -399,7 +399,7 @@ class AMOAddonsProviderTest {
     @Test
     fun `getFeaturedAddons - cache expiration check`() {
         var provider =
-            spy(AMOAddonsProvider(testContext, client = mock(), maxCacheAgeInMinutes = -1, ioDispatcher = dispatcher))
+            spy(AmoAddonsProvider(testContext, client = mock(), maxCacheAgeInMinutes = -1, ioDispatcher = dispatcher))
         whenever(provider.getCacheLastUpdated(testContext, null, useFallbackFile = false)).thenReturn(Date().time)
         assertTrue(provider.cacheExpired(testContext, null, useFallbackFile = false))
 
@@ -407,7 +407,7 @@ class AMOAddonsProviderTest {
         assertTrue(provider.cacheExpired(testContext, null, useFallbackFile = false))
 
         provider =
-            spy(AMOAddonsProvider(testContext, client = mock(), maxCacheAgeInMinutes = 10, ioDispatcher = dispatcher))
+            spy(AmoAddonsProvider(testContext, client = mock(), maxCacheAgeInMinutes = 10, ioDispatcher = dispatcher))
         whenever(provider.getCacheLastUpdated(testContext, null, useFallbackFile = false)).thenReturn(-1)
         assertTrue(provider.cacheExpired(testContext, null, useFallbackFile = false))
 
@@ -432,7 +432,7 @@ class AMOAddonsProviderTest {
             whenever(mockedResponse.status).thenReturn(200)
             whenever(mockedClient.fetch(any())).thenReturn(mockedResponse)
 
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
 
             val bitmap = provider.loadIcon("id", "https://example.com/image.png")
             assertIs<Bitmap>(bitmap)
@@ -449,7 +449,7 @@ class AMOAddonsProviderTest {
             whenever(mockedResponse.status).thenReturn(200)
             whenever(mockedClient.fetch(any())).thenReturn(mockedResponse)
 
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
 
             val bitmap = provider.loadIcon("id", "https://example.com/image.png")
 
@@ -465,7 +465,7 @@ class AMOAddonsProviderTest {
             val mockedClient = mock<Client>()
             val expectedIcon = mock<Bitmap>()
 
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
 
             provider.iconsCache["id"] = expectedIcon
 
@@ -480,7 +480,7 @@ class AMOAddonsProviderTest {
     fun `loadIcon - with an unsuccessful status will return null`() =
         runTest(dispatcher) {
             val mockedClient = prepareClient(status = 500)
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
 
             val bitmap = provider.loadIcon("id", "https://example.com/image.png")
             assertNull(bitmap)
@@ -493,7 +493,7 @@ class AMOAddonsProviderTest {
 
             val collectionName = "collection123"
             val provider =
-                AMOAddonsProvider(
+                AmoAddonsProvider(
                     testContext,
                     client = mockedClient,
                     collectionName = collectionName,
@@ -521,7 +521,7 @@ class AMOAddonsProviderTest {
             val mockedClient = prepareClient()
 
             val collectionName = "collection123"
-            AMOAddonsProvider(
+            AmoAddonsProvider(
                     testContext,
                     client = mockedClient,
                     collectionName = collectionName,
@@ -543,7 +543,7 @@ class AMOAddonsProviderTest {
                     )
                 )
 
-            AMOAddonsProvider(
+            AmoAddonsProvider(
                     testContext,
                     client = mockedClient,
                     collectionName = collectionName,
@@ -565,7 +565,7 @@ class AMOAddonsProviderTest {
                     )
                 )
 
-            AMOAddonsProvider(
+            AmoAddonsProvider(
                     testContext,
                     client = mockedClient,
                     collectionName = collectionName,
@@ -587,7 +587,7 @@ class AMOAddonsProviderTest {
                     )
                 )
 
-            AMOAddonsProvider(
+            AmoAddonsProvider(
                     testContext,
                     client = mockedClient,
                     collectionName = collectionName,
@@ -609,7 +609,7 @@ class AMOAddonsProviderTest {
                     )
                 )
 
-            AMOAddonsProvider(
+            AmoAddonsProvider(
                     testContext,
                     client = mockedClient,
                     collectionName = collectionName,
@@ -631,7 +631,7 @@ class AMOAddonsProviderTest {
                     )
                 )
 
-            AMOAddonsProvider(
+            AmoAddonsProvider(
                     testContext,
                     client = mockedClient,
                     collectionName = collectionName,
@@ -661,7 +661,7 @@ class AMOAddonsProviderTest {
             val collectionUser = "user123"
             val collectionName = "collection123"
             val provider =
-                AMOAddonsProvider(
+                AmoAddonsProvider(
                     testContext,
                     client = mockedClient,
                     collectionUser = collectionUser,
@@ -695,7 +695,7 @@ class AMOAddonsProviderTest {
             val mockedClient = prepareClient()
 
             val provider =
-                AMOAddonsProvider(
+                AmoAddonsProvider(
                     testContext,
                     client = mockedClient,
                     ioDispatcher = dispatcher,
@@ -725,7 +725,7 @@ class AMOAddonsProviderTest {
             val collectionUser = "../../user"
             val collectionName = "../collection"
             val provider =
-                AMOAddonsProvider(
+                AmoAddonsProvider(
                     testContext,
                     client = mockedClient,
                     collectionUser = collectionUser,
@@ -794,7 +794,7 @@ class AMOAddonsProviderTest {
     fun `GIVEN an addon's GUID WHEN its configuration was successfully downloaded THEN return the addon`() =
         runTest(dispatcher) {
             val mockedClient = prepareClient(loadResourceAsString("/amo_search_single_result.json"))
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
 
             val addon = provider.getAddonByID("{58c32ac4-0d6c-4d6f-ae2c-96aaf8ffcb66}")
 
@@ -810,7 +810,7 @@ class AMOAddonsProviderTest {
     fun `GIVEN a bare addon UUID WHEN its configuration was successfully downloaded THEN return the addon`() =
         runTest(dispatcher) {
             val mockedClient = prepareClient(loadResourceAsString("/amo_search_single_result.json"))
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
 
             val addon = provider.getAddonByID("58c32ac4-0d6c-4d6f-ae2c-96aaf8ffcb66")
 
@@ -822,7 +822,7 @@ class AMOAddonsProviderTest {
     fun `GIVEN an addon's GUID WHEN its configuration could not be downloaded THEN return null`() =
         runTest(dispatcher) {
             val mockedClient = prepareClient(status = 500)
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
 
             assertNull(provider.getAddonByID("{58c32ac4-0d6c-4d6f-ae2c-96aaf8ffcb66}"))
         }
@@ -831,7 +831,7 @@ class AMOAddonsProviderTest {
     fun `GIVEN an addon's GUID WHEN its downloaded configuration is invalid THEN return null`() =
         runTest(dispatcher) {
             val mockedClient = prepareClient(jsonResponse = "{invalid json")
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
 
             assertNull(provider.getAddonByID("{58c32ac4-0d6c-4d6f-ae2c-96aaf8ffcb66}"))
         }
@@ -841,7 +841,7 @@ class AMOAddonsProviderTest {
         runTest(dispatcher) {
             val emptyResults = """{"page_size":25,"page_count":1,"count":0,"results":[]}"""
             val mockedClient = prepareClient(jsonResponse = emptyResults)
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
 
             assertNull(provider.getAddonByID("{58c32ac4-0d6c-4d6f-ae2c-96aaf8ffcb66}"))
         }
@@ -850,7 +850,7 @@ class AMOAddonsProviderTest {
     fun `GIVEN an addon's GUID and a language parameter WHEN downloading addon's configuration THEN the language is included in the request`() =
         runTest(dispatcher) {
             val mockedClient = prepareClient(loadResourceAsString("/amo_search_single_result.json"))
-            val provider = AMOAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
+            val provider = AmoAddonsProvider(testContext, client = mockedClient, ioDispatcher = dispatcher)
 
             provider.getAddonByID("{58c32ac4-0d6c-4d6f-ae2c-96aaf8ffcb66}", language = "en")
 

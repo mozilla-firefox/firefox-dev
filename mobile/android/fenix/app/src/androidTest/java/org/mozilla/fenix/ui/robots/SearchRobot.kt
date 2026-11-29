@@ -47,7 +47,7 @@ import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_SEARCH_BOX
 import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.SEARCH_SELECTOR
 import mozilla.components.feature.qr.R as qrR
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import org.junit.Assert.assertTrue
 import org.mozilla.fenix.R
 import org.mozilla.fenix.bookmarks.BookmarksTestTag.BOOKMARK_PLACEHOLDER
@@ -688,7 +688,7 @@ class SearchRobot(private val composeTestRule: ComposeTestRule) {
         val normalizedExpectedText =
             normalizeWhitespace(expectedText).let {
                 when (settings.showAddressBarInFocusMode) {
-                    true -> URLStringUtils.toDisplayUrl(it).toString()
+                    true -> UrlStringUtils.toDisplayUrl(it).toString()
                     else -> it
                 }
             }

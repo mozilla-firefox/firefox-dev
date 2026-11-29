@@ -18,7 +18,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import mozilla.components.browser.state.state.recover.TabState
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
-import mozilla.components.support.ktx.util.URLStringUtils
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.compose.list.SelectableFaviconListItem
@@ -47,7 +47,7 @@ internal fun RecentlyClosedItem(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val displayUrl = remember(tab.url) { URLStringUtils.toLosslessDisplayUrl(tab.url) }
+    val displayUrl = remember(tab.url) { UrlStringUtils.toLosslessDisplayUrl(tab.url) }
 
     SelectableFaviconListItem(
         label = tab.title.ifEmpty { displayUrl },

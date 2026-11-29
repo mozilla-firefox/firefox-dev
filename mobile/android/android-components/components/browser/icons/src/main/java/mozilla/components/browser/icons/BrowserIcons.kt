@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 import mozilla.components.browser.icons.compose.IconLoaderScope
 import mozilla.components.browser.icons.compose.IconLoaderState
 import mozilla.components.browser.icons.compose.InternalIconLoaderScope
-import mozilla.components.browser.icons.decoder.ICOIconDecoder
+import mozilla.components.browser.icons.decoder.IcoIconDecoder
 import mozilla.components.browser.icons.decoder.SvgIconDecoder
 import mozilla.components.browser.icons.extension.IconMessageHandler
 import mozilla.components.browser.icons.generator.DefaultIconGenerator
@@ -123,7 +123,7 @@ class BrowserIcons(
     private val decoders: List<ImageDecoder> =
         listOf(
             AndroidImageDecoder(),
-            ICOIconDecoder(),
+            IcoIconDecoder(),
             SvgIconDecoder(),
         ),
     private val processors: List<IconProcessor> =

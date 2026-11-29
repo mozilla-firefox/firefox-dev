@@ -22,7 +22,7 @@ import mockwebserver3.MockWebServer
 import mozilla.components.browser.icons.generator.IconGenerator
 import mozilla.components.browser.icons.loader.MemoryInfoProvider
 import mozilla.components.concept.engine.manifest.Size
-import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
 import mozilla.components.support.test.any
 import mozilla.components.support.test.eq
 import mozilla.components.support.test.ext.joinBlocking
@@ -125,7 +125,7 @@ class BrowserIconsTest {
             val icon =
                 BrowserIcons(
                         testContext,
-                        httpClient = HttpURLConnectionClient(),
+                        httpClient = HttpUrlConnectionClient(),
                         memoryInfoProvider = FakeMemoryInfoProvider(defaultAvailMem),
                     )
                     .loadIcon(request)
@@ -157,7 +157,7 @@ class BrowserIconsTest {
             val icons =
                 BrowserIcons(
                     context = testContext,
-                    httpClient = HttpURLConnectionClient(),
+                    httpClient = HttpUrlConnectionClient(),
                     memoryInfoProvider = FakeMemoryInfoProvider(defaultAvailMem),
                     mainDispatcher = coroutineContext[ContinuationInterceptor] as CoroutineDispatcher,
                 )
@@ -213,7 +213,7 @@ class BrowserIconsTest {
             val icons =
                 BrowserIcons(
                     context = testContext,
-                    httpClient = HttpURLConnectionClient(),
+                    httpClient = HttpUrlConnectionClient(),
                     memoryInfoProvider = FakeMemoryInfoProvider(defaultAvailMem),
                     mainDispatcher = coroutineContext[ContinuationInterceptor] as CoroutineDispatcher,
                 )
@@ -329,7 +329,7 @@ class BrowserIconsTest {
     @Test
     fun `clear should delete all disk and memory data`() {
         // Test the effect of clear by first adding some icons data
-        val icons = BrowserIcons(testContext, httpClient = HttpURLConnectionClient())
+        val icons = BrowserIcons(testContext, httpClient = HttpUrlConnectionClient())
         val resource =
             IconRequest.Resource(
                 url = "https://www.mozilla.org/icon64.png",
