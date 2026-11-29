@@ -751,6 +751,30 @@ class NestedGeckoViewTest {
         assertFalse(disallowInterceptTouchEventValue)
     }
 
+    @Test
+    fun `updateInputResult forwards rootWillNotScroll to inputResultDetail`() {
+        val result: GeckoResult<InputResultDetail> = GeckoResult()
+        val nestedWebView =
+            object : NestedGeckoView(context) {
+                override fun superOnTouchEventForDetailResult(event: MotionEvent): GeckoResult<InputResultDetail> =
+                    result
+            }
+
+        nestedWebView.updateInputResult(mockMotionEvent(ACTION_DOWN, y = 0f))
+        val inputResultMock =
+            mock<InputResultDetail>().apply {
+                whenever(handledResult()).thenReturn(INPUT_RESULT_HANDLED)
+                whenever(scrollableDirections()).thenReturn(SCROLLABLE_FLAG_BOTTOM)
+                whenever(overscrollDirections()).thenReturn(OVERSCROLL_FLAG_NONE)
+                whenever(rootWillNotScroll()).thenReturn(true)
+            }
+        result.complete(inputResultMock)
+        shadowOf(getMainLooper()).idle()
+
+        assertTrue(nestedWebView.inputResultDetail.rootWillNotScroll)
+        assertTrue(nestedWebView.inputResultDetail.canOnlyMoveDynamicToolbar())
+    }
+
     private fun generateOverscrollInputResultMock(inputResult: Int) =
         mock<InputResultDetail>().apply {
             whenever(handledResult()).thenReturn(inputResult)

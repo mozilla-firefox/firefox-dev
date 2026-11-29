@@ -37,23 +37,27 @@ internal class BrowserGestureDetector(
     internal var gestureDetector =
         GestureDetector(
             applicationContext,
-            CustomScrollDetectorListener { previousEvent: MotionEvent?, currentEvent: MotionEvent, distanceX, distanceY
-                ->
-                run {
-                    listener.onScroll?.invoke(distanceX, distanceY)
+            CustomScrollDetectorListener(
+                onScrolling = { previousEvent: MotionEvent?, currentEvent: MotionEvent, distanceX, distanceY ->
+                    run {
+                        listener.onScroll?.invoke(distanceX, distanceY)
 
-                    // We got many crashes because of the initial event - ACTION_DOWN being null.
-                    // Investigations to be continued in android-components/issues/8552.
-                    // In the meantime we'll protect against this with a simple null check.
-                    if (previousEvent != null) {
-                        if (abs(currentEvent.y - previousEvent.y) >= abs(currentEvent.x - previousEvent.x)) {
-                            listener.onVerticalScroll?.invoke(distanceY)
-                        } else {
-                            listener.onHorizontalScroll?.invoke(distanceX)
+                        // We got many crashes because of the initial event - ACTION_DOWN being null.
+                        // Investigations to be continued in android-components/issues/8552.
+                        // In the meantime we'll protect against this with a simple null check.
+                        if (previousEvent != null) {
+                            if (abs(currentEvent.y - previousEvent.y) >= abs(currentEvent.x - previousEvent.x)) {
+                                listener.onVerticalScroll?.invoke(distanceY)
+                            } else {
+                                listener.onHorizontalScroll?.invoke(distanceX)
+                            }
                         }
                     }
-                }
-            },
+                },
+                onFlinging = { velocityX, velocityY ->
+                    listener.onFling?.invoke(velocityX, velocityY)
+                },
+            ),
         )
 
     @VisibleForTesting
@@ -138,6 +142,11 @@ internal class BrowserGestureDetector(
         val onScale: ((scaleFactor: Float) -> Unit)? = {},
         /** Responds to the end of a scale gesture. Reported by existing pointers going up. */
         val onScaleEnd: ((scaleFactor: Float) -> Unit)? = {},
+        /**
+         * Responds to fling events when the user lifts the finger with velocity. The velocity in x and y is supplied
+         * for convenience.
+         */
+        val onFling: ((velocityX: Float, velocityY: Float) -> Unit)? = { _, _ -> },
     )
 
     private class CustomScrollDetectorListener(
@@ -147,7 +156,8 @@ internal class BrowserGestureDetector(
                 currentEvent: MotionEvent,
                 distanceX: Float,
                 distanceY: Float,
-            ) -> Unit
+            ) -> Unit,
+        val onFlinging: (velocityX: Float, velocityY: Float) -> Unit,
     ) : GestureDetector.SimpleOnGestureListener() {
         override fun onScroll(
             e1: MotionEvent?,
@@ -157,6 +167,16 @@ internal class BrowserGestureDetector(
         ): Boolean {
             onScrolling(e1, e2, distanceX, distanceY)
             return true
+        }
+
+        override fun onFling(
+            e1: MotionEvent?,
+            e2: MotionEvent,
+            velocityX: Float,
+            velocityY: Float,
+        ): Boolean {
+            onFlinging(velocityX, velocityY)
+            return false
         }
     }
 

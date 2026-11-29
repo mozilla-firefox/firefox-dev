@@ -289,4 +289,36 @@ class BrowserGestureDetectorTest {
         assertFalse(scaleInProgressCalled)
         assertFalse(scaleEndCalled)
     }
+
+    @Test
+    fun `Detector should inform about fling events`() {
+        var flingVelocityX = 0f
+        var flingVelocityY = 0f
+        var flingCalled = false
+
+        val gesturesListener =
+            BrowserGestureDetector.GesturesListener(
+                onFling = { velocityX, velocityY ->
+                    flingCalled = true
+                    flingVelocityX = velocityX
+                    flingVelocityY = velocityY
+                }
+            )
+
+        val detector = BrowserGestureDetector(testContext, gesturesListener)
+        val downEvent = MotionEvent.obtain(0L, 0L, ACTION_DOWN, 0f, 500f, 0)
+        val moveEvent1 = MotionEvent.obtain(0L, 10L, ACTION_MOVE, 10f, 300f, 0)
+        val moveEvent2 = MotionEvent.obtain(0L, 20L, ACTION_MOVE, 20f, 100f, 0)
+        val upEvent = MotionEvent.obtain(0L, 30L, ACTION_UP, 30f, 0f, 0)
+
+        detector.handleTouchEvent(downEvent)
+        detector.handleTouchEvent(moveEvent1)
+        detector.handleTouchEvent(moveEvent2)
+        val wasUpHandled = detector.handleTouchEvent(upEvent)
+
+        assertTrue(flingCalled)
+        assertTrue(flingVelocityY < 0f)
+        assertTrue(flingVelocityX > 0f)
+        assertFalse(wasUpHandled)
+    }
 }

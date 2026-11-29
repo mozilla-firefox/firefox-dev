@@ -31,6 +31,7 @@ class EngineViewScrollingBehaviorFactory(private val useScrollData: Boolean = fa
                     engineView = engineView,
                     dependency = dependency,
                     dependencyGravity = dependencyGravity,
+                    crashReporting = crashReporting,
                 )
 
             false ->

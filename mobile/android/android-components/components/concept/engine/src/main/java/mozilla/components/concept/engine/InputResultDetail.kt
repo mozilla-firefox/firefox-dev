@@ -95,6 +95,8 @@ const val INPUT_HANDLED_CONTENT = 2
  *   GeckoView's [org.mozilla.geckoview.PanZoomController.ScrollableDirections].
  * @param overscrollDirections Bitwise ORed value of the directions the page can be overscrolled to. This is the same as
  *   GeckoView's [org.mozilla.geckoview.PanZoomController.OverscrollDirections].
+ * @param rootWillNotScroll Whether the touch was attributed to the root only so the dynamic toolbar can move while the
+ *   page itself will not scroll.
  */
 @Suppress("TooManyFunctions")
 class InputResultDetail
@@ -102,6 +104,7 @@ private constructor(
     val inputResult: Int = INPUT_HANDLING_UNKNOWN,
     val scrollDirections: Int = SCROLL_DIRECTIONS_NONE,
     val overscrollDirections: Int = OVERSCROLL_DIRECTIONS_NONE,
+    val rootWillNotScroll: Boolean = false,
 ) {
 
     override fun equals(other: Any?): Boolean {
@@ -109,7 +112,8 @@ private constructor(
             if (other is InputResultDetail) {
                 return inputResult == other.inputResult &&
                     scrollDirections == other.scrollDirections &&
-                    overscrollDirections == other.overscrollDirections
+                    overscrollDirections == other.overscrollDirections &&
+                    rootWillNotScroll == other.rootWillNotScroll
             } else {
                 false
             }
@@ -123,6 +127,7 @@ private constructor(
         var hash = inputResult.hashCode()
         hash += (scrollDirections.hashCode()) * 10
         hash += (overscrollDirections.hashCode()) * 100
+        hash += (rootWillNotScroll.hashCode()) * 1000
 
         return hash
     }
@@ -131,6 +136,11 @@ private constructor(
         return StringBuilder("InputResultDetail \$${hashCode()} (")
             .append("Input ${getInputResultHandledDescription()}. ")
             .append("Content ${getScrollDirectionsDescription()} and ${getOverscrollDirectionsDescription()}")
+            .apply {
+                if (rootWillNotScroll) {
+                    append("; page will not scroll")
+                }
+            }
             .append(')')
             .toString()
     }
@@ -144,6 +154,7 @@ private constructor(
         inputResult: Int? = this.inputResult,
         scrollDirections: Int? = this.scrollDirections,
         overscrollDirections: Int? = this.overscrollDirections,
+        rootWillNotScroll: Boolean? = this.rootWillNotScroll,
     ): InputResultDetail {
         // Ensure this data will not get corrupted by users sending unknown arguments
 
@@ -171,8 +182,19 @@ private constructor(
 
         // The range check automatically checks for null but doesn't yet have a contract to say so.
         // As such it it safe to use the not-null assertion operator.
-        return InputResultDetail(newValidInputResult!!, newValidScrollDirections!!, newValidOverscrollDirections!!)
+        return InputResultDetail(
+            newValidInputResult!!,
+            newValidScrollDirections!!,
+            newValidOverscrollDirections!!,
+            rootWillNotScroll ?: this.rootWillNotScroll,
+        )
     }
+
+    /**
+     * Whether the touch was handled by the browser only so the dynamic toolbar can move while the page itself will not
+     * scroll.
+     */
+    fun canOnlyMoveDynamicToolbar(): Boolean = inputResult == INPUT_HANDLED && rootWillNotScroll
 
     /** The [EngineView] has not yet responded on how it handled the [MotionEvent]. */
     fun isTouchHandlingUnknown() = inputResult == INPUT_HANDLING_UNKNOWN

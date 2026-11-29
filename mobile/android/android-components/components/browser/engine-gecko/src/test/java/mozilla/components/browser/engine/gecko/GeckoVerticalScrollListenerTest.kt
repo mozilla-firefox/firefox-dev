@@ -3,6 +3,9 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import junit.framework.TestCase.assertEquals
+import junit.framework.TestCase.assertFalse
+import junit.framework.TestCase.assertNull
+import junit.framework.TestCase.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -221,6 +224,110 @@ class GeckoVerticalScrollListenerTest {
 
             assertEquals(emptyList<Float>(), deltas)
         }
+
+    @Test
+    fun `GIVEN no updates or NaN maxScrollY WHEN checking scroll edge THEN return null as expected`() =
+        runTest(testScheduler) {
+            val scrollListener = GeckoVerticalScrollListener(testDispatcher)
+            assertNull(scrollListener.lastUpdate)
+            assertNull(scrollListener.canScrollDown())
+            assertNull(scrollListener.canScrollUp())
+
+            scrollListener.observe(geckoSession)
+            advanceUntilIdle()
+            verify(geckoSession).compositorScrollDelegate = delegateCaptor.capture()
+            val delegate = delegateCaptor.value
+
+            val nanMaxUpdate = buildScrollUpdate(10f)
+            delegate.onScrollChanged(geckoSession, nanMaxUpdate)
+            assertEquals(nanMaxUpdate, scrollListener.lastUpdate)
+            assertNull(scrollListener.canScrollDown())
+            assertTrue(scrollListener.canScrollUp()!!)
+        }
+
+    @Test
+    fun `GIVEN scroll updates with zoom WHEN within 1 screen px of edge THEN canScrollDown and canScrollUp report false`() =
+        runTest(testScheduler) {
+            val scrollListener = GeckoVerticalScrollListener(testDispatcher)
+            scrollListener.observe(geckoSession)
+            advanceUntilIdle()
+            verify(geckoSession).compositorScrollDelegate = delegateCaptor.capture()
+            val delegate = delegateCaptor.value
+
+            delegate.onScrollChanged(
+                geckoSession,
+                buildScrollUpdateWithMax(scrollY = 0.4f, zoom = 2f, maxScrollY = 100f),
+            )
+            assertFalse(scrollListener.canScrollUp()!!)
+            assertTrue(scrollListener.canScrollDown()!!)
+
+            delegate.onScrollChanged(
+                geckoSession,
+                buildScrollUpdateWithMax(scrollY = 0.5f, zoom = 2f, maxScrollY = 100f),
+            )
+            assertTrue(scrollListener.canScrollUp()!!)
+            assertTrue(scrollListener.canScrollDown()!!)
+
+            delegate.onScrollChanged(
+                geckoSession,
+                buildScrollUpdateWithMax(scrollY = 99.6f, zoom = 2f, maxScrollY = 100f),
+            )
+            assertTrue(scrollListener.canScrollUp()!!)
+            assertFalse(scrollListener.canScrollDown()!!)
+
+            delegate.onScrollChanged(
+                geckoSession,
+                buildScrollUpdateWithMax(scrollY = 99.5f, zoom = 2f, maxScrollY = 100f),
+            )
+            assertTrue(scrollListener.canScrollDown()!!)
+        }
+
+    @Test
+    fun `GIVEN an observed session with updates WHEN switching session or releasing THEN lastUpdate is cleared`() =
+        runTest(testScheduler) {
+            val scrollListener = GeckoVerticalScrollListener(testDispatcher)
+            scrollListener.observe(geckoSession)
+            advanceUntilIdle()
+            verify(geckoSession).compositorScrollDelegate = delegateCaptor.capture()
+            val delegate = delegateCaptor.value
+
+            delegate.onScrollChanged(geckoSession, buildScrollUpdateWithMax(scrollY = 50f, maxScrollY = 100f))
+            assertTrue(scrollListener.canScrollUp()!!)
+            assertTrue(scrollListener.canScrollDown()!!)
+
+            val otherSession: GeckoSession = mock()
+            scrollListener.observe(otherSession)
+            assertNull(scrollListener.lastUpdate)
+            assertNull(scrollListener.canScrollUp())
+            assertNull(scrollListener.canScrollDown())
+
+            advanceUntilIdle()
+            verify(otherSession).compositorScrollDelegate = delegateCaptor.capture()
+            val otherDelegate = delegateCaptor.value
+            otherDelegate.onScrollChanged(otherSession, buildScrollUpdateWithMax(scrollY = 10f, maxScrollY = 20f))
+            assertTrue(scrollListener.canScrollDown()!!)
+
+            scrollListener.release()
+            assertNull(scrollListener.lastUpdate)
+            assertNull(scrollListener.canScrollUp())
+            assertNull(scrollListener.canScrollDown())
+        }
+
+    private fun buildScrollUpdateWithMax(
+        scrollY: Float,
+        zoom: Float = 1f,
+        source: Int = SOURCE_USER_INTERACTION,
+        maxScrollY: Float,
+    ) =
+        mock<GeckoSession>()
+            .ScrollPositionUpdate(
+                0f,
+                scrollY,
+                zoom,
+                source,
+                0f,
+                maxScrollY,
+            )
 
     private fun buildScrollUpdate(
         scrollY: Float,

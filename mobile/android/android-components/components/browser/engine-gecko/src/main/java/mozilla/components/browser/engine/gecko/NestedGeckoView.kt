@@ -193,6 +193,7 @@ open class NestedGeckoView(context: Context) : GeckoView(context), NestedScrolli
                     it?.handledResult(),
                     it?.scrollableDirections(),
                     it?.overscrollDirections(),
+                    it?.rootWillNotScroll(),
                 )
 
             if (eventAction == MotionEvent.ACTION_DOWN) {

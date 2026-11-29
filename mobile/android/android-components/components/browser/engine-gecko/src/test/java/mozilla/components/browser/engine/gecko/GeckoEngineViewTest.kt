@@ -28,6 +28,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.doReturn
@@ -366,6 +367,38 @@ class GeckoEngineViewTest {
         val geckoview = engineView.geckoView
 
         assertSame(geckoview.inputResultDetail, engineView.getInputResultDetail())
+    }
+
+    @Test
+    fun `canScrollVerticallyUp and canScrollVerticallyDown use listener values and fall back when null`() {
+        val listener: GeckoVerticalScrollListener = mock()
+        val engineView =
+            GeckoEngineView(context).apply {
+                verticalScrollListener = listener
+            }
+
+        doReturn(false).`when`(listener).canScrollUp()
+        doReturn(false).`when`(listener).canScrollDown()
+        assertFalse(engineView.canScrollVerticallyUp())
+        assertFalse(engineView.canScrollVerticallyDown())
+
+        doReturn(true).`when`(listener).canScrollUp()
+        doReturn(true).`when`(listener).canScrollDown()
+        assertTrue(engineView.canScrollVerticallyUp())
+        assertTrue(engineView.canScrollVerticallyDown())
+
+        doReturn(null).`when`(listener).canScrollUp()
+        doReturn(null).`when`(listener).canScrollDown()
+        assertTrue(engineView.canScrollVerticallyUp())
+        assertTrue(engineView.canScrollVerticallyDown())
+
+        val session: GeckoEngineSession = mock()
+        engineView.currentSession = session
+        doReturn(0).`when`(session).scrollY
+        assertFalse(engineView.canScrollVerticallyUp())
+
+        doReturn(10).`when`(session).scrollY
+        assertTrue(engineView.canScrollVerticallyUp())
     }
 
     private fun mockSelection(text: String): GeckoSession.SelectionActionDelegate.Selection {

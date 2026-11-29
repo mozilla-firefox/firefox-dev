@@ -5,6 +5,8 @@ permalink: /changelog/
 ---
 
 # 163.0 (In Development)
+* **browser-engine-gecko**, **concept-engine**, **ui-widgets**
+  * Implemented `GeckoEngineView.canScrollVerticallyDown` using compositor scroll range updates and added touch-distance edge fallback to `EngineViewScrollingDataBehavior` (including `InputResultDetail.canOnlyMoveDynamicToolbar` for `overscroll-behavior: none` containers). [Bug 2096702](https://bugzilla.mozilla.org/show_bug.cgi?id=2096702)
 * **compose-base**
   * 🆕 Added `CFRTooltip`, `CFR` and their supporting types in `mozilla.components.compose.base.cfr`. [Bug 2096210](https://bugzilla.mozilla.org/show_bug.cgi?id=2096210)
 * **compose-cfr**

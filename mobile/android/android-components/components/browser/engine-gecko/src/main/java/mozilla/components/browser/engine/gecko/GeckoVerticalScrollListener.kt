@@ -4,6 +4,7 @@
 
 package mozilla.components.browser.engine.gecko
 
+import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,8 @@ internal class GeckoVerticalScrollListener(private val dispatcher: CoroutineDisp
     private var updatesScope: CoroutineScope? = null
     private val currentGeckoSession = MutableStateFlow<GeckoSession?>(null)
 
+    @VisibleForTesting internal var lastUpdate: ScrollPositionUpdate? = null
+
     private val _scrollYPosition = MutableStateFlow(0f)
     private val _scrollYDeltas =
         MutableSharedFlow<Float>(
@@ -53,6 +56,9 @@ internal class GeckoVerticalScrollListener(private val dispatcher: CoroutineDisp
 
     /** Start observing [geckoSession] for scroll related updates. */
     fun observe(geckoSession: GeckoSession) {
+        if (currentGeckoSession.value != geckoSession) {
+            lastUpdate = null
+        }
         if (updatesScope?.isActive != true) {
             updatesScope = CoroutineScope(dispatcher)
             startCollectors()
@@ -62,11 +68,20 @@ internal class GeckoVerticalScrollListener(private val dispatcher: CoroutineDisp
 
     /** Stops observing the current session and resets the scroll position to 0f. */
     fun release() {
+        lastUpdate = null
         currentGeckoSession.value = null
         updatesScope?.cancel()
 
         _scrollYPosition.value = 0f
     }
+
+    /** Whether the observed page can scroll further down, or `null` if no valid scroll range is known yet. */
+    fun canScrollDown(): Boolean? = lastUpdate?.let { u ->
+        if (u.maxScrollY.isNaN()) null else (u.maxScrollY - u.scrollY) * u.zoom >= EDGE_TOLERANCE_PX
+    }
+
+    /** Whether the observed page can scroll further up, or `null` if no scroll position is known yet. */
+    fun canScrollUp(): Boolean? = lastUpdate?.let { it.scrollY * it.zoom >= EDGE_TOLERANCE_PX }
 
     private fun startCollectors() {
         val scope = updatesScope ?: return
@@ -77,7 +92,12 @@ internal class GeckoVerticalScrollListener(private val dispatcher: CoroutineDisp
                 flow {
                     var previous: ScrollPositionUpdate? = null
                     callbackFlow {
-                        val delegate = CompositorScrollDelegate { trySend(it) }
+                        val delegate = CompositorScrollDelegate {
+                            if (currentGeckoSession.value == session) {
+                                lastUpdate = it
+                            }
+                            trySend(it)
+                        }
                         session.compositorScrollDelegate = delegate
                         awaitClose { session.compositorScrollDelegate = null }
                     }
@@ -99,6 +119,10 @@ internal class GeckoVerticalScrollListener(private val dispatcher: CoroutineDisp
             .filter { it != 0f }
             .onEach { _scrollYDeltas.emit(it) }
             .launchIn(scope)
+    }
+
+    companion object {
+        private const val EDGE_TOLERANCE_PX = 1f
     }
 }
 

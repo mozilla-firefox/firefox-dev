@@ -194,10 +194,10 @@ constructor(
 
     override fun canClearSelection() = !currentSelection?.selection?.text.isNullOrEmpty()
 
-    override fun canScrollVerticallyUp() = currentSession?.let { it.scrollY > 0 } != false
+    override fun canScrollVerticallyUp() =
+        verticalScrollListener.canScrollUp() ?: (currentSession?.let { it.scrollY > 0 } != false)
 
-    override fun canScrollVerticallyDown() =
-        true // waiting for this issue https://bugzilla.mozilla.org/show_bug.cgi?id=1507569
+    override fun canScrollVerticallyDown() = verticalScrollListener.canScrollDown() ?: true
 
     override fun getInputResultDetail() = geckoView.inputResultDetail
 

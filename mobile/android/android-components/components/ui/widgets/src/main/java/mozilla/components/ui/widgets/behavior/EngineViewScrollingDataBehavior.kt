@@ -4,15 +4,19 @@
 
 package mozilla.components.ui.widgets.behavior
 
+import android.view.MotionEvent
 import android.view.View
+import androidx.annotation.VisibleForTesting
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.isVisible
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import mozilla.components.concept.base.crash.CrashReporting
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.support.ktx.android.view.toScope
 
@@ -31,10 +35,36 @@ class EngineViewScrollingDataBehavior(
     private val dependency: View,
     dependencyGravity: DependencyGravity,
     private val scrollListenerScope: CoroutineScope = engineView.asView().toScope(),
+    crashReporting: CrashReporting? = null,
 ) : EngineViewScrollingBehavior(engineView, dependency, dependencyGravity) {
     private var scrollUpdatesJob: Job? = null
     private var snapJob: Job? = null
     private var isTouching = false
+    private var isScaling = false
+    private var edgeFallbackEligible = false
+    private var flingDirection = 0
+
+    @VisibleForTesting
+    internal var gesturesDetector =
+        BrowserGestureDetector(
+            engineView.asView().context,
+            BrowserGestureDetector.GesturesListener(
+                onVerticalScroll = ::onTouchVerticalScroll,
+                onScaleBegin = {
+                    isScaling = true
+                    resetEdgeSnapState()
+                    yTranslator.snapImmediately(dependency)
+                },
+                onScaleEnd = {
+                    isScaling = false
+                    if (isTouching) {
+                        edgeFallbackEligible = isEdgeFallbackEligible()
+                    }
+                },
+                onFling = ::onFling,
+            ),
+            crashReporting = crashReporting,
+        )
 
     override fun onStartNestedScroll(
         coordinatorLayout: CoordinatorLayout,
@@ -50,22 +80,31 @@ class EngineViewScrollingDataBehavior(
         }
 
         isTouching = true
+        flingDirection = 0
+        edgeFallbackEligible = !isScaling && isEdgeFallbackEligible()
         snapJob?.cancel()
         yTranslator.cancelInProgressTranslation()
 
         if (scrollUpdatesJob?.isActive != true) {
             scrollUpdatesJob = scrollListenerScope.launch {
                 engineView.verticalScrollDelta.collect { delta ->
-                    if (isActive && isScrollEnabled) {
-                        yTranslator.translate(dependency, delta)
-                        if (!isTouching) {
-                            scheduleSnap()
-                        }
+                    if (isActive) {
+                        handleScrollDelta(delta)
                     }
                 }
             }
         }
         return true
+    }
+
+    private fun handleScrollDelta(delta: Float) {
+        if (!isScrollEnabled || isScaling) {
+            return
+        }
+        yTranslator.translate(dependency, delta)
+        if (!isTouching) {
+            scheduleSnap()
+        }
     }
 
     override fun onStopNestedScroll(
@@ -74,8 +113,65 @@ class EngineViewScrollingDataBehavior(
         target: View,
         type: Int,
     ) {
+        val wasTouching = isTouching
         isTouching = false
-        scheduleSnap()
+        if (wasTouching) {
+            scheduleSnap()
+        }
+    }
+
+    override fun onInterceptTouchEvent(
+        parent: CoordinatorLayout,
+        child: View,
+        ev: MotionEvent,
+    ): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            isScaling = false
+            flingDirection = 0
+        }
+        if (dependency.isVisible) {
+            gesturesDetector.handleTouchEvent(ev)
+        }
+        if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+            isScaling = false
+        }
+        return false
+    }
+
+    @VisibleForTesting
+    internal fun onFling(velocityX: Float, velocityY: Float) {
+        if (velocityY != 0f && abs(velocityY) >= abs(velocityX)) {
+            flingDirection = if (velocityY < 0f) 1 else -1
+        }
+    }
+
+    @VisibleForTesting
+    internal fun onTouchVerticalScroll(distance: Float) {
+        if (!isTouching || !isScrollEnabled) {
+            return
+        }
+        if (isScaling || !dependency.isVisible) {
+            return
+        }
+        val inputResult = engineView.getInputResultDetail()
+        if (!inputResult.canScrollToBottom() && !inputResult.canScrollToTop()) {
+            return
+        }
+        if (isAtVerticalEdgeInDirection(distance) || inputResult.canOnlyMoveDynamicToolbar()) {
+            yTranslator.translate(dependency, distance)
+        }
+    }
+
+    private fun isEdgeFallbackEligible(): Boolean =
+        engineView.getInputResultDetail().let { it.canScrollToBottom() || it.canScrollToTop() }
+
+    private fun isAtVerticalEdgeInDirection(distance: Float): Boolean =
+        (distance > 0f && !engineView.canScrollVerticallyDown()) ||
+            (distance < 0f && !engineView.canScrollVerticallyUp())
+
+    private fun resetEdgeSnapState() {
+        edgeFallbackEligible = false
+        flingDirection = 0
     }
 
     override fun forceExpand() {
@@ -97,15 +193,28 @@ class EngineViewScrollingDataBehavior(
         snapJob?.cancel()
         snapJob = scrollListenerScope.launch {
             delay(SCROLL_IDLE_TIMEOUT_MS.milliseconds)
-            if (dependency.isVisible) {
-                yTranslator.snapWithAnimation(dependency)
+            if (dependency.isVisible && isScrollEnabled) {
+                snapDependency()
             }
             scrollUpdatesJob?.cancel()
             scrollUpdatesJob = null
         }
     }
 
+    private fun snapDependency() {
+        when {
+            edgeFallbackEligible && flingDirection > 0 && !engineView.canScrollVerticallyDown() ->
+                yTranslator.collapseWithAnimation(dependency)
+            edgeFallbackEligible && flingDirection < 0 && !engineView.canScrollVerticallyUp() ->
+                yTranslator.expandWithAnimation(dependency)
+            else -> yTranslator.snapWithAnimation(dependency)
+        }
+    }
+
     private fun stopScrollUpdates() {
+        isTouching = false
+        isScaling = false
+        resetEdgeSnapState()
         snapJob?.cancel()
         snapJob = null
         scrollUpdatesJob?.cancel()

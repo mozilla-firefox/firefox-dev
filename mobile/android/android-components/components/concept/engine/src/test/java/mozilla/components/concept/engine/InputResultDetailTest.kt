@@ -502,4 +502,30 @@ class InputResultDetailTest {
         inputResultDetail = inputResultDetail.copy(overscrollDirections = OVERSCROLL_DIRECTIONS_HORIZONTAL)
         assertFalse(inputResultDetail.canOverscrollBottom())
     }
+
+    @Test
+    fun `GIVEN rootWillNotScroll WHEN copy, equals, hashCode, toString, and canOnlyMoveDynamicToolbar are called THEN they reflect rootWillNotScroll`() {
+        assertFalse(inputResultDetail.rootWillNotScroll)
+        assertFalse(inputResultDetail.canOnlyMoveDynamicToolbar())
+
+        val handledOnlyToolbar = inputResultDetail.copy(inputResult = INPUT_HANDLED, rootWillNotScroll = true)
+        assertTrue(handledOnlyToolbar.rootWillNotScroll)
+        assertTrue(handledOnlyToolbar.canOnlyMoveDynamicToolbar())
+
+        val nullPreserves = handledOnlyToolbar.copy(rootWillNotScroll = null)
+        assertEquals(handledOnlyToolbar, nullPreserves)
+        assertEquals(handledOnlyToolbar.hashCode(), nullPreserves.hashCode())
+        assertTrue(nullPreserves.rootWillNotScroll)
+
+        val handledRegular = inputResultDetail.copy(inputResult = INPUT_HANDLED, rootWillNotScroll = false)
+        assertFalse(handledRegular.canOnlyMoveDynamicToolbar())
+        assertNotEquals(handledOnlyToolbar, handledRegular)
+        assertNotEquals(handledOnlyToolbar.hashCode(), handledRegular.hashCode())
+
+        val unhandledWithFlag = inputResultDetail.copy(inputResult = INPUT_UNHANDLED, rootWillNotScroll = true)
+        assertFalse(unhandledWithFlag.canOnlyMoveDynamicToolbar())
+
+        assertTrue(handledOnlyToolbar.toString().endsWith("; page will not scroll)"))
+        assertFalse(handledRegular.toString().contains("; page will not scroll"))
+    }
 }
