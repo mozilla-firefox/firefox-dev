@@ -7,11 +7,16 @@ package org.mozilla.samples.compose.browser.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 
-/** Screen displaying the settings of the browser. */
+/**
+ * Screen displaying the settings of the browser.
+ *
+ * @param modifier [Modifier] applied to the screen layout.
+ */
 @Composable
-fun SettingsScreen() {
-    Column {
+fun SettingsScreen(modifier: Modifier = Modifier) {
+    Column(modifier) {
         Text("Settings")
     }
 }

@@ -2380,6 +2380,7 @@ projects:
     path: samples/compose-browser
     publish: false
     upstream_dependencies:
+    - components:browser-chrome
     - components:browser-engine-gecko
     - components:browser-icons
     - components:browser-menu
