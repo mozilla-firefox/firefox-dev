@@ -35,6 +35,8 @@ permalink: /changelog/
   * ⚠️ **Breaking change**: Renamed `HttpURLConnectionClient` to `HttpUrlConnectionClient`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 * **support-utils**
   * ⚠️ **Breaking change**: Renamed `URLStringUtils`, `WebURLFinder` and `CreditCardIIN` to `UrlStringUtils`, `WebUrlFinder` and `CreditCardIin`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
+* **browser-chrome**
+  * 🆕 New component: `BrowserChromeHost`, a Jetpack Compose host for the browser bars around the web content. [Bug 2103951](https://bugzilla.mozilla.org/show_bug.cgi?id=2103951)
 
 # 163.0
 * **compose-base**

@@ -53,6 +53,8 @@ Nightly builds are created every day from the `main` branch and published on [ni
 
 High-level components for building browser(-like) apps.
 
+* 🔴 [**Chrome**](components/browser/chrome/README.md) - A Jetpack Compose host for the browser chrome (toolbars and other bars) around the web content.
+
 * 🔵 [**Domains**](components/browser/domains/README.md) Localized and customizable domain lists for auto-completion in browsers.
 
 * 🔵 [**Engine-Gecko**](components/browser/engine-gecko/README.md) - *Engine* implementation based on [GeckoView](https://wiki.mozilla.org/Mobile/GeckoView).
