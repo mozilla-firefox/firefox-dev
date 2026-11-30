@@ -4,17 +4,26 @@
 
 package mozilla.components.browser.chrome
 
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.receiveAsFlow
 import mozilla.components.browser.chrome.BrowserChromeState.ScrollLock.ActiveAccessibilityServices
 import mozilla.components.browser.chrome.utils.ChromeCoordinator
 import mozilla.components.browser.chrome.utils.ChromeLayout
+import mozilla.components.browser.chrome.utils.ChromeMode
+import mozilla.components.browser.chrome.utils.PullToRefreshGestures
 import mozilla.components.browser.chrome.utils.SystemBarsAutoHide
 import mozilla.components.browser.chrome.utils.rememberAccessibilityState
 import mozilla.components.compose.engine.WebContentState
@@ -50,12 +59,18 @@ import mozilla.components.compose.engine.WebContentState
  * val chromeState = rememberBrowserChromeState()
  * BrowserChromeHost(
  *     contentState = webContentState,
- *     chromestate = chromeState,
+ *     chromeState = chromeState,
  *     bottomBars = { BrowserToolbar(toolbarStore) },
+ *     onRefresh = {
+ *         chromeState.isRefreshing = true
+ *         reload()
+ *     },
  * ) {
  *     WebContent(webContentState, store, Target.SelectedTab)
  * }
  * // Fullscreen: chromeState.isVisible = !tab.content.fullScreen
+ * // Disable pull to refresh: chromeState.isPullToRefreshEnabled = !isPdf
+ * // When the reload ends: chromeState.isRefreshing = false
  * ```
  *
  * @param contentState [WebContentState] of the [mozilla.components.compose.engine.WebContent] in [content], whose
@@ -68,6 +83,11 @@ import mozilla.components.compose.engine.WebContentState
  * @param topStickyBars Sticky bars anchored below [topBars] that shorten the web content.
  * @param bottomStickyBars Sticky bars anchored above [bottomBars] that shorten the web content.
  * @param bottomBars Dynamic bottom bars that scroll off screen with the page.
+ * @param onRefresh Called when the user releases a pull-to-refresh past the threshold. The app sets
+ *   [BrowserChromeState.isRefreshing] to true when it starts the refresh and to false when it ends. `null` disables
+ *   pull to refresh and draws no indicator.
+ * @param pullToRefreshIndicator Indicator drawn over the top of the content, composed only when [onRefresh] is set.
+ *   Defaults to [BrowserChromeDefaults.PullToRefreshIndicator].
  * @param content The web content slot framed by the bars.
  */
 @Suppress("LongParameterList")
@@ -81,6 +101,10 @@ fun BrowserChromeHost(
     topStickyBars: @Composable () -> Unit = {},
     bottomStickyBars: @Composable () -> Unit = {},
     bottomBars: @Composable () -> Unit = {},
+    onRefresh: (() -> Unit)? = null,
+    pullToRefreshIndicator: @Composable BoxScope.(BrowserChromeState) -> Unit = {
+        BrowserChromeDefaults.PullToRefreshIndicator(it, Modifier.align(Alignment.TopCenter))
+    },
     content: @Composable () -> Unit,
 ) {
     val accessibilityState = rememberAccessibilityState()
@@ -95,13 +119,22 @@ fun BrowserChromeHost(
 
     val minimumFlingVelocity = LocalViewConfiguration.current.minimumFlingVelocity
     val scope = rememberCoroutineScope()
+    val pullToRefreshGestures =
+        rememberPullToRefreshGestures(
+            scope = scope,
+            chromeState = chromeState,
+            contentState = contentState,
+            onRefresh = onRefresh,
+        )
+
     val coordinator =
-        remember(chromeState, scope, contentState, minimumFlingVelocity) {
+        remember(chromeState, scope, contentState, minimumFlingVelocity, pullToRefreshGestures) {
             ChromeCoordinator(
                 scope = scope,
                 state = chromeState,
                 webContent = contentState,
                 minFlingVelocity = minimumFlingVelocity,
+                extraListener = pullToRefreshGestures,
             )
         }
     DisposableEffect(coordinator) { onDispose { coordinator.cancel() } }
@@ -124,6 +157,53 @@ fun BrowserChromeHost(
         webContent = contentState,
         gestureListener = coordinator,
         drawBehindSystemBars = hideSystemBarsOnScroll,
+        pullToRefreshIndicator = if (onRefresh != null) pullToRefreshIndicator else null,
         modifier = modifier,
     )
+}
+
+@Composable
+private fun rememberPullToRefreshGestures(
+    scope: CoroutineScope,
+    chromeState: BrowserChromeState,
+    contentState: WebContentState,
+    onRefresh: (() -> Unit)?,
+): PullToRefreshGestures {
+    val hasPullToRefresh = onRefresh != null
+    val updatedOnRefresh = rememberUpdatedState(onRefresh)
+
+    LaunchedEffect(chromeState, hasPullToRefresh) {
+        val pullState = chromeState.pullToRefreshState
+        snapshotFlow { hasPullToRefresh && chromeState.isRefreshing }
+            .collect { refreshing ->
+                if (refreshing) {
+                    pullState.animateToThreshold()
+                } else if (pullState.distanceFraction > 0f) {
+                    pullState.animateToHidden()
+                }
+            }
+    }
+
+    val density = LocalDensity.current
+    val gestures =
+        remember(scope, contentState, chromeState, density) {
+            PullToRefreshGestures(
+                scope = scope,
+                state = chromeState.pullToRefreshState,
+                webContent = contentState,
+                thresholdPx = with(density) { PullToRefreshDefaults.PositionalThreshold.toPx() },
+                isRefreshing = { chromeState.isRefreshing },
+                enabled = { updatedOnRefresh.value != null && chromeState.isPullToRefreshEnabled },
+                onRefresh = { updatedOnRefresh.value?.invoke() },
+                isChromeHidden = { chromeState.mode == ChromeMode.Hidden },
+            )
+        }
+    DisposableEffect(gestures) { onDispose { gestures.cancel() } }
+    LaunchedEffect(gestures) {
+        snapshotFlow { gestures.isAllowed() }
+            .collect { allowed ->
+                if (!allowed) gestures.cancelActivePull()
+            }
+    }
+    return gestures
 }

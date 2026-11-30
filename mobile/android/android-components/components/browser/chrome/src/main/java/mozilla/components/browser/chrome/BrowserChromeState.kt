@@ -4,6 +4,7 @@
 
 package mozilla.components.browser.chrome
 
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -26,6 +27,25 @@ class BrowserChromeState {
 
     /** Whether the bars are shown. Set to false for fullscreen: the content then covers the whole host. */
     var isVisible: Boolean by mutableStateOf(true)
+
+    /** Whether pulling down at the top of the page refreshes it. Only applies when the host has an onRefresh. */
+    var isPullToRefreshEnabled: Boolean by mutableStateOf(true)
+
+    /**
+     * Whether a refresh started from pull to refresh is in progress. The app sets it when it starts the refresh in
+     * `onRefresh` and clears it when the refresh ends. While true the indicator stays at the threshold and pulls are
+     * ignored.
+     */
+    var isRefreshing: Boolean by mutableStateOf(false)
+
+    internal val pullToRefreshState = PullToRefreshState()
+
+    /**
+     * How far the indicator is pulled, 1f at the threshold. Read it only in layout or drawing so pulls do not
+     * recompose.
+     */
+    val pullToRefreshDistanceFraction: Float
+        get() = pullToRefreshState.distanceFraction
 
     /** Fraction of the bars scrolled off screen: 0f fully shown, 1f fully hidden. */
     val hiddenFraction: Float

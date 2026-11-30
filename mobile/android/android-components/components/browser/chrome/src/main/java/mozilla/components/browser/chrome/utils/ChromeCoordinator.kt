@@ -32,6 +32,7 @@ internal class ChromeCoordinator(
     private val state: BrowserChromeState,
     private val webContent: WebContentState,
     private val minFlingVelocity: Float,
+    private val extraListener: ChromeGestureListener? = null,
 ) : ChromeGestureListener {
     private val layoutState: ChromeLayoutState
         get() = state.layoutState
@@ -67,10 +68,16 @@ internal class ChromeCoordinator(
         snapJob?.cancel()
         animationJob?.cancel()
         animationIsSnap = false
+        extraListener?.onDown()
     }
 
     override fun onFingerDy(dy: Float) {
         if (cancelled) return
+        handleFingerDy(dy)
+        extraListener?.onFingerDy(dy)
+    }
+
+    private fun handleFingerDy(dy: Float) {
         if (!isTouching || isScaling || state.mode != ChromeMode.Dynamic) return
         latchEligibility()
         val inputResult = webContent.getInputResultDetail()
@@ -102,11 +109,13 @@ internal class ChromeCoordinator(
         if (state.mode == ChromeMode.Dynamic && isPartiallyHidden) {
             layoutState.hiddenFraction = if (layoutState.hiddenFraction < SNAP_TO_HIDDEN_FRACTION) 0f else 1f
         }
+        extraListener?.onScaleBegin()
     }
 
     override fun onScaleEnd() {
         if (cancelled) return
         isScaling = false
+        extraListener?.onScaleEnd()
     }
 
     override fun onUp(velocityX: Float, velocityY: Float) {
@@ -116,12 +125,14 @@ internal class ChromeCoordinator(
             flingDirection = if (velocityY < 0f) 1 else -1
         }
         release()
+        extraListener?.onUp(velocityX, velocityY)
     }
 
     override fun onCancel() {
         if (cancelled) return
         flingDirection = 0
         release()
+        extraListener?.onCancel()
     }
 
     fun cancel() {

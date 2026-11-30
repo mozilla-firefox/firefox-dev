@@ -7,6 +7,7 @@ package mozilla.components.browser.chrome.utils
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -51,6 +52,13 @@ private const val TOP_STICKY_BARS_INDEX = 1
 private const val BOTTOM_STICKY_BARS_INDEX = 2
 private const val BOTTOM_BARS_INDEX = 3
 
+private const val CONTENT_SLOT = 0
+private const val PULL_TO_REFRESH_SLOT = 1
+private const val TOP_BARS_SLOT = 2
+private const val TOP_STICKY_BARS_SLOT = 3
+private const val BOTTOM_STICKY_BARS_SLOT = 4
+private const val BOTTOM_BARS_SLOT = 5
+
 /**
  * Frames [content] with top/bottom scrollable bars and the sticky bars anchored to them, synchronizing the web content
  * and placing bars during the layout placement phase so scrolling causes no recomposition or content re-measurement.
@@ -68,6 +76,7 @@ internal fun ChromeLayout(
     webContent: WebContentState,
     gestureListener: ChromeGestureListener,
     drawBehindSystemBars: Boolean,
+    pullToRefreshIndicator: (@Composable BoxScope.(BrowserChromeState) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val hitAreas = remember { BarHitAreas() }
@@ -92,6 +101,11 @@ internal fun ChromeLayout(
         contents =
             listOf(
                 { Box(Modifier.consumeWindowInsets(removedImeInsets), propagateMinConstraints = true) { content() } },
+                {
+                    if (pullToRefreshIndicator != null) {
+                        Box(Modifier.clipToBounds()) { pullToRefreshIndicator(state) }
+                    }
+                },
                 { BarsSink { ChromeBarsSurface(topSystemBarInsets, topBars) } },
                 { BarsSink(topStickyBars) },
                 { BarsSink(bottomStickyBars) },
@@ -124,15 +138,24 @@ private class ChromeInsets(
 
 private class MeasuredChrome(
     val content: List<Placeable>,
+    val pullToRefresh: List<Placeable>,
     val topBar: Placeable?,
     val topSticky: Placeable?,
     val bottomSticky: Placeable?,
     val bottomBar: Placeable?,
-    val topBarHeight: Int,
-    val topStickyHeight: Int,
-    val bottomStickyHeight: Int,
-    val bottomBarHeight: Int,
-)
+) {
+    val topBarHeight: Int
+        get() = topBar?.height ?: 0
+
+    val topStickyHeight: Int
+        get() = topSticky?.height ?: 0
+
+    val bottomStickyHeight: Int
+        get() = bottomSticky?.height ?: 0
+
+    val bottomBarHeight: Int
+        get() = bottomBar?.height ?: 0
+}
 
 @Suppress("LongParameterList")
 private fun MeasureScope.measureAndPlaceChrome(
@@ -144,8 +167,12 @@ private fun MeasureScope.measureAndPlaceChrome(
     hitAreas: BarHitAreas,
     webContent: WebContentState,
 ): MeasureResult {
-    val (contentMeasurables, topBarMeasurables, topStickyMeasurables, bottomStickyMeasurables, bottomBarMeasurables) =
-        measurables
+    val contentMeasurables = measurables[CONTENT_SLOT]
+    val pullToRefreshMeasurables = measurables[PULL_TO_REFRESH_SLOT]
+    val topBarMeasurables = measurables[TOP_BARS_SLOT]
+    val topStickyMeasurables = measurables[TOP_STICKY_BARS_SLOT]
+    val bottomStickyMeasurables = measurables[BOTTOM_STICKY_BARS_SLOT]
+    val bottomBarMeasurables = measurables[BOTTOM_BARS_SLOT]
     val layoutWidth = constraints.maxWidth
     val layoutHeight = constraints.maxHeight
     val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
@@ -185,18 +212,17 @@ private fun MeasureScope.measureAndPlaceChrome(
             bottomBarHeight = bottomBarHeight,
             bottomStickyHeight = bottomStickyHeight,
         )
-    val contentPlaceables = contentMeasurables.map { it.measure(Constraints.fixed(layoutWidth, contentHeight)) }
+    val contentConstraints = Constraints.fixed(layoutWidth, contentHeight)
+    val contentPlaceables = contentMeasurables.map { it.measure(contentConstraints) }
+    val pullToRefreshPlaceables = pullToRefreshMeasurables.map { it.measure(contentConstraints) }
     val measured =
         MeasuredChrome(
             content = contentPlaceables,
+            pullToRefresh = pullToRefreshPlaceables,
             topBar = topBarPlaceable,
             topSticky = topStickyPlaceable,
             bottomSticky = bottomStickyPlaceable,
             bottomBar = bottomBarPlaceable,
-            topBarHeight = topBarHeight,
-            topStickyHeight = topStickyHeight,
-            bottomStickyHeight = bottomStickyHeight,
-            bottomBarHeight = bottomBarHeight,
         )
 
     return layout(layoutWidth, layoutHeight) {
@@ -265,6 +291,8 @@ private fun Placeable.PlacementScope.placeChrome(
         hitAreas.clear()
         return
     }
+
+    measured.pullToRefresh.forEach { placeable -> placeable.placeRelative(x = 0, y = contentY) }
 
     val topOffset = if (mode == ChromeMode.Fixed) 0 else layoutState.topBarsOffsetPx
     val bottomOffset = if (mode == ChromeMode.Fixed) 0 else layoutState.bottomBarsOffsetPx
