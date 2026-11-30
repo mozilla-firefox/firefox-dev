@@ -215,5 +215,27 @@ def test_two_firefox_builds_without_symbols(monkeypatch, tmp_path):
     assert not (fetches / "ab-symbols").exists()
 
 
+def test_run_with_an_error(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MOZ_FETCHES_DIR", str(tmp_path))
+    monkeypatch.setenv(
+        "EXTRA_MOZHARNESS_CONFIG", json.dumps({"installer_url": "new.zip"})
+    )
+    monkeypatch.setenv(
+        "RAPTOR_AB_CONFIG",
+        json.dumps({
+            "order": ["base", "new"],
+            "runs": {
+                "base": {"browser": "firefox", "description": "b", "error": "no build"},
+                "new": {"browser": "firefox", "description": "n"},
+            },
+        }),
+    )
+    calls = []
+    monkeypatch.setattr(raptor_ab, "run_raptor", lambda run, side: calls.append(side))
+    assert raptor_ab.run_ab() == 1
+    assert calls == []
+
+
 if __name__ == "__main__":
     main()

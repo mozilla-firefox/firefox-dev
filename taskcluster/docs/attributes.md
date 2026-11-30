@@ -186,6 +186,12 @@ some kinds, `-j` also matches against `build_platform`.
 Set on the performance test tasks that run the test twice on one machine, for
 two builds or two browsers. The perf cron targets skip these tasks.
 
+## ab_task
+
+Set on the AB tasks that the browsertime kind derives from the tasks with
+`supports_ab_profiles` or `supports_ab_results`, to "profiles" or "results".
+Like `ab_profiles`, it keeps the perf cron targets from selecting these tasks.
+
 ## supports_ab_profiles
 
 Set on the performance test tasks that an AB task can be derived from. An AB
