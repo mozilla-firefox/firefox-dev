@@ -50,6 +50,11 @@ perf arguments:
   --safari-tp           Show tests available for Safari Technology Preview(disabled by default).
   --live-sites          Run tasks with live sites (if possible). You can also use the `live-sites` variant.
   --profile             Run tasks with profiling (if possible). You can also use the `profiling` variant.
+  --ab                  Run each selected task that supports it for the base and the new build back to back in one task, so
+                        that both builds run on the same machine, and compare their profiles. For now, only Firefox desktop
+                        Speedometer native profiling tasks support this. Half of the AB tasks run the base build first, and
+                        --rebuild sets how many there are in total. Needs a Git try remote. With --single-run, both sides
+                        run the same build.
   --single-run          Run tasks without a comparison
   --worker-override-new-only WORKER_OVERRIDE
                         Like --worker-override, but only for the new revision. The base revision runs on the default
@@ -248,6 +253,24 @@ To run all the tests that triggered a given alert, use `./mach try perf --alert 
 Using the `--tests` option, you can run all tasks that run a specific test. This is based on the test name that is used in the command that runs in the task. For Raptor, this is the test specified by `--test`. For Talos, it can either be a specific test in a suite like `tp5n` from `xperf`, or the suite `xperf` can be specified. For AWSY though, there are no specific tests that can be selected so the only option to select AWSY tests is to specify `AWSY` as the test.
 
 If it's used with `--alert <NUM>`, only the tasks that run the specific test will be run on try. If it's used with `--show-all` or `--full`, you will only see the tasks that run the specific test in the fuzzy interface. Finally, if it's used without either of those, then categories of the tests that were specified will be displayed in the fuzzy interface. For example, if `--tests amazon` is used, then categories like `amazon linux firefox` or `amazon desktop` will be displayed.
+
+## Running Two Builds on the Same Machine
+
+CI machines of the same type still differ in performance. Results and profiles from two different machines can therefore differ even when the builds are the same. With `--ab`, each selected task that supports it runs the base build and the new build back to back in one task, on one machine, and records a profile of each. For now, only Firefox desktop Speedometer native profiling tasks support this.
+
+Every selected task gets two kinds of AB task. The `-ab` one runs the base build first and the `-ba` one the new build first, so that the machine warming up during the task doesn't favour one build. `--rebuild` sets how many AB tasks to run in total, half of each kind:
+
+```{eval-rst}
+.. parsed-literal::
+
+    $ ./mach try perf --ab --full --rebuild 4 -q "'windows11-64-24h2-shippable 'firefox-speedometer3-native-profiling !custom-car !hw-ref"
+```
+
+Without `--full`, `--ab` adds the `profiling` variant, so that the categories include the native profiling tasks. Neither push runs the selected tasks themselves. The base push only runs the builds that they need, and the new push runs the AB tasks. Their symbols end in `-ab-p` or `-ba-p`, for example `sp3-ab-p`. A task uploads the artifacts of the two builds under `base/` and `new/` in its `test_info` artifacts.
+
+`--ab` needs a Git try remote, because the new push has to know the base push's revision. With `--single-run`, there is no base push, and the AB tasks run the new push's build on both sides. This A/A comparison shows how much the two sides differ when the builds are the same.
+
+`--ab` can't be combined with `--comparator`, because a comparator can change what the two pushes compare, or with `--worker-override-new-only`, because the AB task runs both builds on one machine.
 
 ## Presets
 

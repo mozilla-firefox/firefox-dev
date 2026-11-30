@@ -5,6 +5,7 @@
 import copy
 import itertools
 import json
+import math
 import os
 import pathlib
 from contextlib import redirect_stdout
@@ -71,6 +72,7 @@ TREEHERDER_ALERT_TASKS_URL = (
 # Prevent users from running more than this many tests at once. It's possible,
 # but it's more likely that a query is broken and is selecting far too much.
 MAX_PERF_TASKS = 600
+AB_SUFFIXES = ("-ab", "-ba")
 
 # Name of the base category with no variants applied to it
 BASE_CATEGORY_NAME = "base"
@@ -181,6 +183,21 @@ class PerfParser(CompareParser):
                 "default": False,
                 "help": "Run tasks with profiling (if possible). "
                 "You can also use the `profiling` variant.",
+            },
+        ],
+        [
+            ["--ab"],
+            {
+                "action": "store_true",
+                "default": False,
+                "help": "Run each selected task that supports it for the base and "
+                "the new build back to back in one task, so that both builds run "
+                "on the same machine, and compare their profiles. For now, only "
+                "Firefox desktop Speedometer native profiling tasks support this. "
+                "Half of the AB tasks run "
+                "the base build first, and --rebuild sets how many there are in "
+                "total. Needs a Git try remote. With --single-run, both sides run "
+                "the same build.",
             },
         ],
         [
@@ -1231,6 +1248,78 @@ class PerfParser(CompareParser):
                 max(suite_counts, key=suite_counts.get)
             ]["framework"]
 
+    def drop_ab_tasks(tasks):
+        """Leave out the AB tasks, which --ab selects for the tasks they derive
+        from. An AB task's label is that task's label with "-ab" or "-ba"."""
+        labels = set(tasks)
+        return [
+            task
+            for task in tasks
+            if not (task.endswith(AB_SUFFIXES) and task[:-3] in labels)
+        ]
+
+    def get_ab_tasks(full_task_set_path, selected_tasks):
+        """Find the selected tasks that have AB tasks.
+
+        Returns those tasks, their AB tasks and the builds they test, or None
+        if no selected task has AB tasks.
+        """
+        with full_task_set_path.open() as f:
+            full_task_set = json.load(f)
+        tasks = sorted(
+            task
+            for task in selected_tasks
+            if all(task + suffix in full_task_set for suffix in AB_SUFFIXES)
+        )
+        if not tasks:
+            return None
+        return {
+            "tasks": tasks,
+            "ab_tasks": sorted(
+                task + suffix for task in tasks for suffix in AB_SUFFIXES
+            ),
+            "builds": sorted({
+                full_task_set[task]["dependencies"]["build"] for task in tasks
+            }),
+        }
+
+    def check_ab_options(comparator, worker_override_new_only):
+        """Return why --ab can't be used with these options, or None."""
+        if PerfParser.push_info.repo == "try":
+            return (
+                "--ab needs a Git try remote. Add this to ~/.mozbuild/machrc:\n"
+                "[try]\npushremote = git@github.com:mozilla-firefox/firefox-dev"
+            )
+        if comparator != "BasePerfComparator":
+            return "--ab compares two Firefox builds, so --comparator can't be used."
+        if worker_override_new_only:
+            return (
+                "--ab runs both builds in one task on one machine, so "
+                "--worker-override-new-only can't be used."
+            )
+        return None
+
+    def set_ab_rebuild(try_config_params, other_tasks, ab):
+        """Split each selected task's rebuild count between its two AB tasks.
+
+        The builds that the base push needs run once.
+        """
+        try_config = (try_config_params or {}).setdefault("try_task_config", {})
+        rebuild = try_config.get("rebuild") or 1
+
+        def count(task):
+            return rebuild.get(task, 1) if isinstance(rebuild, dict) else rebuild
+
+        counts = {task: count(task) for task in other_tasks}
+        for task in ab["tasks"]:
+            for suffix in AB_SUFFIXES:
+                counts[task + suffix] = math.ceil(count(task) / len(AB_SUFFIXES))
+        counts = {task: n for task, n in counts.items() if n > 1}
+        if counts:
+            try_config["rebuild"] = counts
+        else:
+            try_config.pop("rebuild", None)
+
     def perf_push_to_try(
         selected_tasks,
         selected_categories,
@@ -1245,6 +1334,7 @@ class PerfParser(CompareParser):
         push_to_vcs,
         metrics,
         worker_override_new_only=None,
+        ab=None,
     ):
         """Perf-specific push to try method.
 
@@ -1285,6 +1375,15 @@ class PerfParser(CompareParser):
         use_cache = base_comparator and not worker_overrides
         base_run_flag = None
 
+        base_tasks = new_tasks = selected_tasks
+        if ab:
+            # The base push only runs the builds that the AB tasks need, and
+            # the new push runs the AB tasks in place of the selected tasks.
+            other_tasks = sorted(set(selected_tasks) - set(ab["tasks"]))
+            base_tasks = sorted(set(other_tasks) | set(ab["builds"]))
+            new_tasks = sorted(set(other_tasks) | set(ab["ab_tasks"]))
+            PerfParser.set_ab_rebuild(try_config_params, other_tasks, ab)
+
         try:
             # redirect_stdout allows us to feed each line into
             # a processor that we can use to catch the revision
@@ -1300,7 +1399,7 @@ class PerfParser(CompareParser):
                 if not push_to_vcs:
                     PerfParser.push_info.base_lando_commit_id = (
                         PerfParser.check_cached_revision(
-                            selected_tasks,
+                            base_tasks,
                             compare_commit,
                             push_to_vcs,
                         )
@@ -1309,7 +1408,7 @@ class PerfParser(CompareParser):
                 else:
                     PerfParser.push_info.base_revision = (
                         PerfParser.check_cached_revision(
-                            selected_tasks, compare_commit, push_to_vcs
+                            base_tasks, compare_commit, push_to_vcs
                         )
                     )
                     base_run_flag = PerfParser.push_info.base_revision
@@ -1339,7 +1438,7 @@ class PerfParser(CompareParser):
                         f"{base_commit_message}",
                         metrics,
                         try_task_config=generate_try_task_config(
-                            "fuzzy", selected_tasks, params=base_try_config_params
+                            "fuzzy", base_tasks, params=base_try_config_params
                         ),
                         stage_changes=False,
                         dry_run=dry_run,
@@ -1366,7 +1465,7 @@ class PerfParser(CompareParser):
                             f"{base_commit_message}",
                             metrics,
                             try_task_config=generate_try_task_config(
-                                "fuzzy", selected_tasks, params=base_try_config_params
+                                "fuzzy", base_tasks, params=base_try_config_params
                             ),
                             stage_changes=False,
                             dry_run=dry_run,
@@ -1382,10 +1481,15 @@ class PerfParser(CompareParser):
 
                 if use_cache:
                     PerfParser.save_revision_treeherder(
-                        selected_tasks, compare_commit, push_to_vcs
+                        base_tasks, compare_commit, push_to_vcs
                     )
 
                 comparator_obj.teardown_base_revision()
+
+            if ab and not single_run:
+                try_config_params.setdefault("try_task_config", {})["ab"] = {
+                    "base-revision": PerfParser.push_info.base_revision
+                }
 
             new_extra_args = list(extra_args)
             comparator_obj.setup_new_revision(new_extra_args)
@@ -1400,7 +1504,7 @@ class PerfParser(CompareParser):
                     metrics,
                     # XXX Figure out if changing `fuzzy` to `perf` will break something
                     try_task_config=generate_try_task_config(
-                        "fuzzy", selected_tasks, params=try_config_params
+                        "fuzzy", new_tasks, params=try_config_params
                     ),
                     stage_changes=False,
                     dry_run=dry_run,
@@ -1427,7 +1531,7 @@ class PerfParser(CompareParser):
                         metrics,
                         # XXX Figure out if changing `fuzzy` to `perf` will break something
                         try_task_config=generate_try_task_config(
-                            "fuzzy", selected_tasks, params=try_config_params
+                            "fuzzy", new_tasks, params=try_config_params
                         ),
                         stage_changes=False,
                         dry_run=dry_run,
@@ -1518,6 +1622,22 @@ class PerfParser(CompareParser):
         full_task_graph=True,
         **kwargs,
     ):
+        if kwargs.get("ab"):
+            error = PerfParser.check_ab_options(
+                kwargs.get("comparator", "BasePerfComparator"),
+                kwargs.get("worker_override_new_only"),
+            )
+            if error:
+                print(error)
+                return
+            # The AB tasks derive from native profiling tasks, which the
+            # categories only offer with the profiling variant.
+            requested_variants = kwargs.setdefault(
+                "requested_variants", [BASE_CATEGORY_NAME]
+            )
+            if Variants.PROFILING.value not in requested_variants:
+                requested_variants.append(Variants.PROFILING.value)
+
         # Setup fzf
         fzf = fzf_bootstrap(update)
 
@@ -1540,6 +1660,7 @@ class PerfParser(CompareParser):
             preview_script=PREVIEW_SCRIPT,
         )
         full_task_set = pathlib.Path(cache_dir, "full_task_set")
+        all_tasks = PerfParser.drop_ab_tasks(all_tasks)
 
         if kwargs.get("tests"):
             all_tasks = PerfParser.set_categories_for_test(
@@ -1617,6 +1738,16 @@ class PerfParser(CompareParser):
             )
             return
 
+        ab = None
+        if kwargs.get("ab"):
+            ab = PerfParser.get_ab_tasks(full_task_set, selected_tasks)
+            if not ab:
+                print(
+                    "None of the selected tasks have AB tasks. For now, only "
+                    "Firefox desktop Speedometer native profiling tasks do."
+                )
+                return
+
         if detect_changes:
             PerfParser.inject_change_detector(base_cmd, all_tasks, selected_tasks)
 
@@ -1635,6 +1766,7 @@ class PerfParser(CompareParser):
             push_to_vcs,
             kwargs.get("metrics"),
             kwargs.get("worker_override_new_only"),
+            ab,
         )
 
     def run_category_checks():
@@ -1737,11 +1869,17 @@ def run(**kwargs):
                 % PerfParser.push_info.get_perfcompare_settings_lando()
             )
 
-        print(
-            "\n!!!NOTE!!!\n You'll be able to find a performance comparison here "
-            "once the tests are complete (the autodetected framework selection may not "
-            f"show all of your tests):\n {perfcompare_url}\n"
-        )
+        if kwargs.get("ab"):
+            print(
+                "\n!!!NOTE!!!\n The base push only builds. The AB tasks on the new "
+                "push upload the profiles of both builds.\n"
+            )
+        else:
+            print(
+                "\n!!!NOTE!!!\n You'll be able to find a performance comparison here "
+                "once the tests are complete (the autodetected framework selection "
+                f"may not show all of your tests):\n {perfcompare_url}\n"
+            )
 
         print("\n*******************************************************")
         print("*          2 commits/try-runs were created...         *")
