@@ -67,7 +67,7 @@ fun WebContent(
             store = store,
             observe = { tab ->
                 // Render if the tab itself changed or when the state of the linked engine session changes
-                arrayOf(
+                listOf(
                     tab?.id,
                     tab?.engineState?.engineSession,
                     tab?.engineState?.crashed,

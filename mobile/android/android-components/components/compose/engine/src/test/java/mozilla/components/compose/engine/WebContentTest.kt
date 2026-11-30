@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import mozilla.components.browser.state.action.ContentAction
 import mozilla.components.browser.state.action.CrashAction
 import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.helper.Target
@@ -93,6 +94,31 @@ class WebContentTest {
         }
         composeRule.waitForIdle()
         assertEquals(listOf("render", "release", "render"), view.calls)
+    }
+
+    @Test
+    fun `changing the tab title does not render the engine view again`() {
+        val engineSession: EngineSession = mock()
+        val tab =
+            createTab("https://example.org", id = "tab-1")
+                .copy(engineState = EngineState(engineSession = engineSession))
+        val store = BrowserStore(BrowserState(tabs = listOf(tab), selectedTabId = tab.id))
+        val view = RecordingEngineView(testContext)
+        val state = WebContentState(view)
+        val lifecycleOwner = TestLifecycleOwner(Lifecycle.State.STARTED)
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) {
+                WebContent(state, store, Target.SelectedTab)
+            }
+        }
+        composeRule.waitForIdle()
+        assertEquals(listOf("render"), view.calls)
+
+        store.dispatch(ContentAction.UpdateTitleAction(tab.id, "Example"))
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("render"), view.calls)
     }
 
     @Test
