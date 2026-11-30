@@ -7,6 +7,7 @@ package mozilla.components.compose.engine
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -62,19 +63,27 @@ fun WebContent(
     val currentStore by rememberUpdatedState(store)
     val currentTarget by rememberUpdatedState(target)
 
+    val targetKey =
+        when (target) {
+            is Target.Tab -> target::class to target.tabId
+            is Target.CustomTab -> target::class to target.customTabId
+            Target.SelectedTab -> Target.SelectedTab
+        }
     val selectedTab =
-        target.observeAsComposableStateFrom(
-            store = store,
-            observe = { tab ->
-                // Render if the tab itself changed or when the state of the linked engine session changes
-                listOf(
-                    tab?.id,
-                    tab?.engineState?.engineSession,
-                    tab?.engineState?.crashed,
-                    tab?.content?.firstContentfulPaint,
-                )
-            },
-        )
+        key(targetKey) {
+            target.observeAsComposableStateFrom(
+                store = store,
+                observe = { tab ->
+                    // Render if the tab itself changed or when the state of the linked engine session changes
+                    listOf(
+                        tab?.id,
+                        tab?.engineState?.engineSession,
+                        tab?.engineState?.crashed,
+                        tab?.content?.firstContentfulPaint,
+                    )
+                },
+            )
+        }
 
     // Composition is paused while the window is stopped, so lifecycle changes are handled from their events: a stop
     // and the following start would otherwise never recompose. The tab is read from the store, whose observation in
