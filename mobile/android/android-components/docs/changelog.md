@@ -40,6 +40,7 @@ permalink: /changelog/
 * **compose-engine**
   * 🆕 Added `WebContentState`, `rememberWebContentState(engine)` and a `WebContent` overload taking a `WebContentState`, and added a `modifier` parameter to `WebContent`, so parent composables such as browser chrome hosts can follow the scrolling of the web content and set the dynamic toolbar max height and vertical clipping. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
   * `WebContent` now releases the `EngineView` when the tab has crashed or the lifecycle is below `STARTED`, and renders it again on `STARTED`. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
+  * `WebContent` now updates a tab's last access time when rendering it and its last visible time when it stops showing it. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
 
 # 163.0
 * **compose-base**

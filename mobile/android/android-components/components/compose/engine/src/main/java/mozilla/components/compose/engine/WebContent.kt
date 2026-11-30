@@ -6,14 +6,17 @@ package mozilla.components.compose.engine
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import mozilla.components.browser.state.action.EngineAction
+import mozilla.components.browser.state.action.LastAccessAction
 import mozilla.components.browser.state.helper.Target
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.Engine
@@ -41,7 +44,8 @@ fun WebContent(
 /**
  * Composes the [EngineView] of [engineState] and renders the web content of the [target] from the [store] on it.
  * Releases the [EngineView] when there is no tab, the tab has crashed, or the lifecycle is below
- * [Lifecycle.State.STARTED].
+ * [Lifecycle.State.STARTED]. Updates the tab's last access time when rendering it and its last visible time when it
+ * stops showing it.
  *
  * @param engineState The [WebContentState] of where and how the tab is rendered.
  * @param store The [BrowserStore] holding the tab state.
@@ -57,6 +61,9 @@ fun WebContent(
 ) {
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val isStarted = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+    val renderedTabId = remember { RenderedTab() }
+
+    DisposableEffect(engineState) { onDispose { stampLastVisibleAt(store, renderedTabId) } }
 
     val targetKey =
         when (target) {
@@ -88,6 +95,7 @@ fun WebContent(
 
             val tab = selectedTab.value
             if (tab == null || tab.engineState.crashed || !isStarted) {
+                stampLastVisibleAt(store, renderedTabId)
                 engineView.release()
             } else {
                 val session = tab.engineState.engineSession
@@ -97,9 +105,23 @@ fun WebContent(
                     // method will get invoked again.
                     store.dispatch(EngineAction.CreateEngineSessionAction(tab.id))
                 } else {
+                    if (tab.id != renderedTabId.id) {
+                        stampLastVisibleAt(store, renderedTabId)
+                    }
+                    store.dispatch(LastAccessAction.UpdateLastAccessAction(tab.id, System.currentTimeMillis()))
+                    renderedTabId.id = tab.id
                     engineView.render(session)
                 }
             }
         },
     )
+}
+
+private class RenderedTab(var id: String? = null)
+
+private fun stampLastVisibleAt(store: BrowserStore, holder: RenderedTab) {
+    holder.id?.let { id ->
+        store.dispatch(LastAccessAction.UpdateLastVisibleAtAction(id, System.currentTimeMillis()))
+        holder.id = null
+    }
 }
