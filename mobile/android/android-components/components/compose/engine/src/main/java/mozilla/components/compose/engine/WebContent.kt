@@ -6,8 +6,12 @@ package mozilla.components.compose.engine
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.helper.Target
 import mozilla.components.browser.state.store.BrowserStore
@@ -35,6 +39,8 @@ fun WebContent(
 
 /**
  * Composes the [EngineView] of [engineState] and renders the web content of the [target] from the [store] on it.
+ * Releases the [EngineView] when there is no tab, the tab has crashed, or the lifecycle is below
+ * [Lifecycle.State.STARTED].
  *
  * @param engineState The [WebContentState] of where and how the tab is rendered.
  * @param store The [BrowserStore] holding the tab state.
@@ -48,6 +54,9 @@ fun WebContent(
     target: Target,
     modifier: Modifier = Modifier,
 ) {
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val isStarted = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+
     val selectedTab =
         target.observeAsComposableStateFrom(
             store = store,
@@ -69,7 +78,7 @@ fun WebContent(
             val engineView = view as EngineView
 
             val tab = selectedTab.value
-            if (tab == null) {
+            if (tab == null || tab.engineState.crashed || !isStarted) {
                 engineView.release()
             } else {
                 val session = tab.engineState.engineSession
