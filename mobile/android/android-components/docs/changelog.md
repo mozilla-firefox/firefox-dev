@@ -39,6 +39,7 @@ permalink: /changelog/
   * 🆕 New component: `BrowserChromeHost`, a Jetpack Compose host for the browser bars around the web content. [Bug 2103951](https://bugzilla.mozilla.org/show_bug.cgi?id=2103951)
 * **compose-engine**
   * 🆕 Added `WebContentState`, `rememberWebContentState(engine)` and a `WebContent` overload taking a `WebContentState`, and added a `modifier` parameter to `WebContent`, so parent composables such as browser chrome hosts can follow the scrolling of the web content and set the dynamic toolbar max height and vertical clipping. [Bug 2103952](https://bugzilla.mozilla.org/show_bug.cgi?id=2103952)
+  * `WebContent` now releases the `EngineView` when the tab has crashed or the lifecycle is below `STARTED`, and renders it again on `STARTED`. [Bug 2103954](https://bugzilla.mozilla.org/show_bug.cgi?id=2103954)
 
 # 163.0
 * **compose-base**
