@@ -1,0 +1,24 @@
+{
+    "parameters": {
+        "base_rev": "d1313403a14814ffd4a0b1625b65ab6abd27d558",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "PERF_BASE_REVISION": "128061",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 20,
+            "tasks": [
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y",
+                "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y"
+            ]
+        }
+    },
+    "version": 2
+}
