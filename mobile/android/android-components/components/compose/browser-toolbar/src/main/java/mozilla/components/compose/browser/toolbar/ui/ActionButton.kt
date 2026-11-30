@@ -26,6 +26,9 @@ import mozilla.components.compose.base.button.LongPressIconButton
 import mozilla.components.compose.base.menu.CustomPlacementPopup
 import mozilla.components.compose.base.menu.CustomPlacementPopupVerticalContent
 import mozilla.components.compose.base.theme.AcornTheme
+import mozilla.components.compose.browser.toolbar.BrowserToolbarAnchors
+import mozilla.components.compose.browser.toolbar.LocalBrowserToolbarAnchors
+import mozilla.components.compose.browser.toolbar.browserToolbarAnchor
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton.State
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent
@@ -47,6 +50,7 @@ import mozilla.components.ui.icons.R as iconsR
  * @param onLongClick Optional [BrowserToolbarInteraction] describing how to handle this button being long clicked.
  * @param onInteraction Callback for handling [BrowserToolbarEvent]s on user interactions.
  * @param testTag Optional test tag for this button.
+ * @param anchorKey Optional key under which [BrowserToolbarAnchors] reports the bounds of this button.
  */
 @Composable
 @Suppress("LongMethod", "CyclomaticComplexMethod", "CognitiveComplexMethod")
@@ -59,7 +63,13 @@ internal fun ActionButton(
     onLongClick: BrowserToolbarInteraction? = null,
     onInteraction: (BrowserToolbarEvent) -> Unit,
     testTag: String? = null,
+    anchorKey: String? = null,
 ) {
+    val modifier =
+        (testTag?.let { Modifier.testTag(it) } ?: Modifier).browserToolbarAnchor(
+            LocalBrowserToolbarAnchors.current,
+            anchorKey,
+        )
     val shouldReactToLongClicks =
         remember(onLongClick) {
             onLongClick != null
@@ -117,11 +127,7 @@ internal fun ActionButton(
                 },
                 enabled = isEnabled,
                 contentDescription = contentDescription,
-                modifier =
-                    when (testTag) {
-                        null -> Modifier
-                        else -> Modifier.testTag(testTag)
-                    },
+                modifier = modifier,
             ) {
                 ActionButtonIcon(icon, tint, highlighted)
 
@@ -143,11 +149,7 @@ internal fun ActionButton(
                 },
                 enabled = isEnabled,
                 contentDescription = contentDescription,
-                modifier =
-                    when (testTag) {
-                        null -> Modifier
-                        else -> Modifier.testTag(testTag)
-                    },
+                modifier = modifier,
             ) {
                 ActionButtonIcon(icon, tint, highlighted)
 

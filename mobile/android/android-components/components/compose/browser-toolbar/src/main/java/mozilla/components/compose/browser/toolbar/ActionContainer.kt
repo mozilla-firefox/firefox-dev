@@ -85,6 +85,7 @@ private fun ActionButtonResItem(
             onLongClick = action.onLongClick,
             onInteraction = { event -> onInteraction(event) },
             testTag = action.testTag,
+            anchorKey = action.anchorKey,
         )
     }
 }
@@ -104,6 +105,7 @@ private fun ActionButtonItem(
             onLongClick = action.onLongClick,
             onInteraction = { event -> onInteraction(event) },
             testTag = action.testTag,
+            anchorKey = action.anchorKey,
         )
     }
 }

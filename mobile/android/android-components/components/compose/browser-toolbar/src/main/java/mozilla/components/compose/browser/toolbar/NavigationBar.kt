@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -41,6 +42,7 @@ import mozilla.components.ui.icons.R as iconsR
  * @param actions List of browser [Action]s to be displayed in the navigation bar.
  * @param toolbarGravity [ToolbarGravity] for where the toolbar is being placed on the screen.
  * @param showDivider Whether to show the divider on the top edge of the navigation bar.
+ * @param anchors Optional [BrowserToolbarAnchors] reporting the bounds of the actions which have an anchor key.
  * @param onInteraction Callback invoked with a [BrowserToolbarEvent] whenever the user interacts with any action in the
  *   navigation bar.
  */
@@ -49,36 +51,41 @@ fun NavigationBar(
     actions: List<Action> = emptyList(),
     toolbarGravity: ToolbarGravity = Top,
     showDivider: Boolean = true,
+    anchors: BrowserToolbarAnchors? = null,
     onInteraction: (BrowserToolbarEvent) -> Unit,
 ) {
-    Surface {
-        Box(
-            modifier =
-                Modifier.height(if (toolbarGravity == Top) 60.dp else 48.dp)
-                    .pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                awaitPointerEvent() // Consume all events
+    CompositionLocalProvider(LocalBrowserToolbarAnchors provides anchors) {
+        Surface {
+            Box(
+                modifier =
+                    Modifier.height(if (toolbarGravity == Top) 60.dp else 48.dp)
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent() // Consume all events
+                                }
                             }
                         }
-                    }
-                    .semantics(mergeDescendants = true) {
-                        testTag = NAVIGATION_BAR
-                    }
-                    .fillMaxWidth()
-        ) {
-            ActionContainer(
-                actions = actions,
-                onInteraction = onInteraction,
-                modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().align(Alignment.Center),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            )
-
-            if (showDivider) {
-                HorizontalDivider(
-                    modifier =
-                        Modifier.align(Alignment.TopCenter).semantics { testTag = NAVIGATION_BAR_HORIZONTAL_DIVIDER }
+                        .semantics(mergeDescendants = true) {
+                            testTag = NAVIGATION_BAR
+                        }
+                        .fillMaxWidth()
+            ) {
+                ActionContainer(
+                    actions = actions,
+                    onInteraction = onInteraction,
+                    modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().align(Alignment.Center),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 )
+
+                if (showDivider) {
+                    HorizontalDivider(
+                        modifier =
+                            Modifier.align(Alignment.TopCenter).semantics {
+                                testTag = NAVIGATION_BAR_HORIZONTAL_DIVIDER
+                            }
+                    )
+                }
             }
         }
     }

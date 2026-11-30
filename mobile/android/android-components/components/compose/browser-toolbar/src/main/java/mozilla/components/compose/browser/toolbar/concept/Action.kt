@@ -7,6 +7,7 @@ package mozilla.components.compose.browser.toolbar.concept
 import android.graphics.drawable.Drawable
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import mozilla.components.compose.browser.toolbar.BrowserToolbarAnchors
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarMenu
@@ -24,6 +25,7 @@ sealed class Action {
      * @property onLongClick Optional [BrowserToolbarInteraction] describing how to handle this button being long
      *   clicked.
      * @property testTag Optional test tag for this button.
+     * @property anchorKey Optional key under which [BrowserToolbarAnchors] reports the bounds of this button.
      */
     data class ActionButtonRes(
         @param:DrawableRes val drawableResId: Int,
@@ -33,6 +35,7 @@ sealed class Action {
         val onClick: BrowserToolbarInteraction,
         val onLongClick: BrowserToolbarInteraction? = null,
         val testTag: String? = null,
+        val anchorKey: String? = null,
     ) : Action()
 
     /**
@@ -47,6 +50,7 @@ sealed class Action {
      * @property onLongClick Optional [BrowserToolbarInteraction] describing how to handle this button being long
      *   clicked.
      * @property testTag Optional test tag for this button.
+     * @property anchorKey Optional key under which [BrowserToolbarAnchors] reports the bounds of this button.
      */
     data class ActionButton(
         val drawable: Drawable?,
@@ -57,6 +61,7 @@ sealed class Action {
         val onClick: BrowserToolbarInteraction,
         val onLongClick: BrowserToolbarInteraction? = null,
         val testTag: String? = null,
+        val anchorKey: String? = null,
     ) : Action() {
 
         /** An enum class defining the current state of the [ActionButton]. */

@@ -9,6 +9,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -50,6 +51,7 @@ import mozilla.components.lib.state.ext.observeAsComposableState
  * @param browserActionsColor Optional `onSurface` color override applied only to the display toolbar's browser actions
  *   (outside the URL bounding box), leaving page actions unchanged.
  * @param showDivider Whether to show the divider on the edge of the toolbar facing the webpage.
+ * @param anchors Optional [BrowserToolbarAnchors] reporting the bounds of the actions which have an anchor key.
  */
 @Composable
 fun BrowserToolbar(
@@ -58,6 +60,26 @@ fun BrowserToolbar(
     useMinimalBottomToolbarWhenEnteringText: Boolean = false,
     browserActionsColor: Color? = null,
     showDivider: Boolean = true,
+    anchors: BrowserToolbarAnchors? = null,
+) {
+    CompositionLocalProvider(LocalBrowserToolbarAnchors provides anchors) {
+        BrowserToolbarContent(
+            store = store,
+            cfr = cfr,
+            useMinimalBottomToolbarWhenEnteringText = useMinimalBottomToolbarWhenEnteringText,
+            browserActionsColor = browserActionsColor,
+            showDivider = showDivider,
+        )
+    }
+}
+
+@Composable
+private fun BrowserToolbarContent(
+    store: BrowserToolbarStore,
+    cfr: BrowserToolbarCFR?,
+    useMinimalBottomToolbarWhenEnteringText: Boolean,
+    browserActionsColor: Color?,
+    showDivider: Boolean,
 ) {
     val uiState by store.observeAsComposableState { it }
     val backgroundColor = MaterialTheme.colorScheme.surface

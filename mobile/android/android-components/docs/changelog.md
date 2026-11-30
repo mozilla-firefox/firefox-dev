@@ -35,6 +35,8 @@ permalink: /changelog/
   * ⚠️ **Breaking change**: Renamed `HttpURLConnectionClient` to `HttpUrlConnectionClient`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 * **support-utils**
   * ⚠️ **Breaking change**: Renamed `URLStringUtils`, `WebURLFinder` and `CreditCardIIN` to `UrlStringUtils`, `WebUrlFinder` and `CreditCardIin`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
+* **compose-browser-toolbar**
+  * 🆕 Added `BrowserToolbarAnchors`, `rememberBrowserToolbarAnchors()`, the `anchors` parameter of `BrowserToolbar` and `NavigationBar` and `anchorKey` for `ActionButton` and `ActionButtonRes`, to anchor content such as menus to these action buttons. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
 * **browser-chrome**
   * 🆕 New component: `BrowserChromeHost`, a Jetpack Compose host for the browser bars around the web content. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
   * 🆕 Added pull to refresh to `BrowserChromeHost`: the `onRefresh` and `pullToRefreshIndicator` parameters, `BrowserChromeState.isPullToRefreshEnabled`, `BrowserChromeState.isRefreshing`, `BrowserChromeState.pullToRefreshDistanceFraction` and `BrowserChromeDefaults.PullToRefreshIndicator`. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
