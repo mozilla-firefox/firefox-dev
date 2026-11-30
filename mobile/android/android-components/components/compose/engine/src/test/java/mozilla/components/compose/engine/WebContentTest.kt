@@ -8,6 +8,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.widget.FrameLayout
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.core.view.OnApplyWindowInsetsListener as CoreOnApplyWindowInsetsListener
 import androidx.lifecycle.Lifecycle
@@ -120,6 +123,34 @@ class WebContentTest {
         assertEquals(listOf("render"), view.calls)
     }
 
+    @Test
+    fun `switching the target to another tab renders the other tab`() {
+        val session1: EngineSession = mock()
+        val session2: EngineSession = mock()
+        val tab1 =
+            createTab("https://example.org/1", id = "tab-1").copy(engineState = EngineState(engineSession = session1))
+        val tab2 =
+            createTab("https://example.org/2", id = "tab-2").copy(engineState = EngineState(engineSession = session2))
+        val store = BrowserStore(BrowserState(tabs = listOf(tab1, tab2), selectedTabId = tab1.id))
+        val view = RecordingEngineView(testContext)
+        val state = WebContentState(view)
+        val lifecycleOwner = TestLifecycleOwner(Lifecycle.State.STARTED)
+        var target by mutableStateOf<Target>(Target.Tab(tab1.id))
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) {
+                WebContent(state, store, target)
+            }
+        }
+        composeRule.waitForIdle()
+        assertEquals(listOf(session1), view.renderedSessions)
+
+        target = Target.Tab(tab2.id)
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(session1, session2), view.renderedSessions)
+    }
+
     private class TestLifecycleOwner(initialState: Lifecycle.State) : LifecycleOwner {
         private val registry = LifecycleRegistry(this).apply { currentState = initialState }
         override val lifecycle: Lifecycle = registry
@@ -136,9 +167,11 @@ class WebContentTest {
         override val verticalScrollDelta: Flow<Float> = emptyFlow()
         override var selectionActionDelegate: SelectionActionDelegate? = null
         val calls = mutableListOf<String>()
+        val renderedSessions = mutableListOf<EngineSession>()
 
         override fun render(session: EngineSession) {
             calls.add("render")
+            renderedSessions.add(session)
         }
 
         override fun release() {

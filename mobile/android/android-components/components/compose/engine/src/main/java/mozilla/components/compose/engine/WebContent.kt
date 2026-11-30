@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -57,19 +58,27 @@ fun WebContent(
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val isStarted = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
 
+    val targetKey =
+        when (target) {
+            is Target.Tab -> target::class to target.tabId
+            is Target.CustomTab -> target::class to target.customTabId
+            Target.SelectedTab -> Target.SelectedTab
+        }
     val selectedTab =
-        target.observeAsComposableStateFrom(
-            store = store,
-            observe = { tab ->
-                // Render if the tab itself changed or when the state of the linked engine session changes
-                listOf(
-                    tab?.id,
-                    tab?.engineState?.engineSession,
-                    tab?.engineState?.crashed,
-                    tab?.content?.firstContentfulPaint,
-                )
-            },
-        )
+        key(targetKey) {
+            target.observeAsComposableStateFrom(
+                store = store,
+                observe = { tab ->
+                    // Render if the tab itself changed or when the state of the linked engine session changes
+                    listOf(
+                        tab?.id,
+                        tab?.engineState?.engineSession,
+                        tab?.engineState?.crashed,
+                        tab?.content?.firstContentfulPaint,
+                    )
+                },
+            )
+        }
 
     AndroidView(
         modifier = modifier.fillMaxSize(),
