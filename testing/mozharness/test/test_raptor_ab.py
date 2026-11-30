@@ -158,5 +158,62 @@ def test_run_without_installer_has_no_extra_option(monkeypatch):
     ]
 
 
+def test_run_with_its_own_extra_option(monkeypatch):
+    monkeypatch.setenv("EXTRA_MOZHARNESS_CONFIG", "{}")
+    monkeypatch.setattr(
+        raptor_ab.sys,
+        "argv",
+        [os.path.join("scripts", "raptor_ab_script.py"), "--app=firefox"],
+    )
+    recorded = []
+
+    def call(command, env):
+        recorded.append(command)
+        return 0
+
+    monkeypatch.setattr(raptor_ab.subprocess, "call", call)
+    assert raptor_ab.run_raptor({"perfherder_extra_option": "ab-new"}, "new") == 0
+    assert recorded[0][-1] == "--perfherder-extra-option=ab-new"
+
+
+def test_two_firefox_builds_without_symbols(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    fetches = tmp_path / "fetches"
+    fetches.mkdir()
+    monkeypatch.setenv("MOZ_FETCHES_DIR", str(fetches))
+    monkeypatch.setenv(
+        "EXTRA_MOZHARNESS_CONFIG", json.dumps({"installer_url": "new.zip"})
+    )
+    monkeypatch.setenv(
+        "RAPTOR_AB_CONFIG",
+        json.dumps({
+            "order": ["new", "base"],
+            "runs": {
+                "base": {
+                    "browser": "firefox",
+                    "description": "base",
+                    "installer_url": "base.zip",
+                    "perfherder_extra_option": "ab-base",
+                },
+                "new": {
+                    "browser": "firefox",
+                    "description": "new",
+                    "perfherder_extra_option": "ab-new",
+                },
+            },
+        }),
+    )
+    calls = []
+
+    def run_raptor(run, side):
+        calls.append(side)
+        return 0
+
+    monkeypatch.setattr(raptor_ab, "run_raptor", run_raptor)
+    assert raptor_ab.run_ab() == 0
+    assert calls == ["new", "base"]
+    assert not (fetches / "ab-symbols").exists()
+
+
 if __name__ == "__main__":
     main()

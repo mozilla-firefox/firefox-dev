@@ -849,9 +849,13 @@ def mark_ab_support(config, tests):
     """Mark the tasks that an AB task can be derived from.
 
     An AB task reuses one of these task definitions to run the test twice on
-    the same machine, so that the two profiles can be compared without the
-    machine-to-machine differences that separate tasks suffer from. See
-    ``mozharness/mozilla/testing/raptor_ab.py``.
+    the same machine, so that the two profiles or the two sets of results can
+    be compared without the machine-to-machine differences that separate tasks
+    suffer from. See ``mozharness/mozilla/testing/raptor_ab.py``.
+
+    AB results tasks are desktop only: ``build_references`` in the AB action
+    assumes that one build task provides the installer, which is not the case
+    on Android.
 
     Simpleperf is left out on purpose: ``simpleperf.py`` extracts symbols to a
     directory beside the zip that ``raptor_ab.py`` swaps between runs, so the
@@ -861,12 +865,14 @@ def mark_ab_support(config, tests):
 
     for test in tests:
         extra_options = test.get("mozharness", {}).get("extra-options", [])
-        if (
-            any(arg in extra_options for arg in profiling_args)
-            and test.get("app") == "firefox"
-            and uses_speedometer_3_harness(test)
-        ):
+        if test.get("app") != "firefox" or not uses_speedometer_3_harness(test):
+            pass
+        elif any(arg in extra_options for arg in profiling_args):
             test.setdefault("attributes", {})["supports_ab_profiles"] = True
+        elif "--simpleperf" not in extra_options and not test[
+            "test-platform"
+        ].startswith("android"):
+            test.setdefault("attributes", {})["supports_ab_results"] = True
         yield test
 
 

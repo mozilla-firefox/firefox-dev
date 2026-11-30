@@ -191,7 +191,14 @@ two builds or two browsers. The perf cron targets skip these tasks.
 Set on the performance test tasks that an AB task can be derived from. An AB
 task reuses such a task's definition to run the test twice on one machine. The
 `ab-tasks` and `ab-tasks-push` actions refuse to run on a task without
-this attribute.
+this attribute or `supports_ab_results`.
+
+## supports_ab_results
+
+Set on the performance test tasks that an AB results task can be derived from.
+Like an AB profiles task, an AB results task runs the test for two builds on
+one machine. Instead of comparing profiles, it reports both builds' results to
+Perfherder, with an `ab-base` or `ab-new` extra option.
 
 ## test_chunk
 

@@ -14,15 +14,17 @@ the Chromium toolchain and runs each browser with its own profiling arguments.
 
 Perfherder ingests both runs' results. A run with its own installer gets an
 `ab-<side>` extra option, so its results go into a separate series from those
-of the push that the task runs on.
+of the push that the task runs on. A run can also name its extra option, which
+lets AB results tasks put each side's results into a series of its own.
 
 AB tasks run `raptor_ab_script.py` in place of `raptor_script.py`, with the
 same arguments. It calls `run_ab`, which runs `raptor_script.py` once
 per side as described by the environment below.
 
     RAPTOR_AB_CONFIG  JSON with an order and base/new run descriptions. A run
-                      may override arguments, installer_url, symbols_url, and
-                      task_label; omitted values use this task's own values.
+                      may override arguments, installer_url, symbols_url,
+                      perfherder_extra_option and task_label; omitted values
+                      use this task's own values.
 """
 
 import json
@@ -76,8 +78,11 @@ def run_raptor(run, side):
     else:
         fetches_dir = env["MOZ_FETCHES_DIR"]
         arguments = [arg.replace("$MOZ_FETCHES_DIR", fetches_dir) for arg in arguments]
-    if run.get("installer_url"):
-        arguments = [*arguments, f"--perfherder-extra-option=ab-{side}"]
+    extra_option = run.get("perfherder_extra_option")
+    if not extra_option and run.get("installer_url"):
+        extra_option = f"ab-{side}"
+    if extra_option:
+        arguments = [*arguments, f"--perfherder-extra-option={extra_option}"]
     if run.get("task_label"):
         env["RAPTOR_TASK_LABEL"] = run["task_label"]
     raptor_script = os.path.join(os.path.dirname(sys.argv[0]), "raptor_script.py")
@@ -116,10 +121,11 @@ def run_ab():
 
     fetches_dir = Path(os.environ["MOZ_FETCHES_DIR"]).resolve()
     symbols_in_place = fetches_dir / SYMBOLS_ARTIFACT
-    if not symbols_in_place.is_file():
+    # Only profiling tasks fetch symbols, and only they need them swapped.
+    swap_symbols = any(run.get("symbols_url") for run in runs.values())
+    if swap_symbols and not symbols_in_place.is_file():
         log(f"{symbols_in_place} is missing")
         return 1
-    swap_symbols = any(run.get("symbols_url") for run in runs.values())
     if swap_symbols:
         symbols_stash = fetches_dir / "ab-symbols"
         symbols_stash.mkdir(exist_ok=True)
