@@ -285,6 +285,19 @@ def _is_git_try(remote):
     return not _is_hg_try(remote)
 
 
+def git_try_treeherder_repo():
+    """Return the Treeherder repository that pushes to the try remote show up
+    in, if the try remote is a Git repository that Treeherder knows, else None.
+    """
+    remote = get_try_remote()
+    if not remote or not _is_git_try(remote):
+        return None
+    github_repo = get_github_repo(remote)
+    if github_repo not in TREEHERDER_GITHUB_REMOTES:
+        return None
+    return github_repo.rsplit("/", 1)[-1]
+
+
 def check_tree_status(remote):
     if remote_url := vcs.get_remote_url(remote, push=True):
         remote = remote_url
@@ -498,6 +511,8 @@ def push_to_try(
                     repo_name=repo_name, revision=rev
                 )
                 print(f"\nView push in Treeherder:\n {treeherder_url}")
+            if rev:
+                return {"revision": rev}
         else:
             try_repo = get_try_repo(vcs.path)
             push_data = push_to_lando_try(

@@ -16,7 +16,7 @@ from mozbuild.base import MozbuildObject
 from mozversioncontrol import get_repository_object
 
 from ..lando import get_lando_instance_id
-from ..push import generate_try_task_config, push_to_try
+from ..push import generate_try_task_config, git_try_treeherder_repo, push_to_try
 from ..util.fzf import (
     FZF_NOT_FOUND,
     build_base_cmd,
@@ -47,13 +47,13 @@ PREVIEW_SCRIPT = pathlib.Path(
 
 PERFCOMPARE_BASE_URL = (
     "https://perf.compare/compare-results?"
-    "baseRev=%s&newRev=%s&baseRepo=try&newRepo=try&framework=%s"
+    "baseRev=%s&newRev=%s&baseRepo={repo}&newRepo={repo}&framework=%s"
 )
 PERFCOMPARE_BASE_URL_LANDO = (
     "https://perf.compare/compare-lando-results?"
     "landoInstance=%s&baseLando=%s&newLando=%s&baseRepo=try&newRepo=try&framework=%s"
 )
-TREEHERDER_TRY_BASE_URL = "https://treeherder.mozilla.org/jobs?repo=try&revision=%s"
+TREEHERDER_TRY_BASE_URL = "https://treeherder.mozilla.org/jobs?repo={repo}&revision=%s"
 TREEHERDER_TRY_LANDO_BASE_URL = (
     "https://treeherder.mozilla.org/jobs?repo=try&landoInstance=%s&landoCommitID=%s"
 )
@@ -82,6 +82,17 @@ class InvalidRegressionDetectorQuery(Exception):
     """Thrown when the detector query produces anything other than 1 task."""
 
     pass
+
+
+def pushed_revision(push_data, log_processor):
+    """Return the revision of a push that bypassed Lando.
+
+    A push to a Git remote returns its revision; for a Mercurial push, the
+    revision has to be parsed from the push output.
+    """
+    if isinstance(push_data, dict) and push_data.get("revision"):
+        return push_data["revision"]
+    return log_processor.revision
 
 
 class PerfParser(CompareParser):
@@ -1266,7 +1277,10 @@ class PerfParser(CompareParser):
         worker_overrides = (
             (try_config_params or {}).get("try_task_config", {}).get("worker-overrides")
         )
-        use_cache = base_comparator and not worker_overrides
+        # The cache doesn't record which repository the base was pushed to.
+        use_cache = (
+            base_comparator and not worker_overrides and not git_try_treeherder_repo()
+        )
         base_run_flag = None
 
         try:
@@ -1345,7 +1359,7 @@ class PerfParser(CompareParser):
                     PerfParser.push_info.base_lando_commit_id = lando_commit_id
                 else:
                     with redirect_stdout(log_processor):
-                        push_to_try(
+                        push_data = push_to_try(
                             "perf-again",
                             f"{base_commit_message}",
                             metrics,
@@ -1360,7 +1374,9 @@ class PerfParser(CompareParser):
                             push_to_vcs=True,
                         )
 
-                    PerfParser.push_info.base_revision = log_processor.revision
+                    PerfParser.push_info.base_revision = pushed_revision(
+                        push_data, log_processor
+                    )
 
                 if use_cache:
                     PerfParser.save_revision_treeherder(
@@ -1403,7 +1419,7 @@ class PerfParser(CompareParser):
                 PerfParser.push_info.new_lando_commit_id = lando_commit_id
             else:
                 with redirect_stdout(log_processor):
-                    push_to_try(
+                    push_data = push_to_try(
                         "perf",
                         f"{new_commit_message}",
                         metrics,
@@ -1419,7 +1435,9 @@ class PerfParser(CompareParser):
                         push_to_vcs=True,
                     )
 
-                PerfParser.push_info.new_revision = log_processor.revision
+                PerfParser.push_info.new_revision = pushed_revision(
+                    push_data, log_processor
+                )
 
         finally:
             comparator_obj.teardown()
@@ -1679,6 +1697,13 @@ def run(**kwargs):
     # the rules we've setup
     PerfParser.run_category_checks()
     PerfParser.check_cached_revision([])
+
+    # Pushes to a Git try remote don't go through Lando, so treat them like
+    # --push-to-vcs pushes, which are identified by their revisions.
+    treeherder_repo = git_try_treeherder_repo()
+    if treeherder_repo:
+        kwargs["push_to_vcs"] = True
+    treeherder_repo = treeherder_repo or "try"
     PerfParser.run(
         profile=kwargs
         .get("try_config_params", {})
@@ -1697,7 +1722,8 @@ def run(**kwargs):
     # Provide link to perfherder for comparisons now
     if not kwargs.get("single_run", False) and not kwargs.get("dry_run", False):
         perfcompare_url = (
-            PERFCOMPARE_BASE_URL % PerfParser.push_info.get_perfcompare_settings()
+            PERFCOMPARE_BASE_URL.format(repo=treeherder_repo)
+            % PerfParser.push_info.get_perfcompare_settings()
         )
         if not kwargs.get("push_to_vcs"):
             perfcompare_url = (
@@ -1715,10 +1741,9 @@ def run(**kwargs):
         print("*          2 commits/try-runs were created...         *")
         print("*******************************************************")
 
-        original_try_url = TREEHERDER_TRY_BASE_URL % PerfParser.push_info.base_revision
-        local_change_try_url = (
-            TREEHERDER_TRY_BASE_URL % PerfParser.push_info.new_revision
-        )
+        try_url = TREEHERDER_TRY_BASE_URL.format(repo=treeherder_repo)
+        original_try_url = try_url % PerfParser.push_info.base_revision
+        local_change_try_url = try_url % PerfParser.push_info.new_revision
         if not kwargs.get("push_to_vcs"):
             original_try_url = TREEHERDER_TRY_LANDO_BASE_URL % (
                 PerfParser.push_info.lando_instance,

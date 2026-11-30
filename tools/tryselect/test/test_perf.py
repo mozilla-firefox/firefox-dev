@@ -2195,5 +2195,38 @@ def test_worker_override_new_only(
     assert save_cache.call_count == expected_cache_calls
 
 
+def test_perf_push_to_try_git_remote():
+    with mock.patch("tryselect.selectors.perf.get_repository_object"), mock.patch(
+        "tryselect.selectors.perf.PerfParser.get_revisions_to_run",
+        return_value=("base", "new"),
+    ), mock.patch(
+        "tryselect.selectors.perf.git_try_treeherder_repo", return_value="firefox-dev"
+    ), mock.patch(
+        "tryselect.selectors.perf.PerfParser.check_cached_revision"
+    ) as check_cache, mock.patch(
+        "tryselect.selectors.perf.push_to_try",
+        side_effect=[{"revision": "b" * 40}, {"revision": "n" * 40}],
+    ), mock.patch(
+        "tryselect.selectors.perf.generate_try_task_config"
+    ), mock.patch.object(PerfParser, "push_info", PerfPushInfo()):
+        PerfParser.perf_push_to_try(
+            ["task"],
+            [],
+            [],
+            {"try_task_config": {}},
+            False,
+            False,
+            [],
+            "BasePerfComparator",
+            [],
+            None,
+            True,
+            None,
+        )
+        assert PerfParser.push_info.base_revision == "b" * 40
+        assert PerfParser.push_info.new_revision == "n" * 40
+    check_cache.assert_not_called()
+
+
 if __name__ == "__main__":
     mozunit.main()
