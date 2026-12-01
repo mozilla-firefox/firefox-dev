@@ -1,0 +1,36 @@
+{
+    "parameters": {
+        "base_rev": "d1313403a14814ffd4a0b1625b65ab6abd27d558",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "disable-pgo": true,
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-assorted-dom",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-jetstream3",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-matrix-react-bench",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-media-capabilities",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-motionmark-1-3",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-motionmark-htmlsuite-1-3",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer-experimental",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer2",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-stylebench",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-twitch-animation",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-unity-webgl",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-webaudio",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-wasm-firefox-wasm-godot",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-wasm-firefox-wasm-godot-baseline",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-wasm-firefox-wasm-godot-optimizing",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-wasm-firefox-wasm-misc",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-wasm-firefox-wasm-misc-baseline",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-wasm-firefox-wasm-misc-optimizing"
+            ],
+            "use-artifact-builds": true
+        }
+    },
+    "version": 2
+}
