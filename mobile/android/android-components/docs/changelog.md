@@ -44,6 +44,8 @@ permalink: /changelog/
   * 🆕 Added `WebContentState`, `rememberWebContentState(engine)` and a `WebContent` overload taking a `WebContentState`, and added a `modifier` parameter to `WebContent`, so parent composables such as browser chrome hosts can follow the scrolling of the web content and set the dynamic toolbar max height and vertical clipping. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
   * `WebContent` now releases the `EngineView` when the tab has crashed or the lifecycle is below `STARTED`, and renders it again on `STARTED`. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
   * `WebContent` now updates a tab's last access time when rendering it and its last visible time when it stops showing it. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
+  * 🆕 Added the `internalPages` parameter to `WebContent`, mapping URLs such as `about:home` to `InternalPage` composables (with an `InternalPageScope` to report their content ready) shown instead of the web content while the engine keeps the page and its history. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
+  * 🆕 Added `WebContentState.captureThumbnail` and `WebContentState.contentReady` to capture what `WebContent` shows, internal pages included, once it is ready. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
 
 # 163.0
 * **compose-base**

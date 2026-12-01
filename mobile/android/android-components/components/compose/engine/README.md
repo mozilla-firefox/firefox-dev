@@ -17,12 +17,39 @@ implementation "org.mozilla.components:compose-engine:{latest-version}"
 ```kotlin
 val webContentState = rememberWebContentState(engine)
 WebContent(
-    state = webContentState,
+    engineState = webContentState,
     store = store,
     target = Target.SelectedTab,
 )
 // webContentState.verticalScrollDelta, webContentState.setDynamicToolbarMaxHeight(height), ...
 ```
+
+### Showing composables for internal pages
+
+Map URLs such as `about:home` to composables that are shown instead of the web content. The engine keeps the page and
+its session history underneath:
+
+```kotlin
+WebContent(
+    engineState = webContentState,
+    store = store,
+    target = Target.SelectedTab,
+    internalPages =
+        mapOf(
+            ABOUT_HOME_URL to
+                { tab ->
+                    Homepage(tab, onLoaded = this::onContentReady)
+                }
+        ),
+)
+```
+
+Pages call `onContentReady()` once their content is loaded, and again when it changes. `WebContentState.contentReady`
+emits when what `WebContent` shows is ready, and `WebContentState.captureThumbnail` captures it. Pages should draw an
+opaque background.
+
+Parents following the scrolling of the web content (browser chrome hosts) should stop following scrolling and turn off
+pull to refresh while an internal page is shown, because the web content then gets no input.
 
 ## License
 
