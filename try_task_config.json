@@ -1,0 +1,15 @@
+{
+    "parameters": {
+        "base_rev": "36bede531421aa3711de1e7112a8efcc9608c94f",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "spidermonkey-sm-plain-win64/debug"
+            ]
+        }
+    },
+    "version": 2
+}
