@@ -1,0 +1,13 @@
+{
+    "parameters": {
+        "base_rev": "229b0fef85ef8368b75234ec925db75fa0d1c2ad",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "empty"
+            },
+            "tasks": []
+        }
+    },
+    "version": 2
+}
