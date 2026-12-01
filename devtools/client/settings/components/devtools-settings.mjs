@@ -152,7 +152,10 @@ export class DevToolsSettings extends MozLitElement {
         rel="stylesheet"
         href="resource://devtools/client/settings/components/devtools-settings.css"
       />
-      ${inventory.map(section => this.#renderSection(section))}
+      <devtools-settings-search target="sections"></devtools-settings-search>
+      <div id="sections">
+        ${inventory.map(section => this.#renderSection(section))}
+      </div>
     `;
   }
 }

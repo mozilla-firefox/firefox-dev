@@ -9,6 +9,7 @@ DevToolsModules(
     "devtools-settings-local-mode.css",
     "devtools-settings-local-mode.mjs",
     "devtools-settings-pref.mjs",
+    "devtools-settings-search.mjs",
     "devtools-settings-theme.mjs",
     "devtools-settings.css",
     "devtools-settings.mjs",

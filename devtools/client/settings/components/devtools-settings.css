@@ -5,6 +5,14 @@
 :host {
   display: block;
   margin: var(--space-large);
+}
+
+devtools-settings-search {
+  display: block;
+  margin-bottom: var(--space-xlarge);
+}
+
+#sections {
   columns: 400px;
   column-gap: var(--space-xxlarge);
 }
@@ -16,4 +24,8 @@ moz-fieldset {
   &::part(inputs) {
     align-items: start;
   }
+}
+
+[data-search-active] :is(moz-fieldset, moz-fieldset > *):not([data-search-shown]) {
+  display: none;
 }

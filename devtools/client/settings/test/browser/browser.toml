@@ -36,6 +36,8 @@ support-files = [
 
 ["browser_settings_rulers.js"]
 
+["browser_settings_search.js"]
+
 ["browser_settings_split_console.js"]
 
 ["browser_settings_themes.js"]

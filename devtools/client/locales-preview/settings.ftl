@@ -4,6 +4,12 @@
 
 devtools-settings-title = DevTools Settings
 
+## Search box that filters the settings listed in the panel.
+
+devtools-settings-search =
+    .placeholder = Search settings
+devtools-settings-search-no-results = No settings found
+
 ## Default Developer Tools section. Each checkbox enables or disables a tool.
 
 devtools-settings-default-tools =
