@@ -3487,31 +3487,37 @@ double LocalAccessible::AttrNumericValue(nsAtom* aAttr) const {
 }
 
 uint32_t LocalAccessible::GetActionRule() const {
-  if (!HasOwnContent() || (InteractiveState() & states::UNAVAILABLE)) {
+  if (!HasOwnContent()) {
     return eNoAction;
   }
+
+  // InteractiveState() is relatively expensive, so only compute it once we
+  // know there is a potential action.
+  auto action = [this](uint32_t aRule) {
+    return (InteractiveState() & states::UNAVAILABLE) ? eNoAction : aRule;
+  };
 
   // Return "click" action on elements that have an attached popup menu.
   if (mContent->IsXULElement()) {
     if (mContent->AsElement()->HasAttr(nsGkAtoms::popup)) {
-      return eClickAction;
+      return action(eClickAction);
     }
   }
 
   // Has registered 'click' event handler.
   bool isOnclick = nsCoreUtils::HasClickListener(mContent);
 
-  if (isOnclick) return eClickAction;
+  if (isOnclick) return action(eClickAction);
 
   // Get an action based on ARIA role.
   const nsRoleMapEntry* roleMapEntry = ARIARoleMap();
   if (roleMapEntry && roleMapEntry->actionRule != eNoAction) {
-    return roleMapEntry->actionRule;
+    return action(roleMapEntry->actionRule);
   }
 
   // Get an action based on ARIA attribute.
   if (nsAccUtils::HasDefinedARIAToken(mContent, nsGkAtoms::aria_expanded)) {
-    return eExpandAction;
+    return action(eExpandAction);
   }
 
   return eNoAction;

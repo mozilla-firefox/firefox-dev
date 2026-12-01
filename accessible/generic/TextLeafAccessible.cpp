@@ -43,3 +43,8 @@ ENameValueFlag TextLeafAccessible::DirectName(nsString& aName) const {
   aName = mText;
   return eNameOK;
 }
+
+bool TextLeafAccessible::HasPrimaryAction() const {
+  // A text leaf can only be actionable through an ancestor; see ActionAncestor.
+  return false;
+}

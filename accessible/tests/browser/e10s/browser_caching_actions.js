@@ -283,6 +283,11 @@ addAccessibleTask(
     is(noKey.accessKey, "", "noKey has no accesskey");
     const key = findAccessibleChildByID(docAcc, "key");
     is(key.accessKey, MAC ? "⌃⌥a" : "Alt+Shift+a", "key has correct accesskey");
+    is(
+      key.firstChild.accessKey,
+      key.accessKey,
+      "Text leaf inherits its action ancestor's accesskey"
+    );
 
     info("Changing accesskey");
     await invokeContentTask(browser, [], () => {
@@ -350,4 +355,47 @@ addAccessibleTask(
     is(bodyAcc.actionCount, 1, "Body action count is unchanged");
   },
   { topLevel: true, chrome: true }
+);
+
+/**
+ * Verify primary action availability and precedence for generic accessibles.
+ */
+addAccessibleTask(
+  `
+  <div id="noAction" role="group">Group</div>
+  <div id="disabledNoAction" role="group" aria-disabled="true">Disabled group</div>
+  <div id="click" role="group" data-event="click">Clickable group</div>
+  <div id="disabledClick" role="group" data-event="click" aria-disabled="true">Disabled clickable group</div>
+  <div id="role" role="button">ARIA button</div>
+  <div id="disabledRole" role="button" aria-disabled="true">Disabled ARIA button</div>
+  <div id="expanded" role="group" aria-expanded="false">Expandable group</div>
+  <div id="disabledExpanded" role="group" aria-expanded="false" aria-disabled="true">Disabled expandable group</div>
+  <div id="clickAndRole" role="button" data-event="click">Clickable ARIA button</div>
+  <div id="disabledClickAndRole" role="button" data-event="click" aria-disabled="true">Disabled clickable ARIA button</div>
+  `,
+  async function testActionAvailability(browser, docAcc) {
+    for (const [id, actions] of [
+      ["noAction", []],
+      ["disabledNoAction", []],
+      ["click", ["click"]],
+      ["disabledClick", []],
+      ["role", ["press"]],
+      ["disabledRole", []],
+      ["expanded", ["expand"]],
+      ["disabledExpanded", []],
+      ["clickAndRole", ["click"]],
+      ["disabledClickAndRole", []],
+    ]) {
+      await testActions(browser, docAcc, id, actions);
+    }
+  },
+  {
+    topLevel: true,
+    chrome: true,
+    contentSetup: async function contentSetup() {
+      for (const el of content.document.querySelectorAll("[data-event]")) {
+        el["on" + el.dataset.event] = () => {};
+      }
+    },
+  }
 );

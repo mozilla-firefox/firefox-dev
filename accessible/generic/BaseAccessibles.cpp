@@ -104,8 +104,8 @@ const LocalAccessible* LinkableAccessible::ActionWalk(bool* aIsLink,
   const LocalAccessible* localAction =
       actionAcc ? const_cast<Accessible*>(actionAcc)->AsLocal() : nullptr;
 
-  if (!localAction) {
-    return nullptr;
+  if (!localAction || (!aIsLink && !aIsOnclick)) {
+    return localAction;
   }
 
   if (localAction->LinkState() & states::LINKED) {
