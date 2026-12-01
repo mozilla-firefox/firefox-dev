@@ -32,6 +32,13 @@ class BrowserChromeState {
     var isPullToRefreshEnabled: Boolean by mutableStateOf(true)
 
     /**
+     * Whether the content is shortened to stay above the keyboard. When false, the keyboard covers the bottom of the
+     * content while the bars still move above it, for content that should not move, such as a homepage. The keyboard
+     * insets are then not consumed, so content children that need to stay visible can pad themselves with them.
+     */
+    var isContentResizedByKeyboard: Boolean by mutableStateOf(true)
+
+    /**
      * Whether a refresh started from pull to refresh is in progress. The app sets it when it starts the refresh in
      * `onRefresh` and clears it when the refresh ends. While true the indicator stays at the threshold and pulls are
      * ignored.

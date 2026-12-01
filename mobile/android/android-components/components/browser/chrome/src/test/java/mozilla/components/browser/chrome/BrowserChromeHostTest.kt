@@ -625,6 +625,62 @@ class BrowserChromeHostTest {
         composeRule.onNodeWithTag(OVERLAY).assertHeightIsEqualTo(hostHeight - imeHeight)
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
+    @Test
+    fun `keyboard covers the content without consuming it when isContentResizedByKeyboard is false`() {
+        composeRule.setContent {
+            composeView = LocalView.current
+            BrowserChromeHost(
+                contentState = webContentState,
+                chromeState = chromeState,
+                modifier = Modifier.fillMaxSize().testTag(HOST),
+                bottomBars = { Box(Modifier.fillMaxWidth().height(60.dp).testTag(BOTTOM_BARS)) },
+            ) {
+                Box(Modifier.fillMaxSize().testTag(CONTENT)) {
+                    WebContent(webContentState, store, Target.SelectedTab)
+                    Box(Modifier.fillMaxSize().imePadding()) {
+                        Box(Modifier.fillMaxSize().testTag(OVERLAY))
+                    }
+                }
+            }
+        }
+        composeRule.runOnIdle { chromeState.isContentResizedByKeyboard = false }
+        composeRule.waitForIdle()
+
+        val imeHeight = 200.dp
+        val imePx = px(imeHeight)
+        val animation = WindowInsetsAnimation(WindowInsets.Type.ime(), null, 300L)
+        val targetInsets = WindowInsetsCompat.Builder().setInsets(ime(), Insets.of(0, 0, 0, imePx)).build()
+        composeRule.runOnIdle {
+            composeView.dispatchWindowInsetsAnimationPrepare(animation)
+            ViewCompat.dispatchApplyWindowInsets(composeView, targetInsets)
+            composeView.dispatchWindowInsetsAnimationStart(
+                animation,
+                WindowInsetsAnimation.Bounds(
+                    android.graphics.Insets.NONE,
+                    android.graphics.Insets.of(0, 0, 0, imePx),
+                ),
+            )
+            composeView.dispatchWindowInsetsAnimationProgress(targetInsets.toWindowInsets()!!, listOf(animation))
+            composeView.dispatchWindowInsetsAnimationEnd(animation)
+            ViewCompat.dispatchApplyWindowInsets(composeView, targetInsets)
+        }
+        composeRule.waitForIdle()
+
+        // Settled keyboard: the content keeps its height and the bottom bars sit above the keyboard.
+        composeRule.onNodeWithTag(CONTENT).assertHeightIsEqualTo(hostHeight)
+        composeRule.onNodeWithTag(BOTTOM_BARS).assertTopPositionInRootIsEqualTo(hostHeight - imeHeight - 60.dp)
+        // The keyboard insets are not consumed, so a child with imePadding() pads by the whole keyboard.
+        composeRule.onNodeWithTag(OVERLAY).assertHeightIsEqualTo(hostHeight - imeHeight)
+
+        // Resizing the content by the keyboard again shortens it.
+        composeRule.runOnIdle { chromeState.isContentResizedByKeyboard = true }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(CONTENT).assertHeightIsEqualTo(hostHeight - imeHeight)
+        composeRule.onNodeWithTag(OVERLAY).assertHeightIsEqualTo(hostHeight - imeHeight)
+    }
+
     @Test
     fun `imePadding with nonzero navigation bar and no ancestor consumption pads only by uncovered keyboard`() {
         assertImePaddingWithNavigationBar(consumeNavInAncestor = false)

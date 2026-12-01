@@ -194,12 +194,13 @@ private fun MeasureScope.measureAndPlaceChrome(
     layoutState.topStickyBarsHeightPx = topStickyHeight
     layoutState.bottomStickyBarsHeightPx = bottomStickyHeight
 
-    val contentImeBottom =
+    val settledIme =
         updateSettledIme(
             currentIme = insets.ime.getBottom(this),
             targetIme = insets.imeTarget.getBottom(this),
             imeHolder = imeHolder,
         )
+    val contentImeBottom = if (state.isContentResizedByKeyboard) settledIme else 0
     val mode = state.mode
     imeHolder.removed = if (mode == ChromeMode.Hidden) 0 else contentImeBottom
     val contentHeight =
