@@ -47,6 +47,7 @@ permalink: /changelog/
   * `WebContent` now updates a tab's last access time when rendering it and its last visible time when it stops showing it. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
   * 🆕 Added the `internalPages` parameter to `WebContent`, mapping URLs such as `about:home` to `InternalPage` composables (with an `InternalPageScope` to report their content ready) shown instead of the web content while the engine keeps the page and its history. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
   * 🆕 Added `WebContentState.captureThumbnail` and `WebContentState.contentReady` to capture what `WebContent` shows, internal pages included, once it is ready. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
+  * 🆕 Added `rememberWebContentThumbnails` to keep tab thumbnails of web pages and internal pages shown by `WebContent`. It emits the `browser_thumbnails` facts, reporting internal pages that became ready with the `load_completed` trigger. Captures dropped because the content changed meanwhile are reported as `null_bitmap`. [Bug 0000000](https://bugzilla.mozilla.org/show_bug.cgi?id=0000000)
 
 # 163.0
 * **compose-base**

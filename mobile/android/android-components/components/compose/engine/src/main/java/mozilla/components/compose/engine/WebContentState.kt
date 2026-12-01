@@ -49,9 +49,9 @@ class WebContentState(internal val engineView: EngineView) {
      * not: a web page that finished loading and painted its first content, or an internal page that reported its
      * content ready (see [InternalPageScope.onContentReady]) and drew it. It is reset to `null` when what is shown
      * changes or the lifecycle stops, and gets a new value each time the content becomes ready again and, for loaded
-     * web content and ready internal pages, each time the lifecycle starts. Collect it to keep thumbnails up to date.
-     * Collect it in an effect, or with `collectAsState()` to read it in composition: reading `value` directly does not
-     * recompose.
+     * web content and ready internal pages, each time the lifecycle starts. Collect it to keep thumbnails up to date,
+     * for example with `rememberWebContentThumbnails`. Collect it in an effect, or with `collectAsState()` to read it
+     * in composition: reading `value` directly does not recompose.
      */
     val contentReady: StateFlow<ReadyContent?> = readyContent.asStateFlow()
 

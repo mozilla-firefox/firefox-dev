@@ -51,6 +51,22 @@ opaque background.
 Parents following the scrolling of the web content (browser chrome hosts) should stop following scrolling and turn off
 pull to refresh while an internal page is shown, because the web content then gets no input.
 
+### Thumbnails
+
+Keep the thumbnails of the tabs shown by a `WebContent`, internal pages included, by remembering the thumbnails next to
+it. Add `ThumbnailsMiddleware` to the store to store them:
+
+```kotlin
+val thumbnails = rememberWebContentThumbnails(webContentState, store)
+WebContent(engineState = webContentState, store = store, target = Target.SelectedTab)
+// thumbnails.requestScreenshot(BrowserThumbnailsFacts.CaptureAttemptedTriggers.TAB_COUNTER_CLICK), ...
+```
+
+It captures what `WebContent` shows each time it is ready (while the lifecycle is at least `STARTED`). When a page
+becomes ready more than once, its captures can still be stored out of order by `ThumbnailStorage`. The `trigger`
+constants are in `BrowserThumbnailsFacts.CaptureAttemptedTriggers` of `browser-thumbnails`, which apps using
+`ThumbnailsMiddleware` already depend on.
+
 ## License
 
     This Source Code Form is subject to the terms of the Mozilla Public

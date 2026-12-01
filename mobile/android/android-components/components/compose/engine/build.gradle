@@ -18,7 +18,9 @@ android {
 
 dependencies {
     implementation project(":components:browser-state")
+    implementation project(":components:browser-thumbnails")
     implementation project(":components:concept-engine")
+    implementation project(":components:support-base")
     implementation project(":components:support-ktx")
 
     implementation platform(libs.androidx.compose.bom)

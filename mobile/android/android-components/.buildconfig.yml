@@ -6,6 +6,7 @@ projects:
     publish: true
     upstream_dependencies:
     - components:browser-state
+    - components:browser-thumbnails
     - components:compose-engine
     - components:concept-awesomebar
     - components:concept-base
@@ -16,6 +17,7 @@ projects:
     - components:lib-publicsuffixlist
     - components:lib-state
     - components:support-base
+    - components:support-images
     - components:support-ktx
     - components:support-test
     - components:support-utils
@@ -436,6 +438,7 @@ projects:
     publish: true
     upstream_dependencies:
     - components:browser-state
+    - components:browser-thumbnails
     - components:concept-awesomebar
     - components:concept-base
     - components:concept-engine
@@ -445,6 +448,7 @@ projects:
     - components:lib-publicsuffixlist
     - components:lib-state
     - components:support-base
+    - components:support-images
     - components:support-ktx
     - components:support-test
     - components:support-utils
