@@ -10813,6 +10813,16 @@ bool PresShell::DoReflow(nsIFrame* target, bool aInterruptible,
 
   PerfStats::AutoMetricRecording<PerfStats::Metric::Reflowing> autoRecording;
 
+  struct SlowDownReflow {
+    TimeStamp mStart = TimeStamp::Now();
+    ~SlowDownReflow() {
+      TimeStamp end = TimeStamp::Now();
+      TimeStamp spinEnd = end + (end - mStart).MultDouble(0.05);
+      while (TimeStamp::Now() < spinEnd) {
+      }
+    }
+  } slowDownReflow;
+
   gfxTextPerfMetrics* tp = mPresContext->GetTextPerfMetrics();
   TimeStamp timeStart;
   if (tp) {
