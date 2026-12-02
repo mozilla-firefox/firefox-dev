@@ -107,8 +107,13 @@ add_task(async function () {
     [
       ["option", "rgb(255, 215, 0)"],
       ["::picker(select)", "tomato"],
+      ["select:not(:-moz-select-list-box)::picker(select)", "canvastext"],
       ["select:not(:-moz-select-list-box)::picker(select)", "inherit"],
       ["select", "teal"],
+      ["::file-selector-button", "inherit"],
+      ["select", "inherit"],
+      ["::file-selector-button", "inherit"],
+      ["select", "inherit"],
       ["select", "-moz-comboboxtext"],
       [":root", "canvastext"],
     ],

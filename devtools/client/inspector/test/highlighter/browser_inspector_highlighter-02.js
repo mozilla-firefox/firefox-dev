@@ -123,7 +123,7 @@ add_task(async function () {
   await onHighlighterShown;
   is(
     await getHighlighterInfobarText(),
-    "select::picker-icon20 × 20",
+    "select::picker-icon20 × 20Flex Container",
     `::picker-icon is properly displayed`
   );
 
@@ -142,7 +142,7 @@ add_task(async function () {
   await onHighlighterShown;
   is(
     await getHighlighterInfobarText(),
-    "option::checkmark16 × 16",
+    "option::checkmark16 × 16Flex Container",
     `::checkmark is properly displayed`
   );
 
