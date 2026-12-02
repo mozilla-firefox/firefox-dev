@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<title>Native button in a visited link inside a base-select listbox keeps its native appearance</title>
+<style>
+select { appearance: base-select; }
+a { text-decoration: none; }
+:link { color: red; }
+:visited { color: green; }
+</style>
+<select multiple>
+  <option><a href="visited-page.html">link <button>button</button></a></option>
+</select>

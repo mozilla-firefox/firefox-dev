@@ -7,6 +7,7 @@
 const TEST_URI = `data:text/html,<meta charset=utf8>${encodeURIComponent(`
   <input id="regular" type="file" />
   <input id="base" type="file" style="appearance: base;" />
+  <button id="base-button" style="appearance: base;">button</button>
 `)}`;
 
 add_task(async function () {
@@ -32,15 +33,25 @@ add_task(async function () {
   );
 
   Assert.greaterOrEqual(
-    appearanceBaseEls.filter(el => !!el.closest("#element-container")).length,
-    1,
-    "Got at least one @appearance-base rule applying directly on the input"
-  );
-  Assert.greaterOrEqual(
     appearanceBaseEls.filter(el => !!el.closest("#pseudo-elements-container"))
       .length,
     1,
     "Got at least one @appearance-base rule applying on the ::file-selector-button pseudo element"
+  );
+  is(
+    appearanceBaseEls.filter(element => element.closest("#element-container"))
+      .length,
+    0,
+    "No @appearance-base rule applies directly on the file input"
+  );
+
+  await selectNode("#base-button", inspector);
+  await waitFor(
+    () =>
+      getAppearanceBaseAncestorElements(view).some(element =>
+        element.closest("#element-container")
+      ),
+    "Got at least one @appearance-base rule applying directly on the button"
   );
 
   await selectNode("#regular", inspector);

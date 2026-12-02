@@ -97,6 +97,7 @@ var gTests = [
   "== svg-paint-currentcolor-visited.svg svg-paint-currentcolor-visited-ref.svg",
   "== variables-visited.html variables-visited-ref.html",
   "== visited-rule-cache-1.html visited-rule-cache-1-ref.html",
+  "== select-base-appearance-nested-button-visited.html select-base-appearance-nested-button-visited-ref.html",
 ];
 
 // We record the maximum number of times we had to look at a test before
@@ -127,7 +128,11 @@ async function runTests() {
   SimpleTest.waitForExplicitFinish();
   SimpleTest.requestFlakyTimeout("async link coloring");
   // Set caret to a known size, for tests of :visited caret-color styling
-  await SpecialPowers.pushPrefEnv({'set': [['ui.caretWidth', 16]]});
+  await SpecialPowers.pushPrefEnv({'set': [
+    ['ui.caretWidth', 16],
+    ['dom.select.customizable_select.enabled', true],
+    ['layout.css.appearance-base.enabled', true],
+  ]});
   info("opening visited page");
   let win = window.open("css-visited/visited-page.html", "_blank");
   await new Promise(resolve => {
