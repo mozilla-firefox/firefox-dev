@@ -15,6 +15,8 @@ permalink: /changelog/
   * 🆕 Added `Settings.trackerHostsRetentionDays`, `BlockedTrackerHost` and `Engine.getBlockedTrackerHostsByDateRange` to retain and query blocked tracker domains over a date range.
 * **feature-session**
   * 🆕 Added `TrackingProtectionUseCases.FetchBlockedTrackerHostsUseCase` (`fetchBlockedTrackerHosts`) to fetch blocked tracker hosts over a date range.
+* **feature-protection-dashboard**
+  * 🆕 Added an optional `onTrackerCategoryClick` callback to `TrackerProtectionDashboard` for handling taps on category rows.
 
 # 163.0
 * **compose-base**

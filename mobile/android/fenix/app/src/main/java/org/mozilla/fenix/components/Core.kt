@@ -223,6 +223,7 @@ class Core(
                         },
                     ),
                 useContentBlockingDatabase = true,
+                trackerHostsRetentionDays = 30,
             )
 
         applyFingerprintingProtectionFeature(

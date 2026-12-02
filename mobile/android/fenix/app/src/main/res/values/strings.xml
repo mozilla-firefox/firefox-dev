@@ -3691,6 +3691,34 @@
         <item quantity="one">%1$d tracker blocked this week</item>
         <item quantity="other">%1$d trackers blocked this week</item>
     </plurals>
+    <!-- Header title shown when viewing a tracker category's blocked domains inside the protections dashboard. -->
+    <string name="protections_dashboard_title">Protection dashboard</string>
+    <!-- Message shown in a protections dashboard category details view when no tracker domains have been recorded yet. -->
+    <string name="protections_dashboard_tracker_category_no_details">No details about these trackers yet. Details are saved for trackers blocked from now on.</string>
+    <!-- Heading in the protections dashboard category details for cross-site tracking cookies.
+        %1$d is the number of blocked cross-site tracking cookies. -->
+    <plurals name="protections_dashboard_blocked_cross_site_cookies">
+        <item quantity="one">Blocked %1$d cross-site tracking cookie</item>
+        <item quantity="other">Blocked %1$d cross-site tracking cookies</item>
+    </plurals>
+    <!-- Heading in the protections dashboard category details for social media trackers.
+        %1$d is the number of blocked social media trackers. -->
+    <plurals name="protections_dashboard_blocked_social_media_trackers">
+        <item quantity="one">Blocked %1$d social media tracker</item>
+        <item quantity="other">Blocked %1$d social media trackers</item>
+    </plurals>
+    <!-- Heading in the protections dashboard category details for fingerprinters.
+        %1$d is the number of blocked fingerprinters. -->
+    <plurals name="protections_dashboard_blocked_fingerprinters">
+        <item quantity="one">Blocked %1$d fingerprinter</item>
+        <item quantity="other">Blocked %1$d fingerprinters</item>
+    </plurals>
+    <!-- Heading in the protections dashboard category details for tracking content.
+        %1$d is the number of blocked tracking content items. -->
+    <plurals name="protections_dashboard_blocked_tracking_content">
+        <item quantity="one">Blocked %1$d tracking content</item>
+        <item quantity="other">Blocked %1$d tracking content</item>
+    </plurals>
     <!-- Description text for a dialog confirming whether the user wants to delete all data for current site.
         %s is a placeholder for the base domain of website. -->
     <string name="clear_site_data_dialog_description"><![CDATA[Removing cookies and site data for <b>%s</b> might log you out of websites and clear shopping carts.]]></string>
