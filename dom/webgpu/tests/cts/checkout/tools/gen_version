@@ -14,7 +14,7 @@ if (!fs.existsSync(myself)) {
   process.exit(1);
 }
 
-const version = 'ba2dfb8be14ef738879e9b3f1014350f174d0c7e';
+const version = '35a743acd85a42427e5e54cd525a49b87745bc9c';
 
 fs.mkdirSync('./gen/common/internal', { recursive: true });
 // This will be copied into the various other build directories.
