@@ -11,6 +11,10 @@ permalink: /changelog/
     * Added `LoginDelegate.onSelectLogin`, invoked when a login is selected from the select login prompt before it is filled, e.g. to ask the user to authenticate first. [Bug 2081840](https://bugzilla.mozilla.org/show_bug.cgi?id=2081840)
 * **service-nimbus**
   * ⚠️ **Breaking change**: Removed the `microsurvey` metrics and `NimbusMessagingControllerInterface.onMicrosurveyCompleted`, `onMicrosurveyShown`, `onMicrosurveyPrivacyNoticeTapped`, `onMicrosurveyDismissed`, `onMicrosurveySentConfirmationShown` and `onMicrosurveyStarted`. Apps define and record the microsurvey telemetry themselves, and use `onMessageClicked` and `onMessageDismissed` to record that a microsurvey was completed or dismissed. [Bug XXX](https://bugzilla.mozilla.org/show_bug.cgi?id=XXX)
+* **concept-engine**
+  * 🆕 Added `Settings.trackerHostsRetentionDays`, `BlockedTrackerHost` and `Engine.getBlockedTrackerHostsByDateRange` to retain and query blocked tracker domains over a date range.
+* **feature-session**
+  * 🆕 Added `TrackingProtectionUseCases.FetchBlockedTrackerHostsUseCase` (`fetchBlockedTrackerHosts`) to fetch blocked tracker hosts over a date range.
 
 # 163.0
 * **compose-base**
