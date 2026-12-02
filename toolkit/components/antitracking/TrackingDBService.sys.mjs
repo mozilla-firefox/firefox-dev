@@ -5,7 +5,7 @@
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { Sqlite } from "resource://gre/modules/Sqlite.sys.mjs";
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const lazy = {};
 
@@ -83,11 +83,25 @@ const SQL = {
     "timestamp DATE " +
     ");",
 
+  createTrackerHosts:
+    "CREATE TABLE IF NOT EXISTS tracker_hosts (" +
+    "host TEXT NOT NULL, " +
+    "type INTEGER NOT NULL, " +
+    "count INTEGER NOT NULL, " +
+    "timestamp DATE NOT NULL, " +
+    "PRIMARY KEY (timestamp, type, host)" +
+    ");",
+
   addEvent:
     "INSERT INTO events (type, count, timestamp) " +
     "VALUES (:type, 1, date(:date));",
 
   incrementEvent: "UPDATE events SET count = count + 1 WHERE id = :id;",
+
+  upsertTrackerHost:
+    "INSERT INTO tracker_hosts (host, type, count, timestamp) " +
+    "VALUES (:host, :type, 1, date(:date)) " +
+    "ON CONFLICT (timestamp, type, host) DO UPDATE SET count = count + 1;",
 
   selectByTypeAndDate:
     "SELECT * FROM events " +
@@ -96,11 +110,24 @@ const SQL = {
 
   deleteEventsRecords: "DELETE FROM events;",
 
+  deleteTrackerHostsRecords: "DELETE FROM tracker_hosts;",
+
   removeRecordsSince: "DELETE FROM events WHERE timestamp >= date(:date);",
+
+  removeTrackerHostsSince:
+    "DELETE FROM tracker_hosts WHERE timestamp >= date(:date);",
+
+  removeTrackerHostsBefore:
+    "DELETE FROM tracker_hosts WHERE timestamp < date(:date);",
 
   selectByDateRange:
     "SELECT * FROM events " +
     "WHERE timestamp BETWEEN date(:dateFrom) AND date(:dateTo);",
+
+  selectTrackerHostsByDateRange:
+    "SELECT host, type, sum(count) AS count FROM tracker_hosts " +
+    "WHERE timestamp BETWEEN date(:dateFrom) AND date(:dateTo) " +
+    "GROUP BY host, type;",
 
   sumAllEvents: "SELECT sum(count) FROM events;",
 
@@ -113,14 +140,33 @@ const SQL = {
  */
 async function createDatabase(db) {
   await db.execute(SQL.createEvents);
+  await db.execute(SQL.createTrackerHosts);
 }
 
 async function removeAllRecords(db) {
-  await db.execute(SQL.deleteEventsRecords);
+  await db.executeTransaction(async () => {
+    await db.execute(SQL.deleteEventsRecords);
+    await db.execute(SQL.deleteTrackerHostsRecords);
+  });
 }
 
 async function removeRecordsSince(db, date) {
-  await db.execute(SQL.removeRecordsSince, { date });
+  await db.executeTransaction(async () => {
+    await db.execute(SQL.removeRecordsSince, { date });
+    await db.execute(SQL.removeTrackerHostsSince, { date });
+  });
+}
+
+function trackerDomain(origin) {
+  let hostname = URL.parse(origin)?.hostname;
+  if (!hostname) {
+    return null;
+  }
+  try {
+    return Services.eTLD.getBaseDomainFromHost(hostname);
+  } catch {
+    return hostname;
+  }
 }
 
 /**
@@ -213,6 +259,17 @@ export function identifyType(events) {
 }
 
 export function TrackingDBService() {
+  XPCOMUtils.defineLazyPreferenceGetter(
+    lazy,
+    "trackerHostsRetentionDays",
+    "browser.contentblocking.database.trackerHosts.retentionDays",
+    0,
+    () => {
+      this._lastTrackerHostsPruneDate = null;
+      this._trackerHostsPruneGeneration++;
+      this._pruneTrackerHosts().catch(console.error);
+    }
+  );
   this._initPromise = this._initialize();
 }
 
@@ -224,6 +281,8 @@ TrackingDBService.prototype = {
   waitingTasks: new Set(),
   finishedShutdown: true,
   _flushingLiveLogsPromise: null,
+  _lastTrackerHostsPruneDate: null,
+  _trackerHostsPruneGeneration: 0,
 
   async ensureDB() {
     await this._initPromise;
@@ -247,8 +306,7 @@ TrackingDBService.prototype = {
       if (dbVersion === 0) {
         await createDatabase(db);
       } else if (dbVersion < SCHEMA_VERSION) {
-        // TODO
-        // await upgradeDatabase(db, dbVersion, SCHEMA_VERSION);
+        await db.execute(SQL.createTrackerHosts);
       }
 
       await db.setSchemaVersion(SCHEMA_VERSION);
@@ -256,6 +314,12 @@ TrackingDBService.prototype = {
       // Close the DB connection before passing the exception to the consumer.
       await db.close();
       throw e;
+    }
+
+    try {
+      await this._pruneTrackerHosts(db);
+    } catch (e) {
+      console.error(e);
     }
 
     lazy.AsyncShutdown.profileBeforeChange.addBlocker(
@@ -295,13 +359,41 @@ TrackingDBService.prototype = {
   },
 
   /**
+   * Prune rows from tracker_hosts according to trackerHostsRetentionDays:
+   * 0 deletes all rows, otherwise rows older than the retention window are
+   * removed (skipped when the cutoff is before the epoch).
+   */
+  async _pruneTrackerHosts(db = null) {
+    if (!db) {
+      db = await this.ensureDB();
+      if (!db || this.finishedShutdown) {
+        return;
+      }
+      await db.executeTransaction(() => this._pruneTrackerHosts(db));
+      return;
+    }
+    let retention = lazy.trackerHostsRetentionDays;
+    if (retention <= 0) {
+      await db.execute(SQL.deleteTrackerHostsRecords);
+      return;
+    }
+    let cutoffMs = Date.now() - retention * 86400000;
+    if (cutoffMs <= 0) {
+      return;
+    }
+    await db.execute(SQL.removeTrackerHostsBefore, {
+      date: new Date(cutoffMs).toISOString(),
+    });
+  },
+
+  /**
    * Force every live top-level WindowGlobalParent to flush its in-memory
    * ContentBlockingLog to the database, then wait for those writes to settle.
    * Called before read paths so long-lived tabs contribute up-to-date data.
    *
    */
-  async _flushLiveLogs() {
-    if (this.finishedShutdown || !lazy.flushOnQueryEnabled) {
+  async _flushLiveLogs({ force = false } = {}) {
+    if (this.finishedShutdown || (!force && !lazy.flushOnQueryEnabled)) {
       return undefined;
     }
 
@@ -343,8 +435,13 @@ TrackingDBService.prototype = {
   async saveEvents(data) {
     let db = await this.ensureDB();
     let log = JSON.parse(data);
+    let today = new Date().toISOString().split("T")[0];
+    let pruneGeneration = this._trackerHostsPruneGeneration;
     try {
       await db.executeTransaction(async () => {
+        if (this._lastTrackerHostsPruneDate !== today) {
+          await this._pruneTrackerHosts(db);
+        }
         for (let thirdParty in log) {
           // "type" will be undefined if there is no blocking event, or 0 if it is a
           // cookie which is not a tracking cookie. These should not be added to the database.
@@ -353,9 +450,6 @@ TrackingDBService.prototype = {
             // Send the blocked event to Telemetry
             Glean.contentblocking.trackersBlockedCount.add(1);
 
-            // today is a date "YYY-MM-DD" which can compare with what is
-            // already saved in the database.
-            let today = new Date().toISOString().split("T")[0];
             let row = await db.executeCached(SQL.selectByTypeAndDate, {
               type,
               date: today,
@@ -370,9 +464,23 @@ TrackingDBService.prototype = {
               // Event is created on a new day, add a new entry.
               await db.executeCached(SQL.addEvent, { type, date: today });
             }
+
+            if (lazy.trackerHostsRetentionDays > 0) {
+              let host = trackerDomain(thirdParty);
+              if (host) {
+                await db.executeCached(SQL.upsertTrackerHost, {
+                  host,
+                  type,
+                  date: today,
+                });
+              }
+            }
           }
         }
       });
+      if (this._trackerHostsPruneGeneration === pruneGeneration) {
+        this._lastTrackerHostsPruneDate = today;
+      }
     } catch (e) {
       console.error(e);
     }
@@ -421,6 +529,7 @@ TrackingDBService.prototype = {
 
   async clearAll() {
     let db = await this.ensureDB();
+    await this._flushLiveLogs({ force: true });
     // Ensure all waiting tasks are finalized before clearing the DB.
     await Promise.all(
       Array.from(this.waitingTasks, task =>
@@ -432,6 +541,7 @@ TrackingDBService.prototype = {
 
   async clearSince(date) {
     let db = await this.ensureDB();
+    await this._flushLiveLogs({ force: true });
     // Ensure all waiting tasks are finalized before clearing the DB.
     await Promise.all(
       Array.from(this.waitingTasks, task =>
@@ -448,6 +558,17 @@ TrackingDBService.prototype = {
     dateFrom = new Date(dateFrom).toISOString();
     dateTo = new Date(dateTo).toISOString();
     return db.execute(SQL.selectByDateRange, { dateFrom, dateTo });
+  },
+
+  async getTrackerHostsByDateRange(dateFrom, dateTo) {
+    if (lazy.trackerHostsRetentionDays <= 0) {
+      return [];
+    }
+    let db = await this.ensureDB();
+    await this._flushLiveLogs();
+    dateFrom = new Date(dateFrom).toISOString();
+    dateTo = new Date(dateTo).toISOString();
+    return db.execute(SQL.selectTrackerHostsByDateRange, { dateFrom, dateTo });
   },
 
   async sumAllEvents() {
