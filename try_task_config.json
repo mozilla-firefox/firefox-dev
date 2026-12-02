@@ -1,0 +1,19 @@
+{
+    "parameters": {
+        "base_rev": "24ee853c9fe276db507eb792b2e15b4d28458cbf",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 20,
+            "tasks": [
+                "!safari !chrome",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3"
+            ]
+        }
+    },
+    "version": 2
+}
