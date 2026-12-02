@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "parameters": {
+    "base_rev": "24ee853c9fe276db507eb792b2e15b4d28458cbf",
+    "optimize_target_tasks": false,
+    "try_task_config": {
+      "env": {
+        "TRY_SELECTOR": "fuzzy"
+      },
+      "tasks": [
+        "test-windows11-64-24h2-shippable/opt-talos-other"
+      ],
+      "worker-overrides": {
+        "win11-64-24h2-hw": "releng-hardware/win11-64-24h2-hw-perf-debug"
+      }
+    }
+  }
+}
