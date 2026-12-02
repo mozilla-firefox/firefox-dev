@@ -1,0 +1,61 @@
+{
+    "parameters": {
+        "base_rev": "5704be9606a0527988edb1dd97ed41884f2d29e3",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "disable-pgo": true,
+            "env": {
+                "MOZHARNESS_TEST_PATHS": "{\"mochitest-devtools-chrome\": [\"devtools/client/settings\"]}",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-android-em-14-x86_64-lite/opt-geckoview-test-verify",
+                "test-android-em-14-x86_64/debug-geckoview-test-verify",
+                "test-android-em-14-x86_64/debug-geckoview-test-verify-isolated",
+                "test-android-em-14-x86_64/opt-geckoview-test-verify",
+                "test-linux2404-64-asan/opt-mochitest-devtools-chrome-*",
+                "test-linux2404-64-tsan/opt-mochitest-devtools-chrome-*",
+                "test-linux2404-64-tsan/opt-test-verify",
+                "test-linux2404-64-tsan/opt-test-verify-gpu",
+                "test-linux2404-64-tsan/opt-test-verify-wpt",
+                "test-linux2404-64/debug-mochitest-devtools-chrome-*",
+                "test-linux2404-64/debug-mochitest-devtools-chrome-http3-*",
+                "test-linux2404-64/debug-mochitest-devtools-chrome-repeat-*",
+                "test-linux2404-64/debug-mochitest-devtools-chrome-standalone-*",
+                "test-linux2404-64/debug-test-verify",
+                "test-linux2404-64/debug-test-verify-gpu",
+                "test-linux2404-64/debug-test-verify-wpt",
+                "test-linux2404-64/opt-mochitest-devtools-chrome-*",
+                "test-linux2404-64/opt-mochitest-devtools-chrome-a11y-checks-*",
+                "test-linux2404-64/opt-mochitest-devtools-chrome-repeat-*",
+                "test-linux2404-64/opt-mochitest-devtools-chrome-standalone-*",
+                "test-linux2404-64/opt-test-verify",
+                "test-linux2404-64/opt-test-verify-gpu",
+                "test-linux2404-64/opt-test-verify-wpt",
+                "test-macosx1500-aarch64/debug-mochitest-devtools-chrome-*",
+                "test-macosx1500-aarch64/debug-test-verify",
+                "test-macosx1500-aarch64/debug-test-verify-wpt",
+                "test-macosx1500-aarch64/opt-mochitest-devtools-chrome-*",
+                "test-macosx1500-aarch64/opt-test-verify",
+                "test-macosx1500-aarch64/opt-test-verify-wpt",
+                "test-windows11-32-25h2/debug-test-verify",
+                "test-windows11-32-25h2/debug-test-verify-wpt",
+                "test-windows11-32-25h2/opt-test-verify",
+                "test-windows11-32-25h2/opt-test-verify-wpt",
+                "test-windows11-64-25h2-asan/opt-mochitest-devtools-chrome-*",
+                "test-windows11-64-25h2/debug-mochitest-devtools-chrome-*",
+                "test-windows11-64-25h2/debug-mochitest-devtools-chrome-repeat-*",
+                "test-windows11-64-25h2/debug-mochitest-devtools-chrome-standalone-*",
+                "test-windows11-64-25h2/debug-test-verify",
+                "test-windows11-64-25h2/debug-test-verify-wpt",
+                "test-windows11-64-25h2/opt-mochitest-devtools-chrome-*",
+                "test-windows11-64-25h2/opt-mochitest-devtools-chrome-repeat-*",
+                "test-windows11-64-25h2/opt-mochitest-devtools-chrome-standalone-*",
+                "test-windows11-64-25h2/opt-test-verify",
+                "test-windows11-64-25h2/opt-test-verify-wpt"
+            ],
+            "use-artifact-builds": true
+        }
+    },
+    "version": 2
+}
