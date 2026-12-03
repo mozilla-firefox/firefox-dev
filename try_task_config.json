@@ -1,0 +1,28 @@
+{
+    "parameters": {
+        "base_rev": "ee23a38e85184f2c37c9f1ee1e2372f8221ba565",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "build-apk-fenix-android-test-debug",
+                "build-apk-fenix-debug",
+                "generate-baseline-profile-firebase-fenix-simulation",
+                "signing-apk-fenix-android-test-debug",
+                "signing-apk-fenix-debug",
+                "source-test-android-detekt-detekt-fenix",
+                "source-test-android-l10n-lint-l10n-lint-fenix",
+                "source-test-buildconfig-buildconfig-fenix",
+                "source-test-mozlint-android-fenix",
+                "source-test-mozlint-android-fenix-variants",
+                "test-apk-fenix-debug",
+                "ui-test-apk-fenix-arm-debug",
+                "ui-test-apk-fenix-arm-debug-smoke",
+                "ui-test-apk-fenix-tae-arm-debug"
+            ]
+        }
+    },
+    "version": 2
+}
