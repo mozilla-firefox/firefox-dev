@@ -1,0 +1,18 @@
+{
+    "parameters": {
+        "base_rev": "8f4b9076fe39f7221b95c126cefa95bef4f5c7a4",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "MOZHARNESS_TEST_PATHS": "{\"mochitest-browser-chrome\": [\"gfx/layers/apz/test/mochitest\"], \"mochitest-plain\": [\"gfx/layers/apz/test/mochitest\"]}",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 3,
+            "tasks": [
+                "test-linux2404-64/opt-mochitest-plain-*",
+                "test-linux2404-64/opt-mochitest-plain-xorig-*"
+            ]
+        }
+    },
+    "version": 2
+}
