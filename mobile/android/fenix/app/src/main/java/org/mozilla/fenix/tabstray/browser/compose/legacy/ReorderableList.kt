@@ -9,7 +9,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -33,6 +32,7 @@ import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import mozilla.components.compose.draggable.detectDragAfterLongPress
 
 /**
  * Remember the reordering state for reordering list items.
@@ -283,7 +283,7 @@ fun Modifier.detectListPressAndDrag(
     this then
         Modifier.pointerInput(listState, shouldLongPressToDrag) {
             if (shouldLongPressToDrag) {
-                detectDragGesturesAfterLongPress(
+                detectDragAfterLongPress(
                     onDragStart = { offset ->
                         val offsetInOrientation =
                             when (listState.layoutInfo.orientation) {
@@ -291,9 +291,9 @@ fun Modifier.detectListPressAndDrag(
                                 Orientation.Horizontal -> offset.x
                             }
                         reorderState.onTouchSlopPassed(offsetInOrientation, true)
+                        reorderState.draggingItemKey != null
                     },
-                    onDrag = { change, dragAmount ->
-                        change.consume()
+                    onDrag = { _, dragAmount ->
                         val dragOffset =
                             when (listState.layoutInfo.orientation) {
                                 Orientation.Vertical -> dragAmount.y
