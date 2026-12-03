@@ -388,6 +388,24 @@ def generic_worker_run_task(config, job, taskdesc):
             worker["command"] = [{"artifact-reference": " ".join(cmd)}]
         else:
             worker["command"] = [" ".join(command)]
+        if (
+            config.params.get("head_ref")
+            == "refs/heads/user/mcornmesser/relops-2699-acl-113"
+            and taskdesc["label"] == "test-windows11-64-24h2-shippable/opt-talos-other"
+        ):
+            # Do not grant inherited access to any persistent worker cache.
+            worker["mounts"] = [m for m in worker["mounts"] if "cache-name" not in m]
+            worker["command"].insert(
+                0,
+                'powershell.exe -NoProfile -NonInteractive -Command "'
+                r"$workdir = (Get-Location).ProviderPath; "
+                r"if ($workdir -notmatch '^[A-Za-z]:\\task_[0-9]+$' -or "
+                r"((Get-Item -LiteralPath $workdir).Attributes -band "
+                r"[IO.FileAttributes]::ReparsePoint)) { throw 'Unexpected task directory' }; "
+                r"icacls.exe $workdir /grant '*S-1-5-32-545:(OI)(CI)RX'; "
+                r"if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; "
+                r'icacls.exe $workdir; exit $LASTEXITCODE"',
+            )
     else:
         worker["command"] = [
             ["chmod", "+x", "run-task"],
