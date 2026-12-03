@@ -6743,6 +6743,18 @@ void nsWindow::DestroyCompositor() {
   nsIWidget::DestroyCompositor();
 }
 
+void nsWindow::NotifyCompositorSessionLost(
+    mozilla::layers::CompositorSession* aSession) {
+  nsIWidget::NotifyCompositorSessionLost(aSession);
+
+  // The new compositor has no display list for this window until the parent
+  // paints it again. Invalidate the window.
+  if (NS_IsMainThread() && mIsMapped) {
+    MOZ_ASSERT(mGdkWindow);
+    gdk_window_invalidate_rect(mGdkWindow, nullptr, FALSE);
+  }
+}
+
 #ifdef MOZ_WAYLAND
 void nsWindow::CloseNativeLayerRootRemoteWaylandParent() {
   // The call to Bind was done on the compositor thread, so we need to close
