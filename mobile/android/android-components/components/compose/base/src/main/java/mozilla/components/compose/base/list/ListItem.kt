@@ -4,7 +4,7 @@
 
 @file:Suppress("TooManyFunctions")
 
-package org.mozilla.fenix.compose.list
+package mozilla.components.compose.base.list
 
 import android.content.res.Configuration
 import android.widget.Toast
@@ -69,9 +69,9 @@ import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.button.RadioButton
 import mozilla.components.compose.base.favicon.Favicon
 import mozilla.components.compose.base.modifier.thenConditional
+import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.base.theme.information
 import mozilla.components.ui.icons.R as iconsR
-import org.mozilla.fenix.theme.FirefoxTheme
 
 private val LIST_ITEM_HEIGHT = 56.dp
 private val ICON_SIZE = 24.dp
@@ -291,8 +291,8 @@ fun IconListItem(
     afterIconTint: Color = ListItemDefaults.colors().leadingContentColor,
     contentPaddingListItem: PaddingValues =
         PaddingValues(
-            horizontal = FirefoxTheme.layout.space.dynamic200,
-            vertical = FirefoxTheme.layout.space.static150,
+            horizontal = AcornTheme.layout.space.dynamic200,
+            vertical = AcornTheme.layout.space.static150,
         ),
     afterIconPainter: Painter? = null,
     afterIconDescription: String? = null,
@@ -845,8 +845,8 @@ private fun ListItem(
     onLongClick: (() -> Unit)? = null,
     contentPadding: PaddingValues =
         PaddingValues(
-            horizontal = FirefoxTheme.layout.space.dynamic200,
-            vertical = FirefoxTheme.layout.space.static150,
+            horizontal = AcornTheme.layout.space.dynamic200,
+            vertical = AcornTheme.layout.space.static150,
         ),
     belowListItemContent: @Composable ColumnScope.() -> Unit = {},
     beforeListItemAction: @Composable RowScope.() -> Unit = {},
@@ -881,7 +881,7 @@ private fun ListItem(
                     )
                     .padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),
+            horizontalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
         ) {
             beforeListItemAction()
 
@@ -922,7 +922,7 @@ private fun ListItemContent(
             modifier = labelModifier,
             color = if (enabled) colors.contentColor else colors.disabledContentColor,
             overflow = labelOverflow,
-            style = FirefoxTheme.typography.subtitle1.copy(hyphens = Hyphens.Auto),
+            style = AcornTheme.typography.subtitle1.copy(hyphens = Hyphens.Auto),
             maxLines = maxLabelLines,
         )
 
@@ -932,7 +932,7 @@ private fun ListItemContent(
                 color = if (enabled) colors.supportingContentColor else colors.disabledContentColor,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = maxDescriptionLines,
-                style = FirefoxTheme.typography.body2,
+                style = AcornTheme.typography.body2,
             )
         }
 
@@ -943,7 +943,7 @@ private fun ListItemContent(
 @Composable
 @Preview(name = "TextListItem", uiMode = Configuration.UI_MODE_NIGHT_YES)
 private fun TextListItemPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Box(Modifier.background(MaterialTheme.colorScheme.surface)) {
             TextListItem(label = "Label only")
 
@@ -958,7 +958,7 @@ private fun TextListItemPreview() {
 @Composable
 @Preview(name = "TextListItem with a description", uiMode = Configuration.UI_MODE_NIGHT_YES)
 private fun TextListItemWithDescriptionPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Surface {
             Column {
                 TextListItem(
@@ -979,7 +979,7 @@ private fun TextListItemWithDescriptionPreview() {
 @Composable
 @Preview(name = "TextListItem with a right icon", uiMode = Configuration.UI_MODE_NIGHT_YES)
 private fun TextListItemWithIconPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             val context = LocalContext.current
             TextListItem(
@@ -1010,7 +1010,7 @@ private fun TextListItemWithIconPreview() {
 @Composable
 @PreviewLightDark
 private fun IconListItemPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             IconListItem(
                 label = "Left icon list item",
@@ -1050,7 +1050,7 @@ private fun IconListItemPreview() {
 @Composable
 @PreviewLightDark
 private fun IconListItemWithAfterIconPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             IconListItem(
                 label = "Left icon list item + right icon",
@@ -1090,7 +1090,7 @@ private fun IconListItemWithAfterIconPreview() {
 @Composable
 @PreviewLightDark
 private fun IconListItemDisabledPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             IconListItem(
                 label = "Left icon list item + right icon (disabled)",
@@ -1122,7 +1122,7 @@ private fun IconListItemDisabledPreview() {
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 private fun IconListItemWithAfterListActionPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             val context = LocalContext.current
             IconListItem(
@@ -1143,7 +1143,7 @@ private fun IconListItemWithAfterListActionPreview() {
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 private fun FaviconListItemPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             val context = LocalContext.current
             FaviconListItem(
@@ -1180,7 +1180,7 @@ private fun FaviconListItemPreview() {
 private fun RadioButtonListItemPreview() {
     val radioOptions = listOf("Radio button first item", "Radio button second item", "Radio button third item")
     val (selectedOption, onOptionSelected) = remember { mutableStateOf(radioOptions[1]) }
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             radioOptions.forEach { text ->
                 RadioButtonListItem(
@@ -1207,7 +1207,7 @@ private fun RadioButtonListItemPreview() {
 @Composable
 @PreviewLightDark
 private fun SwitchListItemPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SwitchListItem(
                 label = "Switch item",
@@ -1288,7 +1288,7 @@ private fun SelectableFaviconListItemPreview(
     val faviconPainter = state.faviconRes?.let { painterResource(it) }
     val iconPainter = state.iconRes?.let { painterResource(it) }
 
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SelectableFaviconListItem(
                 label = state.label,
@@ -1309,7 +1309,7 @@ private fun SelectableFaviconListItemPreview(
 @Composable
 @Preview(name = "SelectableIconListItem", uiMode = Configuration.UI_MODE_NIGHT_YES)
 private fun SelectableIconListItemPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SelectableIconListItem(
                 label = "Left icon list item",
@@ -1351,7 +1351,7 @@ private fun SelectableIconListItemPreview() {
 @Composable
 @Preview(name = "SelectableIconListItem with a right icon", uiMode = Configuration.UI_MODE_NIGHT_YES)
 private fun SelectableIconListItemWithAfterIconPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SelectableIconListItem(
                 label = "Left icon list item + right icon",
@@ -1412,7 +1412,7 @@ private fun SelectableIconListItemWithAfterIconPreview() {
 @Composable
 @PreviewLightDark
 private fun SelectableListItemPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SelectableListItem(
                 label = "Selected item",
@@ -1491,9 +1491,9 @@ private fun SelectableListItemPreview() {
 @Composable
 @PreviewLightDark
 private fun IconListItemBeforeIconPreview() {
-    FirefoxTheme {
+    AcornTheme {
         Surface {
-            Row(modifier = Modifier.padding(all = FirefoxTheme.layout.space.static100)) {
+            Row(modifier = Modifier.padding(all = AcornTheme.layout.space.static100)) {
                 IconListItemBeforeIcon(
                     isHighlighted = false,
                     painter = painterResource(iconsR.drawable.mozac_ic_shield_slash_multicolor_24),
