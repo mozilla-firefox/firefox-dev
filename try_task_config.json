@@ -1,0 +1,17 @@
+{
+    "parameters": {
+        "base_rev": "39977610fa704649981126b363f420c52a4ac2ea",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 3,
+            "tasks": [
+                "test-android-em-14-arm64-shippable/opt-browsertime-nav-bench-m-a11y-fenix-nav-bench-m-a11y",
+                "test-android-hw-a55-14-0-aarch64-shippable/opt-browsertime-nav-bench-m-a11y-fenix-nav-bench-m-a11y"
+            ]
+        }
+    },
+    "version": 2
+}
