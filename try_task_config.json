@@ -1,0 +1,20 @@
+{
+    "parameters": {
+        "base_rev": "650b3680e36f60000916857e80be330c2b6b4e81",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "PERF_BASE_REVISION": "dde4eb8bce63491aa3c22b49e4a7ec4d94f58664",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 20,
+            "tasks": [
+                "!safari !chrome",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3"
+            ]
+        }
+    },
+    "version": 2
+}
