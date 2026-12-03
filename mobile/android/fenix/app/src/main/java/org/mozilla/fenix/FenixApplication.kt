@@ -49,6 +49,8 @@ import mozilla.components.browser.state.action.SystemAction
 import mozilla.components.browser.state.state.selectedOrDefaultPrivateSearchEngine
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.storage.sync.GlobalPlacesDependencyProvider
+import mozilla.components.compose.base.favicon.FaviconLoader
+import mozilla.components.compose.base.favicon.FaviconProvider
 import mozilla.components.compose.base.theme.Theme
 import mozilla.components.concept.ai.controls.isEnabled
 import mozilla.components.concept.base.crash.Breadcrumb
@@ -156,7 +158,7 @@ private const val BYTES_TO_MEGABYTES_CONVERSION = 1024.0 * 1024.0
  * initializes [Glean] in fenix builds and setup [Megazord] in the main process.
  */
 @Suppress("Registered", "TooManyFunctions", "LargeClass")
-open class FenixApplication : Application(), Provider, ThemeProvider {
+open class FenixApplication : Application(), Provider, ThemeProvider, FaviconProvider {
     init {
         // [TIMER] Record startup timestamp as early as reasonable with some degree of consistency.
         //
@@ -1341,6 +1343,8 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
             components.useCases.wallpaperUseCases.initialize()
         }
     }
+
+    override fun provideFaviconLoader(): FaviconLoader = components.core.icons
 
     @Composable
     override fun provideTheme(): Theme =
