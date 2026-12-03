@@ -11,8 +11,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
@@ -854,20 +852,26 @@ internal fun Modifier.detectGridPressAndDragGestures(
         // In multi-select mode, drag gestures will be detected without a long press and the reorder state
         // will attempt to preserve the select mode state.
         if (isInMultiSelectMode) {
-            detectDragGestures(
-                onDragStart = { offset -> reorderState.onTouchSlopPassed(offset, false) },
-                onDrag = { change, dragAmount ->
-                    change.consume()
+            detectDrag(
+                onDragStart = { offset ->
+                    val before = reorderState.draggedItem
+                    reorderState.onTouchSlopPassed(offset, false)
+                    reorderState.draggedItem !== before
+                },
+                onDrag = { _, dragAmount ->
                     reorderState.onDrag(offset = dragAmount, preserveSelectMode = true)
                 },
                 onDragEnd = reorderState::onDragEnd,
                 onDragCancel = reorderState::onDragCancelled,
             )
         } else {
-            detectDragGesturesAfterLongPress(
-                onDragStart = { offset -> reorderState.onTouchSlopPassed(offset, true) },
-                onDrag = { change, dragAmount ->
-                    change.consume()
+            detectDragAfterLongPress(
+                onDragStart = { offset ->
+                    val before = reorderState.draggedItem
+                    reorderState.onTouchSlopPassed(offset, true)
+                    reorderState.draggedItem !== before
+                },
+                onDrag = { _, dragAmount ->
                     reorderState.onDrag(offset = dragAmount, preserveSelectMode = false)
                 },
                 onDragEnd = reorderState::onDragEnd,
