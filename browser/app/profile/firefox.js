@@ -4028,3 +4028,6 @@ pref("distribution.mozillaonline.ignore", true);
 #ifdef XP_MACOSX
   pref("browser.macAppMenu.setAsDefaultShown", false);
 #endif
+
+// TEMPORARY: positive control for an artifact-build AB try push.
+pref("gfx.canvas.accelerated", false);
