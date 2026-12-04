@@ -1,0 +1,31 @@
+{
+    "parameters": {
+        "base_rev": "84642cd6b003e8de9ed671c1d9e19dc898a91d2b",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-linux2204-64-wayland/opt-firefox-ui-functional",
+                "test-linux2204-64-wayland/opt-mochitest-a11y-1proc",
+                "test-linux2204-64-wayland/opt-xpcshell-*",
+                "test-linux2404-64-tsan/opt-marionette-integration-*",
+                "test-linux2404-64-tsan/opt-marionette-unittest",
+                "test-linux2404-64/opt-firefox-ui-functional",
+                "test-linux2404-64/opt-marionette-integration",
+                "test-linux2404-64/opt-marionette-unittest",
+                "test-linux2404-64/opt-mochitest-a11y-1proc",
+                "test-linux2404-64/opt-mochitest-browser-a11y",
+                "test-linux2404-64/opt-mochitest-browser-chrome-swr-*",
+                "test-linux2404-64/opt-mochitest-browser-chrome-swr-uipc-*",
+                "test-linux2404-64/opt-mochitest-browser-chrome-trainhop-beta",
+                "test-linux2404-64/opt-mochitest-browser-chrome-trainhop-rel",
+                "test-linux2404-64/opt-mochitest-browser-chrome-vt-*",
+                "test-linux2404-64/opt-mochitest-chrome-1proc-*",
+                "test-linux2404-64/opt-xpcshell-*"
+            ]
+        }
+    },
+    "version": 2
+}
