@@ -61,6 +61,7 @@ def main(args):
         dmg_tool=dmg_tool,
         hfs_tool=hfs_tool,
         mkfshfs_tool=mkfshfs_tool,
+        compression="lzma",
     )
 
     return 0
