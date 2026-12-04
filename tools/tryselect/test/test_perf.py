@@ -35,6 +35,10 @@ from tryselect.selectors.perfselector.classification import (
     raptor_test_finder,
     talos_test_finder,
 )
+from tryselect.selectors.perfselector.perfcomparators import (
+    ABComparator,
+    NoComparableTasks,
+)
 from tryselect.selectors.perfselector.perfpushinfo import PerfPushInfo
 
 here = os.path.abspath(os.path.dirname(__file__))
@@ -2330,9 +2334,8 @@ def test_drop_ab_tasks():
     assert PerfParser.drop_ab_tasks(tasks) == [AB_LABEL, OTHER_LABEL, "foo-ab"]
 
 
-def test_get_ab_tasks(tmp_path):
-    full_task_set = tmp_path / "full_task_set"
-    full_task_set.write_text(
+def write_full_task_set(path):
+    path.write_text(
         json.dumps({
             AB_LABEL: {"dependencies": {"build": AB_BUILD}},
             f"{AB_LABEL}-ab": {},
@@ -2340,26 +2343,41 @@ def test_get_ab_tasks(tmp_path):
             OTHER_LABEL: {"dependencies": {"build": AB_BUILD}},
         })
     )
-    assert PerfParser.get_ab_tasks(full_task_set, [AB_LABEL, OTHER_LABEL]) == {
-        "tasks": [AB_LABEL],
-        "ab_tasks": [f"{AB_LABEL}-ab", f"{AB_LABEL}-ba"],
-        "builds": [AB_BUILD],
+    return path
+
+
+def test_ab_comparator_select_tasks(tmp_path):
+    full_task_set = write_full_task_set(tmp_path / "full_task_set")
+    comparator = ABComparator(None, None, None, [])
+    try_config_params = {"try_task_config": {"rebuild": 4}}
+    assert comparator.select_tasks(
+        [AB_LABEL, OTHER_LABEL], try_config_params, full_task_set
+    ) == (
+        sorted([AB_BUILD, OTHER_LABEL]),
+        sorted([OTHER_LABEL, f"{AB_LABEL}-ab", f"{AB_LABEL}-ba"]),
+    )
+    assert try_config_params["try_task_config"]["rebuild"] == {
+        OTHER_LABEL: 4,
+        f"{AB_LABEL}-ab": 2,
+        f"{AB_LABEL}-ba": 2,
     }
-    assert PerfParser.get_ab_tasks(full_task_set, [OTHER_LABEL]) is None
+    with pytest.raises(NoComparableTasks):
+        comparator.select_tasks([OTHER_LABEL], {}, full_task_set)
 
 
 @pytest.mark.parametrize(
-    "repo, comparator, new_only, rejected",
+    "repo, new_only, rejected",
     [
-        ("firefox-dev", "BasePerfComparator", [], False),
-        ("try", "BasePerfComparator", [], True),
-        ("firefox-dev", "BenchmarkComparator", [], True),
-        ("firefox-dev", "BasePerfComparator", ["t-linux=pool"], True),
+        ("firefox-dev", [], False),
+        ("try", [], True),
+        ("firefox-dev", ["t-linux=pool"], True),
     ],
 )
-def test_check_ab_options(repo, comparator, new_only, rejected):
-    with mock.patch.object(PerfParser, "push_info", PerfPushInfo(repo=repo)):
-        assert bool(PerfParser.check_ab_options(comparator, new_only)) == rejected
+def test_ab_comparator_check_options(repo, new_only, rejected):
+    error = ABComparator.check_options(
+        PerfPushInfo(repo=repo), worker_override_new_only=new_only
+    )
+    assert bool(error) == rejected
 
 
 def test_ab_adds_profiling_variant():
@@ -2380,20 +2398,21 @@ def test_ab_adds_profiling_variant():
         ({AB_LABEL: 4}, {f"{AB_LABEL}-ab": 2, f"{AB_LABEL}-ba": 2}),
     ],
 )
-def test_set_ab_rebuild(rebuild, expected):
+def test_ab_comparator_split_rebuild(rebuild, expected):
     try_config_params = {"try_task_config": {"rebuild": rebuild} if rebuild else {}}
-    ab = {"tasks": [AB_LABEL], "ab_tasks": [], "builds": [AB_BUILD]}
-    PerfParser.set_ab_rebuild(try_config_params, [OTHER_LABEL], ab)
+    ABComparator._split_rebuild(try_config_params, [OTHER_LABEL], [AB_LABEL])
     assert try_config_params["try_task_config"].get("rebuild") == expected
 
 
+def test_ab_rejects_comparator():
+    with mock.patch("tryselect.selectors.perf.fzf_bootstrap") as fzf:
+        PerfParser.run(ab=True, comparator="BenchmarkComparator")
+    fzf.assert_not_called()
+
+
 @pytest.mark.parametrize("single_run", [False, True])
-def test_perf_push_to_try_ab(single_run):
-    ab = {
-        "tasks": [AB_LABEL],
-        "ab_tasks": [f"{AB_LABEL}-ab", f"{AB_LABEL}-ba"],
-        "builds": [AB_BUILD],
-    }
+def test_perf_push_to_try_ab(single_run, tmp_path):
+    full_task_set = write_full_task_set(tmp_path / "full_task_set")
     with mock.patch("tryselect.selectors.perf.get_repository_object"), mock.patch(
         "tryselect.selectors.perf.PerfParser.get_revisions_to_run",
         return_value=("base", "new"),
@@ -2419,22 +2438,17 @@ def test_perf_push_to_try_ab(single_run):
             False,
             single_run,
             [],
-            "BasePerfComparator",
+            "ABComparator",
             [],
             None,
             True,
             None,
-            ab=ab,
+            full_task_set_path=full_task_set,
         )
 
     pushed = [call.kwargs["try_task_config"] for call in ptt.call_args_list]
     new = pushed[-1]
     assert new["tasks"] == sorted([OTHER_LABEL, f"{AB_LABEL}-ab", f"{AB_LABEL}-ba"])
-    assert new["params"]["try_task_config"]["rebuild"] == {
-        OTHER_LABEL: 4,
-        f"{AB_LABEL}-ab": 2,
-        f"{AB_LABEL}-ba": 2,
-    }
     if single_run:
         assert len(pushed) == 1
         assert "ab" not in new["params"]["try_task_config"]
