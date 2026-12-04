@@ -1,0 +1,16 @@
+{
+    "parameters": {
+        "base_rev": "4158417dea796e9d702a01e278d551921d77e9a8",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "repackage-macosx64-shippable/opt",
+                "test-macosx1500-aarch64/opt-xpcshell-*"
+            ]
+        }
+    },
+    "version": 2
+}
