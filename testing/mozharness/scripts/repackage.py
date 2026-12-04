@@ -114,8 +114,7 @@ class Repackage(BaseScript):
         suite = {
             "name": "installer.exe size",
             "value": installer_size,
-            "alertChangeType": "absolute",
-            "alertThreshold": 100 * 1024,
+            "shouldAlert": False,
             "subtests": [],
         }
         extra_options = os.environ.get("PERFHERDER_EXTRA_OPTIONS", "").split()

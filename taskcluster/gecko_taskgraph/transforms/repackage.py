@@ -734,14 +734,13 @@ def make_job_description(config, jobs):
         })
         report_installer_size = (
             build_platform.startswith("win")
-            and attributes.get("shippable")
             and not locale
             and "installer" in package_formats
         )
         if report_installer_size:
             run["extra-config"].update({
                 "perfherder_installer_path": PACKAGE_FORMATS["installer"]["output"],
-                "nightly_build": True,
+                "nightly_build": bool(attributes.get("shippable")),
             })
 
         worker = job.get("worker", {})
