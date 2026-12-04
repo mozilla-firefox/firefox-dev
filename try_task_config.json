@@ -1,0 +1,20 @@
+{
+    "parameters": {
+        "base_rev": "4158417dea796e9d702a01e278d551921d77e9a8",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-linux2404-64/debug-gtest-1proc",
+                "test-linux2404-64/debug-reftest-*",
+                "test-linux2404-64/debug-reftest-swr-*",
+                "test-linux2404-64/opt-gtest-1proc",
+                "test-linux2404-64/opt-reftest-*",
+                "test-linux2404-64/opt-reftest-swr-*"
+            ]
+        }
+    },
+    "version": 2
+}
