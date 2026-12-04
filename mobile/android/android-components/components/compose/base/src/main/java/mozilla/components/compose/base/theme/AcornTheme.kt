@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-@file:Suppress("MagicNumber")
-
 package mozilla.components.compose.base.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -60,6 +58,43 @@ fun AcornTheme(
             )
         }
     }
+}
+
+/**
+ * A top-level Composable wrapper used to access Acorn Theming tokens for a given [Theme].
+ *
+ * @param theme The [Theme] whose colors, color scheme and gradients are applied.
+ * @param content The children composables to be laid out.
+ */
+@Composable
+fun AcornTheme(
+    theme: Theme,
+    content: @Composable () -> Unit,
+) {
+    AcornTheme(
+        colors =
+            when (theme) {
+                Theme.Light -> lightColorPalette
+                Theme.Dark -> darkColorPalette
+                Theme.Oled -> oledColorPalette
+                Theme.Private -> privateColorPalette
+            },
+        colorScheme =
+            when (theme) {
+                Theme.Light -> acornLightColorScheme()
+                Theme.Dark -> acornDarkColorScheme()
+                Theme.Oled -> acornOledColorScheme()
+                Theme.Private -> acornPrivateColorScheme()
+            },
+        gradients =
+            when (theme) {
+                Theme.Light -> lightAcornGradientScheme
+                Theme.Dark -> darkAcornGradientScheme
+                Theme.Oled -> oledAcornGradientScheme
+                Theme.Private -> privateAcornGradientScheme
+            },
+        content = content,
+    )
 }
 
 @Composable
