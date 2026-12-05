@@ -34,6 +34,11 @@
 #include "nsIAccessiblePivot.h"
 #include "nsThreadUtils.h"
 
+#if defined(MOZ_TELEMETRY_REPORTING)
+
+#  include "mozilla/glean/AccessibleMetrics.h"
+#endif
+
 #ifdef DEBUG
 #  include <android/log.h>
 #  define AALOG(args...) \
@@ -49,12 +54,71 @@ using namespace mozilla::a11y;
 // IDs should be a positive 32bit integer.
 IDSet sIDSet(31UL);
 
+// Ordered by priority, loosely following the order of the macOS client list
+// (screen reader, switch, voice control, speak selection, then menus). A
+// Google service is listed immediately before its Samsung counterpart.
+static const char* GetClientToLog(const nsACString& aServices) {
+  static constexpr struct {
+    nsLiteralCString mService;
+    const char* mName;
+  } kKnownClients[] = {
+      {"com.google.android.marvin.talkback/"
+       "com.google.android.marvin.talkback.TalkBackService"_ns,
+       "TalkBack"},
+      {"com.samsung.android.accessibility.talkback/"
+       "com.samsung.android.marvin.talkback.TalkBackService"_ns,
+       "SamsungTalkBack"},
+      {"com.google.android.marvin.talkback/"
+       "com.android.switchaccess.SwitchAccessService"_ns,
+       "SwitchAccess"},
+      {"com.samsung.accessibility/"
+       "com.samsung.accessibility.universalswitch.UniversalSwitchService"_ns,
+       "SamsungUniversalSwitch"},
+      {"com.google.android.apps.accessibility.voiceaccess/"
+       "com.google.android.apps.accessibility.voiceaccess.JustSpeakService"_ns,
+       "VoiceAccess"},
+      {"com.google.android.marvin.talkback/"
+       "com.google.android.accessibility.selecttospeak.SelectToSpeakService"_ns,
+       "SelectToSpeak"},
+      {"com.google.android.marvin.talkback/"
+       "com.google.android.accessibility.accessibilitymenu."
+       "AccessibilityMenuService"_ns,
+       "AccessibilityMenu"},
+      {"com.android.systemui.accessibility.accessibilitymenu/"
+       "com.android.systemui.accessibility.accessibilitymenu."
+       "AccessibilityMenuService"_ns,
+       "AccessibilityMenu"},
+      {"com.samsung.accessibility/com.samsung.accessibility.assistantmenu."
+       "serviceframework.AssistantMenuService"_ns,
+       "SamsungAssistantMenu"},
+  };
+  for (const auto& client : kKnownClients) {
+    for (const auto& service : aServices.Split(',')) {
+      if (service.Equals(client.mService)) {
+        return client.mName;
+      }
+    }
+  }
+  return "Other";
+}
+
+static void LogEnabledServices(const nsACString& aServices) {
+#if defined(MOZ_TELEMETRY_REPORTING)
+  if (!aServices.IsEmpty()) {
+    mozilla::glean::a11y::instantiators.Set(
+        nsDependentCString(GetClientToLog(aServices)));
+  }
+#endif  // defined(MOZ_TELEMETRY_REPORTING)
+}
+
 class Settings final
     : public mozilla::java::SessionAccessibility::Settings::Natives<Settings> {
  public:
-  static void ToggleNativeAccessibility(bool aEnable) {
+  static void ToggleNativeAccessibility(bool aEnable,
+                                        mozilla::jni::String::Param aServices) {
     if (aEnable) {
       GetOrCreateAccService();
+      LogEnabledServices(aServices->ToCString());
     } else if (PlatformDisabledState() != ePlatformIsForceEnabled) {
       // Accessibility isn't force enabled, so shut it down.
       MaybeShutdownAccService(nsAccessibilityService::ePlatformAPI);

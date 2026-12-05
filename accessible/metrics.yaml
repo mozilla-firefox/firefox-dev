@@ -85,7 +85,8 @@ a11y:
     type: string
     description: >
       The leaf name and version number of the binary for the process
-      responsible for remotely instantiating a11y.
+      responsible for remotely instantiating a11y. On Android, the name of
+      one enabled accessibility service, chosen by a fixed priority order.
       This metric was generated to correspond to the Legacy Telemetry
       scalar a11y.instantiators.
     bugs:

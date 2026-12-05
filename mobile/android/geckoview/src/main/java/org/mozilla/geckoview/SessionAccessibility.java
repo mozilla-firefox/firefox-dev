@@ -4,7 +4,9 @@
 
 package org.mozilla.geckoview;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.Context;
+import android.content.pm.ResolveInfo;
 import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.os.Build;
@@ -482,6 +484,7 @@ public class SessionAccessibility {
     private static volatile boolean sEnabled;
     private static volatile boolean sTouchExplorationEnabled;
     private static volatile boolean sForceEnabled;
+    private static volatile String sServices = "";
 
     public static void setForceEnabled(final boolean forceEnabled) {
       sForceEnabled = forceEnabled;
@@ -498,6 +501,11 @@ public class SessionAccessibility {
 
       accessibilityManager.addTouchExplorationStateChangeListener(
           enabled -> updateAccessibilitySettings());
+
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        accessibilityManager.addAccessibilityServicesStateChangeListener(
+            manager -> updateAccessibilitySettings());
+      }
     }
 
     public static boolean isEnabled() {
@@ -514,23 +522,44 @@ public class SessionAccessibility {
               GeckoAppShell.getApplicationContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
       sEnabled = accessibilityManager.isEnabled();
       sTouchExplorationEnabled = sEnabled && accessibilityManager.isTouchExplorationEnabled();
+      sServices = sEnabled ? getEnabledServiceNames(accessibilityManager) : "";
       dispatch();
+    }
+
+    private static String getEnabledServiceNames(final AccessibilityManager manager) {
+      final StringBuilder packages = new StringBuilder();
+      for (final AccessibilityServiceInfo info :
+          manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
+        final ResolveInfo resolveInfo = info.getResolveInfo();
+        if (resolveInfo == null || resolveInfo.serviceInfo == null) {
+          continue;
+        }
+        if (packages.length() > 0) {
+          packages.append(',');
+        }
+        packages
+            .append(resolveInfo.serviceInfo.packageName)
+            .append('/')
+            .append(resolveInfo.serviceInfo.name);
+      }
+      return packages.toString();
     }
 
     /* package */ static void dispatch() {
       if (GeckoThread.isStateAtLeast(GeckoThread.State.PROFILE_READY)) {
-        toggleNativeAccessibility(isEnabled());
+        toggleNativeAccessibility(isEnabled(), sServices);
       } else {
         GeckoThread.queueNativeCallUntil(
             GeckoThread.State.PROFILE_READY,
             Settings.class,
             "toggleNativeAccessibility",
-            isEnabled());
+            isEnabled(),
+            sServices);
       }
     }
 
     @WrapForJNI(dispatchTo = "gecko")
-    private static native void toggleNativeAccessibility(boolean enable);
+    private static native void toggleNativeAccessibility(boolean enable, String services);
   }
 
   /**
