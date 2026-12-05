@@ -30,10 +30,13 @@ android {
 }
 
 dependencies {
+    implementation project(':components:concept-base')
     implementation project(':components:concept-fetch')
+    implementation project(':components:service-mars')
     implementation project(':components:support-base')
     implementation project(':components:support-ktx')
 
+    implementation ComponentsDependencies.mozilla_appservices_ads_client
     implementation ComponentsDependencies.mozilla_appservices_merino
 
     implementation libs.androidx.core

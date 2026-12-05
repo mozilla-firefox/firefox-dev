@@ -4,6 +4,10 @@
 
 package mozilla.components.service.pocket.helpers
 
+import mozilla.appservices.adsclient.MozAdsCallbacks
+import mozilla.appservices.adsclient.MozAdsSpoc
+import mozilla.appservices.adsclient.MozAdsSpocFrequencyCaps
+import mozilla.appservices.adsclient.MozAdsSpocRanking
 import mozilla.appservices.merino.CuratedRecommendationsResponse
 import mozilla.appservices.merino.RecommendationDataItem
 import mozilla.components.service.pocket.PocketStory.ContentRecommendation
@@ -209,6 +213,27 @@ internal object PocketTestResources {
         )
 
     internal val marsSpocsResponse = MarsSpocsResponse(spocs = listOf(marsSpocsResponseItem))
+
+    internal val mozAdsSpoc =
+        MozAdsSpoc(
+            blockKey = "1",
+            callbacks =
+                MozAdsCallbacks(
+                    click = "https://firefox.com/click",
+                    impression = "https://firefox.com/impression",
+                    report = null,
+                ),
+            caps = MozAdsSpocFrequencyCaps(capKey = "2", day = 10u),
+            domain = "firefox.com",
+            excerpt = "Mozilla Firefox",
+            format = "spoc",
+            imageUrl = "https://test.com/image1.jpg",
+            ranking = MozAdsSpocRanking(itemScore = 1.0, personalizationModels = emptyMap(), priority = 3u),
+            sponsor = "Mozilla",
+            sponsoredByOverride = null,
+            title = "Firefox",
+            url = "https://firefox.com",
+        )
 
     internal val sponsoredContentEntity =
         SponsoredContentEntity(

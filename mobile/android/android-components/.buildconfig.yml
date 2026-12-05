@@ -2770,11 +2770,19 @@ projects:
     path: components/service/pocket
     publish: true
     upstream_dependencies:
+    - components:browser-storage-sync
     - components:concept-base
     - components:concept-fetch
+    - components:concept-storage
+    - components:concept-storage-bookmarks
+    - components:concept-sync
+    - components:concept-toolbar
+    - components:feature-top-sites
     - components:lib-fetch-httpurlconnection
     - components:lib-publicsuffixlist
+    - components:service-mars
     - components:support-android-test
+    - components:support-appservices
     - components:support-base
     - components:support-ktx
     - components:support-test

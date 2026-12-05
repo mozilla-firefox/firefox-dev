@@ -7,7 +7,9 @@ package mozilla.components.service.pocket.mars
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.test.runTest
 import mozilla.components.concept.fetch.Client
+import mozilla.components.service.mars.MozAdsClientProvider
 import mozilla.components.service.pocket.helpers.PocketTestResources
+import mozilla.components.service.pocket.mars.api.MacSpocsEndpoint
 import mozilla.components.service.pocket.mars.api.MarsSpocsEndpoint
 import mozilla.components.service.pocket.mars.api.MarsSpocsRequestConfig
 import mozilla.components.service.pocket.stories.api.PocketResponse
@@ -39,6 +41,7 @@ class SponsoredContentsUseCasesTest {
         )
     private val repository: SponsoredContentsRepository = mock()
     private val endPoint: MarsSpocsEndpoint = mock()
+    private val macEndPoint: MacSpocsEndpoint = mock()
 
     @Before
     fun setup() {
@@ -82,6 +85,65 @@ class SponsoredContentsUseCasesTest {
             assertFalse(result)
             verify(endPoint).getSponsoredStories()
             verify(repository, never()).addSponsoredContents(any())
+        }
+
+    @Test
+    fun `GIVEN an ads client provider WHEN sponsored contents are refreshed THEN fetch the sponsored contents with the ads client`() =
+        runTest {
+            val adsClientProvider = lazy { MozAdsClientProvider }
+            val adsUseCases =
+                spy(
+                    SponsoredContentsUseCases(
+                        appContext = testContext,
+                        client = client,
+                        config = MarsSpocsRequestConfig(),
+                        adsClientProvider = adsClientProvider,
+                    )
+                )
+            doReturn(macEndPoint).`when`(adsUseCases).getMacSponsoredContentsProvider(any(), any())
+            doReturn(repository).`when`(adsUseCases).getSponsoredContentsRepository(any())
+            val response = getSuccessSponsoredContentResponse()
+            doReturn(response).`when`(macEndPoint).getSponsoredStories()
+
+            val result = adsUseCases.RefreshSponsoredContents().invoke()
+
+            assertTrue(result)
+            verify(macEndPoint).getSponsoredStories()
+            verify(adsUseCases, never()).getSponsoredContentsProvider(any(), any())
+            verify(repository).addSponsoredContents((response as PocketResponse.Success).data)
+        }
+
+    @Test
+    fun `GIVEN an ads client provider and a failed response WHEN sponsored contents are refreshed THEN do not update the sponsored content repository`() =
+        runTest {
+            val adsUseCases =
+                spy(
+                    SponsoredContentsUseCases(
+                        appContext = testContext,
+                        client = client,
+                        config = MarsSpocsRequestConfig(),
+                        adsClientProvider = lazy { MozAdsClientProvider },
+                    )
+                )
+            doReturn(macEndPoint).`when`(adsUseCases).getMacSponsoredContentsProvider(any(), any())
+            doReturn(repository).`when`(adsUseCases).getSponsoredContentsRepository(any())
+            doReturn(getFailResponse()).`when`(macEndPoint).getSponsoredStories()
+
+            val result = adsUseCases.RefreshSponsoredContents().invoke()
+
+            assertFalse(result)
+            verify(macEndPoint).getSponsoredStories()
+            verify(repository, never()).addSponsoredContents(any())
+        }
+
+    @Test
+    fun `GIVEN no ads client provider WHEN sponsored contents are refreshed THEN do not use the ads client`() =
+        runTest {
+            doReturn(getSuccessSponsoredContentResponse()).`when`(endPoint).getSponsoredStories()
+
+            useCases.RefreshSponsoredContents().invoke()
+
+            verify(useCases, never()).getMacSponsoredContentsProvider(any(), any())
         }
 
     @Test

@@ -7,6 +7,7 @@ package mozilla.components.service.pocket
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import mozilla.components.concept.base.crash.CrashReporting
+import mozilla.components.service.mars.MozAdsClientProvider
 import mozilla.components.service.pocket.PocketStory.ContentRecommendation
 import mozilla.components.service.pocket.PocketStory.SponsoredContent
 import mozilla.components.service.pocket.mars.SponsoredContentsUseCases
@@ -20,11 +21,14 @@ import mozilla.components.service.pocket.update.SponsoredContentsRefreshSchedule
  * @param context Android Context. Prefer sending application context to limit the possibility of even small leaks.
  * @param pocketStoriesConfig Configuration for how and what pocket stories to get.
  * @param crashReporter Optional [CrashReporting] instance used for recording caught exceptions.
+ * @param adsClientProvider Optional [MozAdsClientProvider] used for fetching the sponsored contents with the Mozilla
+ *   Ads Client instead of the MARS endpoint.
  */
 class PocketStoriesService(
     private val context: Context,
     private val pocketStoriesConfig: PocketStoriesConfig,
     private val crashReporter: CrashReporting? = null,
+    private val adsClientProvider: Lazy<MozAdsClientProvider>? = null,
 ) {
     @VisibleForTesting
     internal var contentRecommendationsRefreshScheduler = ContentRecommendationsRefreshScheduler(pocketStoriesConfig)
@@ -46,6 +50,8 @@ class PocketStoriesService(
             appContext = context,
             client = pocketStoriesConfig.client,
             config = pocketStoriesConfig.marsSponsoredContentsParams,
+            adsClientProvider = adsClientProvider,
+            crashReporter = crashReporter,
         )
 
     /**

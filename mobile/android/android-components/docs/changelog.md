@@ -5,6 +5,10 @@ permalink: /changelog/
 ---
 
 # 164.0 (In Development)
+* **service-mars**
+  * `MozAdsClientProvider.requireInstance` is now public. [Bug 2001651](https://bugzilla.mozilla.org/show_bug.cgi?id=2001651)
+* **service-pocket**
+  * 🆕 Added an optional `adsClientProvider` parameter to `PocketStoriesService`. When provided, sponsored contents are fetched with the Mozilla Ads Client instead of the MARS endpoint. [Bug 2001651](https://bugzilla.mozilla.org/show_bug.cgi?id=2001651)
 
 # 163.0
 * **compose-base**

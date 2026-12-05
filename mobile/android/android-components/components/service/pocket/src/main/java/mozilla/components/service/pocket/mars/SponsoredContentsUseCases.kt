@@ -6,8 +6,11 @@ package mozilla.components.service.pocket.mars
 
 import android.content.Context
 import androidx.annotation.VisibleForTesting
+import mozilla.components.concept.base.crash.CrashReporting
 import mozilla.components.concept.fetch.Client
+import mozilla.components.service.mars.MozAdsClientProvider
 import mozilla.components.service.pocket.PocketStory.SponsoredContent
+import mozilla.components.service.pocket.mars.api.MacSpocsEndpoint
 import mozilla.components.service.pocket.mars.api.MarsSpocsEndpoint
 import mozilla.components.service.pocket.mars.api.MarsSpocsRequestConfig
 import mozilla.components.service.pocket.stories.api.PocketResponse.Failure
@@ -20,11 +23,16 @@ import mozilla.components.service.pocket.stories.api.PocketResponse.Success
  *   leaks.
  * @param client The HTTP [Client] to use for network requests.
  * @param config Configuration for sponsored contents request.
+ * @param adsClientProvider Optional [MozAdsClientProvider] used for fetching the sponsored contents with the Mozilla
+ *   Ads Client instead of the MARS endpoint.
+ * @param crashReporter Optional [CrashReporting] instance used for recording caught exceptions.
  */
 internal class SponsoredContentsUseCases(
     private val appContext: Context,
     private val client: Client,
     private val config: MarsSpocsRequestConfig,
+    private val adsClientProvider: Lazy<MozAdsClientProvider>? = null,
+    private val crashReporter: CrashReporting? = null,
 ) {
 
     /** Fetches the latest sponsored contents from the provider and store them in storage. */
@@ -67,7 +75,12 @@ internal class SponsoredContentsUseCases(
          * @return True if the operation was successful and false otherwise.
          */
         suspend operator fun invoke(): Boolean {
-            val response = getSponsoredContentsProvider(client, config).getSponsoredStories()
+            val response =
+                if (adsClientProvider != null) {
+                    getMacSponsoredContentsProvider(adsClientProvider, config).getSponsoredStories()
+                } else {
+                    getSponsoredContentsProvider(client, config).getSponsoredStories()
+                }
 
             if (response !is Success) {
                 return false
@@ -159,5 +172,16 @@ internal class SponsoredContentsUseCases(
         MarsSpocsEndpoint.newInstance(
             client = client,
             config = config,
+        )
+
+    @VisibleForTesting
+    internal fun getMacSponsoredContentsProvider(
+        adsClientProvider: Lazy<MozAdsClientProvider>,
+        config: MarsSpocsRequestConfig,
+    ) =
+        MacSpocsEndpoint(
+            client = adsClientProvider.value.requireInstance,
+            config = config,
+            crashReporter = crashReporter,
         )
 }

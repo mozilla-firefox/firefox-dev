@@ -20,7 +20,8 @@ object MozAdsClientProvider {
 
     private var client: MozAdsClient? = null
 
-    internal val requireInstance: MozAdsClient
+    /** Returns the initialized [MozAdsClient] or throws an [IllegalStateException] if [initialize] was not called. */
+    val requireInstance: MozAdsClient
         get() =
             client
                 ?: throw IllegalStateException(
