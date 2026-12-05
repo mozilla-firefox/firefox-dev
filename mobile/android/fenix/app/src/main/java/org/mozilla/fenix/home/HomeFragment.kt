@@ -1722,6 +1722,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                         settings = requireComponents.settings,
                         fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
                         marsUseCases = requireComponents.useCases.marsUseCases,
+                        mozAdsUseCases = requireComponents.useCases.mozAdsUseCases,
                         viewLifecycleScope = viewLifecycleOwner.lifecycleScope,
                     ),
                 privateBrowsingController =

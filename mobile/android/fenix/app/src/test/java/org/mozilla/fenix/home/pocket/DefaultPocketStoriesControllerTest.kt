@@ -16,6 +16,7 @@ import java.lang.ref.WeakReference
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
+import mozilla.components.service.mars.MozAdsUseCases
 import mozilla.components.service.pocket.PocketStory
 import mozilla.components.service.pocket.PocketStory.ContentRecommendation
 import mozilla.components.service.pocket.PocketStory.PocketRecommendedStory
@@ -57,6 +58,7 @@ class DefaultPocketStoriesControllerTest {
     private val settings: Settings = mockk(relaxed = true)
     private val fenixBrowserUseCases: FenixBrowserUseCases = mockk(relaxed = true)
     private val marsUseCases: MARSUseCases = mockk(relaxed = true)
+    private val mozAdsUseCases: MozAdsUseCases = mockk(relaxed = true)
     private val nowInSeconds = System.currentTimeMillis() / 1000
     private val flightPeriod = 100
 
@@ -542,6 +544,54 @@ class DefaultPocketStoriesControllerTest {
         }
 
     @Test
+    fun `GIVEN the ads client is enabled for stories WHEN a sponsored content is shown THEN record the impression with the ads client`() =
+        runTest {
+            every { settings.enableAdsClientForStories } returns true
+            val sponsoredContent = createSponsoredContent(caps = contentCapsForShownTest)
+            val controller = createController(scope = this)
+
+            controller.handleStoryShown(sponsoredContent, storyPosition = Triple(1, 2, 3))
+            testScheduler.advanceUntilIdle()
+
+            coVerify {
+                mozAdsUseCases.recordImpressionInteraction(impressionUrl = sponsoredContent.callbacks.impressionUrl)
+            }
+            coVerify(exactly = 0) { marsUseCases.recordInteraction(any()) }
+        }
+
+    @Test
+    fun `GIVEN the ads client is disabled for stories WHEN a sponsored content is shown THEN record the impression with MARS`() =
+        runTest {
+            every { settings.enableAdsClientForStories } returns false
+            val sponsoredContent = createSponsoredContent(caps = contentCapsForShownTest)
+            val controller = createController(scope = this)
+
+            controller.handleStoryShown(sponsoredContent, storyPosition = Triple(1, 2, 3))
+            testScheduler.advanceUntilIdle()
+
+            coVerify { marsUseCases.recordInteraction(sponsoredContent.callbacks.impressionUrl) }
+            coVerify(exactly = 0) { mozAdsUseCases.recordImpressionInteraction(any()) }
+        }
+
+    @Test
+    fun `GIVEN the ads client is enabled for stories WHEN a sponsored content is clicked THEN record the click with the ads client`() =
+        runTest {
+            every { settings.enableAdsClientForStories } returns true
+            val sponsoredContent = createSponsoredContent(caps = contentCapsForClickedTest)
+            val controller = createController(scope = this)
+
+            controller.handleStoryClicked(
+                sponsoredContent,
+                storyPosition = Triple(2, 3, 4),
+                source = StoriesImpressionSource.HOMEPAGE,
+            )
+            testScheduler.advanceUntilIdle()
+
+            coVerify { mozAdsUseCases.recordClickInteraction(clickUrl = sponsoredContent.callbacks.clickUrl) }
+            coVerify(exactly = 0) { marsUseCases.recordInteraction(any()) }
+        }
+
+    @Test
     fun `WHEN a story is clicked THEN its link is opened`() = runTest {
         val story = PocketRecommendedStory("", "url", "", "", "", 0, 0)
         val controller = createController(scope = this)
@@ -655,6 +705,24 @@ class DefaultPocketStoriesControllerTest {
         assertNotNull(StoriesLibrary.viewed.testGetValue())
     }
 
+    private fun createSponsoredContent(caps: SponsoredContentFrequencyCaps) =
+        SponsoredContent(
+            url = "https://firefox.com",
+            title = "Firefox",
+            callbacks =
+                SponsoredContentCallbacks(
+                    clickUrl = "https://firefox.com/click",
+                    impressionUrl = "https://firefox.com/impression",
+                ),
+            imageUrl = "https://test.com/image1.jpg",
+            domain = "firefox.com",
+            excerpt = "Mozilla Firefox",
+            sponsor = "Mozilla",
+            blockKey = "1",
+            caps = caps,
+            priority = 3,
+        )
+
     private fun createController(
         scope: CoroutineScope,
         appStore: AppStore = AppStore(),
@@ -665,6 +733,7 @@ class DefaultPocketStoriesControllerTest {
             settings = settings,
             fenixBrowserUseCases = fenixBrowserUseCases,
             marsUseCases = marsUseCases,
+            mozAdsUseCases = mozAdsUseCases,
             viewLifecycleScope = scope,
         )
 }

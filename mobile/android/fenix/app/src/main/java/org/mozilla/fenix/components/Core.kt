@@ -646,6 +646,12 @@ class Core(
             context = context,
             pocketStoriesConfig = pocketStoriesConfig,
             crashReporter = crashReporter,
+            adsClientProvider =
+                if (context.components.settings.enableAdsClientForStories) {
+                    context.components.ads.lazyAdsClientProvider
+                } else {
+                    null
+                },
         )
     }
 

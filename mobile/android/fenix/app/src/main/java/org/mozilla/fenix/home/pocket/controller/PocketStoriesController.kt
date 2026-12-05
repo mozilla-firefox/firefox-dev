@@ -8,6 +8,7 @@ import androidx.navigation.NavController
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import mozilla.components.service.mars.MozAdsUseCases
 import mozilla.components.service.pocket.PocketStory
 import mozilla.components.service.pocket.PocketStory.ContentRecommendation
 import mozilla.components.service.pocket.PocketStory.PocketRecommendedStory
@@ -94,6 +95,8 @@ interface PocketStoriesController {
  * @param settings [Settings] used to check the application shared preferences.
  * @param fenixBrowserUseCases [FenixBrowserUseCases] used to open the story when clicked.
  * @param marsUseCases [MARSUseCases] used for handling the sponsored content click and impression recording.
+ * @param mozAdsUseCases [MozAdsUseCases] used for handling the sponsored content click and impression recording when
+ *   the Mozilla Ads Client is enabled for stories.
  * @param viewLifecycleScope The [CoroutineScope] to use for launching coroutines.
  */
 internal class DefaultPocketStoriesController(
@@ -102,6 +105,7 @@ internal class DefaultPocketStoriesController(
     private val settings: Settings,
     private val fenixBrowserUseCases: FenixBrowserUseCases,
     private val marsUseCases: MARSUseCases,
+    private val mozAdsUseCases: MozAdsUseCases,
     private val viewLifecycleScope: CoroutineScope,
 ) : PocketStoriesController {
 
@@ -135,7 +139,11 @@ internal class DefaultPocketStoriesController(
                 )
 
                 viewLifecycleScope.launch {
-                    marsUseCases.recordInteraction(storyShown.callbacks.impressionUrl)
+                    if (settings.enableAdsClientForStories) {
+                        mozAdsUseCases.recordImpressionInteraction(impressionUrl = storyShown.callbacks.impressionUrl)
+                    } else {
+                        marsUseCases.recordInteraction(storyShown.callbacks.impressionUrl)
+                    }
                 }
             }
 
@@ -254,7 +262,11 @@ internal class DefaultPocketStoriesController(
                 )
 
                 viewLifecycleScope.launch {
-                    marsUseCases.recordInteraction(storyClicked.callbacks.clickUrl)
+                    if (settings.enableAdsClientForStories) {
+                        mozAdsUseCases.recordClickInteraction(clickUrl = storyClicked.callbacks.clickUrl)
+                    } else {
+                        marsUseCases.recordInteraction(storyClicked.callbacks.clickUrl)
+                    }
                 }
             }
 
