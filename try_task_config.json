@@ -1,0 +1,18 @@
+{
+    "parameters": {
+        "base_rev": "39977610fa704649981126b363f420c52a4ac2ea",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-android-em-14-x86_64-lite/opt-geckoview-junit-*",
+                "test-android-em-14-x86_64/debug-geckoview-junit-*",
+                "test-android-em-14-x86_64/debug-geckoview-junit-isolated-*",
+                "test-android-em-14-x86_64/opt-geckoview-junit-*"
+            ]
+        }
+    },
+    "version": 2
+}
