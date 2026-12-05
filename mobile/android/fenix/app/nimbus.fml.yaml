@@ -1279,6 +1279,13 @@ features:
         description: If true, Mozilla Ads Client support for Sponsored Stories is enabled.
         type: Boolean
         default: false
+    defaults:
+      - channel: developer
+        value:
+          enabled: true
+      - channel: nightly
+        value:
+          enabled: true
 
   search-optimization-option:
     no-lint: [MISSING_CONTACTS]
