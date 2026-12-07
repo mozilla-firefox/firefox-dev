@@ -28,6 +28,7 @@ const DOC_METRICS = [
   "perfCoalesceMutationEvents",
   "perfProcessHideEvent",
   "perfCoalesceEvents",
+  "perfShutdownChildrenInSubtree",
 ];
 
 const MARKUP = `<p id="p">hello</p>

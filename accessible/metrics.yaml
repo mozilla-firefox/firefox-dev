@@ -426,3 +426,23 @@ a11y:
       - accessibility@mozilla.com
       - mreschenberg@mozilla.com
     expires: 170
+
+  perf_shutdown_children_in_subtree:
+    type: timing_distribution
+    description: >
+      Time spent in shutting down the accessibles of a removed subtree
+      (DocAccessible::ShutdownChildrenInSubtree). The time is totalled
+      over the life of one accessible document and reported once, from
+      an idle task, after the document's accessibility tree shuts down.
+      A subtree is timed once, by its outermost call. The
+      A11Y_ShutdownChildrenInSubtree PerfStats metric also times each
+      nested call.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170

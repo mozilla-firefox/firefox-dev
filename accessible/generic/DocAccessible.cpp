@@ -3235,11 +3235,18 @@ void DocAccessible::UncacheChildrenInSubtree(LocalAccessible* aRoot) {
 }
 
 void DocAccessible::ShutdownChildrenInSubtree(LocalAccessible* aAccessible) {
+  // This can shut down the accessibility service, and with it this document,
+  // which releases its metrics, so hold a strong reference.
+  RefPtr<BatchedPerfMetrics> perfMetrics = mPerfMetrics;
+  ShutdownChildrenInSubtreeInternal(aAccessible, perfMetrics);
+}
+
+void DocAccessible::ShutdownChildrenInSubtreeInternal(
+    LocalAccessible* aAccessible, BatchedPerfMetrics* aPerfMetrics) {
   AUTO_PROFILER_MARKER_TEXT("DocAccessible::ShutdownChildrenInSubtree", A11Y,
                             {}, ""_ns);
-  PerfStats::AutoMetricRecording<
-      PerfStats::Metric::A11Y_ShutdownChildrenInSubtree>
-      autoRecording;
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_ShutdownChildrenInSubtree>
+      autoRecording(aPerfMetrics);
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   MOZ_ASSERT(!nsAccessibilityService::IsShutdown());
@@ -3258,7 +3265,7 @@ void DocAccessible::ShutdownChildrenInSubtree(LocalAccessible* aAccessible) {
     // Don't cross document boundaries. The outerdoc shutdown takes care about
     // its subdocument.
     if (!child->IsDoc()) {
-      ShutdownChildrenInSubtree(child);
+      ShutdownChildrenInSubtreeInternal(child, nullptr);
       if (nsAccessibilityService::IsShutdown()) {
         // If XPCOM is the only consumer (devtools & mochitests), shutting down
         // the child's subtree can cause a11y to shut down because the last

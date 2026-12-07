@@ -718,6 +718,13 @@ class DocAccessible : public HyperTextAccessible,
   void ShutdownChildrenInSubtree(LocalAccessible* aAccessible);
 
   /**
+   * ShutdownChildrenInSubtree for aAccessible. Only the outermost call passes
+   * aPerfMetrics, so a subtree is timed once.
+   */
+  void ShutdownChildrenInSubtreeInternal(LocalAccessible* aAccessible,
+                                         BatchedPerfMetrics* aPerfMetrics);
+
+  /**
    * Return true if the document is a target of document loading events
    * (for example, state busy change or document reload events).
    *

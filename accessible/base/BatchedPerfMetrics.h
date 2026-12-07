@@ -33,7 +33,8 @@ namespace mozilla::a11y {
   MACRO(A11Y_ProcessShowEvent, perf_process_show_event)                  \
   MACRO(A11Y_CoalesceMutationEvents, perf_coalesce_mutation_events)      \
   MACRO(A11Y_ProcessHideEvent, perf_process_hide_event)                  \
-  MACRO(A11Y_CoalesceEvents, perf_coalesce_events)
+  MACRO(A11Y_CoalesceEvents, perf_coalesce_events)                       \
+  MACRO(A11Y_ShutdownChildrenInSubtree, perf_shutdown_children_in_subtree)
 
 /**
  * Totals the time a document spends in each batched metric.
