@@ -27,13 +27,18 @@ const DOC_METRICS = [
   "perfProcessShowEvent",
   "perfCoalesceMutationEvents",
   "perfProcessHideEvent",
+  "perfCoalesceEvents",
 ];
+
+const MARKUP = `<p id="p">hello</p>
+  <div id="check" role="checkbox" aria-checked="false">check</div>
+`;
 
 /**
  * A document reports its timings when its accessibility tree shuts down, which
  * happens here when the browser navigates away.
  */
-addAccessibleTask(`<p id="p">hello</p>`, async function (browser) {
+addAccessibleTask(MARKUP, async function (browser) {
   // Service init runs before this task starts, so it is not tested here.
   Services.fog.testResetFOG();
 
@@ -51,6 +56,14 @@ addAccessibleTask(`<p id="p">hello</p>`, async function (browser) {
     content.document.getElementById("added").remove();
   });
   await hidden;
+
+  info("Coalescing state changes");
+  // CoalesceEvents is only timed when the queue holds an event to coalesce.
+  await SpecialPowers.spawn(browser, [], () => {
+    const check = content.document.getElementById("check");
+    check.setAttribute("aria-checked", "true");
+    check.setAttribute("aria-checked", "false");
+  });
 
   // Other documents can report at any time, so compare sample counts.
   const counts = async () => {

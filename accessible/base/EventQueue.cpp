@@ -186,13 +186,21 @@ bool EventQueue::PushNameOrDescriptionChange(AccEvent* aOrigEvent) {
 
 void EventQueue::CoalesceEvents() {
   AUTO_PROFILER_MARKER_TEXT("EventQueue::CoalesceEvents", A11Y, {}, ""_ns);
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_CoalesceEvents>
-      autoRecording;
-  // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
-
   NS_ASSERTION(mEvents.Length(), "There should be at least one pending event!");
   uint32_t tail = mEvents.Length() - 1;
   AccEvent* tailEvent = mEvents[tail];
+
+  // Most calls have nothing to coalesce. Only add the others to the batch, so
+  // that the rest do not read the clock.
+  const AccEvent::EEventRule rule = tailEvent->mEventRule;
+  const bool canCoalesce =
+      tail > 0 && (rule == AccEvent::eCoalesceOfSameType ||
+                   rule == AccEvent::eCoalesceSelectionChange ||
+                   rule == AccEvent::eCoalesceStateChange ||
+                   rule == AccEvent::eCoalesceTextSelChange);
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_CoalesceEvents> autoRecording(
+      canCoalesce && mDocument ? mDocument->PerfMetrics() : nullptr);
+  // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   switch (tailEvent->mEventRule) {
     case AccEvent::eCoalesceReorder: {

@@ -407,3 +407,22 @@ a11y:
       - accessibility@mozilla.com
       - mreschenberg@mozilla.com
     expires: 170
+
+  perf_coalesce_events:
+    type: timing_distribution
+    description: >
+      Time spent in coalescing queued accessibility events
+      (EventQueue::CoalesceEvents). The time is totalled over the life
+      of one accessible document and reported once, from an idle task,
+      after the document's accessibility tree shuts down. Only calls
+      that have an older event to coalesce with are timed. The
+      A11Y_CoalesceEvents PerfStats metric times every call.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170
