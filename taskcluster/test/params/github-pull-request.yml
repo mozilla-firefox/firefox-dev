@@ -23,7 +23,7 @@ hg_branch: null
 level: '1'
 moz_build_date: '20260326212925'
 next_version: null
-optimize_strategies: null
+optimize_strategies: gecko_taskgraph.optimize:project.pull_request
 optimize_target_tasks: true
 owner: user@example.com
 phabricator_diff: null
@@ -44,7 +44,7 @@ release_type: ''
 repository_type: git
 target_tasks_method: firefox_pull_request_tasks
 tasks_for: github-pull-request
-test_manifest_loader: default
+test_manifest_loader: bugbug
 try_mode: null
 try_task_config: {}
 version: 151.0a1

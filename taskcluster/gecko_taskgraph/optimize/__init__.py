@@ -148,10 +148,16 @@ class project:
     """Strategy overrides that apply to beta."""
 
     pull_request = {
+        "test": Any(
+            "skip-unless-schedules",
+            "bugbug-reduced-manifests-config-selection-very-high-max-10",
+            split_args=split_bugbug_arg,
+        ),
         "upload-symbols": Alias("always"),
         "reprocess-symbols": Alias("always"),
     }
-    """Strategy overrides that apply to pull requests."""
+    """Strategy overrides that apply to pull requests: only the tests bugbug
+    selects with a very high confidence run."""
 
 
 class experimental:

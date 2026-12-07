@@ -31,11 +31,13 @@ from gecko_taskgraph.util.attributes import (
     match_run_on_projects,
     match_run_on_repo_type,
 )
+from gecko_taskgraph.util.bugbug import SUPPORTED_PROJECTS
 from gecko_taskgraph.util.constants import TEST_KINDS
 from gecko_taskgraph.util.hg import find_hg_revision_push_info, get_hg_commit_message
 from gecko_taskgraph.util.perftest import is_detect_task
 from gecko_taskgraph.util.platforms import platform_family
 from gecko_taskgraph.util.taskcluster import find_task, insert_index
+from gecko_taskgraph.util.workertypes import HARDWARE_PROVISIONERS
 
 logger = logging.getLogger(__name__)
 
@@ -1455,6 +1457,41 @@ def target_tasks_release_simulation(full_task_graph, parameters, graph_config):
     ]
 
 
+def code_review_test_tasks(full_task_graph, parameters, graph_config):
+    """Select the test tasks bugbug can pick from when the code review push
+    uses the `bugbug` test manifest loader: those that would run on autoland,
+    as `mach try auto` selects them, optimized through the `test` strategy and
+    outside the hardware pools. Nothing is selected if bugbug doesn't support
+    the project, as no test would be optimized away."""
+    if parameters["test_manifest_loader"] != "bugbug":
+        return []
+
+    if parameters["project"] not in SUPPORTED_PROJECTS:
+        logger.warning(
+            f"bugbug doesn't support the '{parameters['project']}' project, "
+            "not selecting any code review tests."
+        )
+        return []
+
+    def filter(task):
+        return (
+            task.kind in TEST_KINDS
+            and "test" in (task.optimization or {})
+            and task.task.get("provisionerId") not in HARDWARE_PROVISIONERS
+            and filter_by_uncommon_try_tasks(task.label)
+            and filter_out_shippable(task)
+        )
+
+    autoland_parameters = dict(parameters, project="autoland")
+    return [
+        l
+        for l in target_tasks_default(
+            full_task_graph, autoland_parameters, graph_config
+        )
+        if filter(full_task_graph[l])
+    ]
+
+
 @register_target_task("codereview")
 def target_tasks_codereview(full_task_graph, parameters, graph_config):
     """Select all code review tasks needed to produce a report"""
@@ -1473,7 +1510,9 @@ def target_tasks_codereview(full_task_graph, parameters, graph_config):
 
         return False
 
-    return [l for l, t in full_task_graph.tasks.items() if filter(t)]
+    return [
+        l for l, t in full_task_graph.tasks.items() if filter(t)
+    ] + code_review_test_tasks(full_task_graph, parameters, graph_config)
 
 
 @register_target_task("codereview-build-test")
@@ -2046,4 +2085,4 @@ def target_firefox_pull_requests(full_task_graph, parameters, graph_config):
         elif not standard_filter(task, parameters):
             continue
 
-    return labels
+    return labels + code_review_test_tasks(full_task_graph, parameters, graph_config)
