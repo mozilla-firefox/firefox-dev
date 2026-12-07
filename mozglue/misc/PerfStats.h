@@ -170,6 +170,12 @@ class PerfStats {
     RecordMeasurementCounterInternal(aMetric, aIncrementAmount);
   }
 
+  // This may be called off the main thread.
+  static bool IsCollecting(Metric aMetric) {
+    return detail::sPerfStatsCollectionMask &
+           (MetricMask(1) << static_cast<MetricMask>(aMetric));
+  }
+
   template <Metric N>
   class AutoMetricRecording {
    public:

@@ -167,3 +167,38 @@ a11y:
     notification_emails:
       - asurkov@mozilla.com
     expires: never
+
+  perf_do_initial_update:
+    type: timing_distribution
+    description: >
+      Time spent in building the initial accessibility tree of a
+      document (DocAccessible::DoInitialUpdate). The time is totalled
+      over the life of one accessible document and reported once, from
+      an idle task, after the document's accessibility tree shuts down.
+      Mirrors the A11Y_DoInitialUpdate PerfStats metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170
+
+  perf_accessibility_service_init:
+    type: timing_distribution
+    description: >
+      Time spent in starting the accessibility service
+      (nsAccessibilityService::Init). Reported once per accessibility
+      service start, from an idle task. Mirrors the
+      A11Y_AccessibilityServiceInit PerfStats metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170

@@ -8,6 +8,7 @@
 #include "AccEvent.h"
 #include "HyperTextAccessible.h"
 #include "mozilla/UniquePtr.h"
+#include "mozilla/a11y/BatchedPerfMetrics.h"
 #include "nsAccessibilityService.h"
 #include "nsClassHashtable.h"
 #include "nsIDocumentObserver.h"
@@ -399,6 +400,12 @@ class DocAccessible : public HyperTextAccessible,
    * Return a notification controller associated with the document.
    */
   NotificationController* Controller() const { return mNotificationController; }
+
+  /**
+   * Return the timings this document batches for Glean, or null once the
+   * document is shut down.
+   */
+  BatchedPerfMetrics* PerfMetrics() const { return mPerfMetrics; }
 
   /**
    * If this document is in a content process return the object responsible for
@@ -901,6 +908,8 @@ class DocAccessible : public HyperTextAccessible,
    * Used to process notification from core and accessible events.
    */
   RefPtr<NotificationController> mNotificationController;
+
+  RefPtr<BatchedPerfMetrics> mPerfMetrics;
   friend class EventTree;
   friend class NotificationController;
 

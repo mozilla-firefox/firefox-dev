@@ -93,6 +93,7 @@ DocAccessible::DocAccessible(dom::Document* aDocument,
       mViewportCacheDirty(false),
       mLoadEventType(0),
       mPrevStateBits(0),
+      mPerfMetrics(MakeRefPtr<BatchedPerfMetrics>()),
       mPresShell(aPresShell),
       mIPCDoc(nullptr) {
   mGenericTypes |= eDocument;
@@ -691,6 +692,8 @@ void DocAccessible::Shutdown() {
   }
 
   HyperTextAccessible::Shutdown();
+
+  mPerfMetrics = nullptr;
 
   MOZ_ASSERT(GetAccService());
   GetAccService()->NotifyOfDocumentShutdown(this, mDocumentNode);
@@ -1908,8 +1911,11 @@ void DocAccessible::NotifyOfLoading(bool aIsReloading) {
 
 void DocAccessible::DoInitialUpdate() {
   AUTO_PROFILER_MARKER_UNTYPED("DocAccessible::DoInitialUpdate", A11Y, {});
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_DoInitialUpdate>
-      autoRecording;
+  // This runs once per document, so hold a strong reference instead of
+  // proving that building the tree cannot shut the document down.
+  RefPtr<BatchedPerfMetrics> perfMetrics = mPerfMetrics;
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_DoInitialUpdate> autoRecording(
+      perfMetrics);
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   if (nsCoreUtils::IsTopLevelContentDocInProcess(mDocumentNode)) {

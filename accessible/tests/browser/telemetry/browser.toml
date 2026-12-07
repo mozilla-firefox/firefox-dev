@@ -3,3 +3,9 @@ subsuite = "a11y"
 
 ["browser_HCM_telemetry.js"]
 support-files = ["!/browser/components/preferences/tests/head-common.js"]
+
+["browser_batched_perf_metrics.js"]
+support-files = [
+  "!/accessible/tests/browser/shared-head.js",
+  "!/accessible/tests/mochitest/*.js",
+]
