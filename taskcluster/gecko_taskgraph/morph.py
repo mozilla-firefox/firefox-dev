@@ -191,6 +191,54 @@ def skip_dontbuild(taskgraph, label_to_taskid, parameters, graph_config):
 
 
 @register_morph
+def add_code_review_build_test_dependencies(
+    taskgraph, label_to_taskid, parameters, graph_config
+):
+    """
+    When a code review push runs the tests bugbug selects, make
+    `code-review-build-test-issues` depend on every task left in the graph,
+    except the code-review tasks and the tasks `code-review-issues` waits on.
+    It then resolves only once the selected tests, and every build or other
+    task they need, have resolved.
+    """
+    if parameters.get("test_manifest_loader") != "bugbug":
+        return taskgraph, label_to_taskid
+
+    ending_id = label_to_taskid.get("code-review-build-test-issues")
+    if ending_id not in taskgraph.tasks:
+        return taskgraph, label_to_taskid
+
+    ending = taskgraph.tasks[ending_id]
+    issues_id = label_to_taskid.get("code-review-issues")
+    skip = set(ending.dependencies.values())
+    if issues_id in taskgraph.tasks:
+        skip |= set(taskgraph.tasks[issues_id].dependencies.values())
+
+    added = {
+        task.label: task_id
+        for task_id, task in sorted(
+            taskgraph.tasks.items(), key=lambda item: item[1].label
+        )
+        if task.kind != "code-review" and task_id not in skip
+    }
+    if not added:
+        return taskgraph, label_to_taskid
+
+    ending.dependencies.update(added)
+    ending.task["dependencies"] = sorted(
+        set(ending.task.get("dependencies", [])) | set(added.values())
+    )
+    edges = set(taskgraph.graph.edges) | {
+        (ending_id, task_id, label) for label, task_id in added.items()
+    }
+    logger.info(f"Added {len(added)} dependencies to code-review-build-test-issues")
+    return (
+        TaskGraph(taskgraph.tasks, Graph(frozenset(taskgraph.tasks), edges)),
+        label_to_taskid,
+    )
+
+
+@register_morph
 def add_index_tasks(taskgraph, label_to_taskid, parameters, graph_config):
     """
     The TaskCluster queue only allows 64 routes on a task. In the event a task

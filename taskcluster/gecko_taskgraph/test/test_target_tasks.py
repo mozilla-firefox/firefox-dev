@@ -934,5 +934,144 @@ def test_try_auto_excludes_beetmover_integration(platform):
     ) == set(tasks)
 
 
+def _code_review_task(
+    label, kind, attributes=None, optimization=None, provisioner="gecko-t"
+):
+    return Task(
+        kind=kind,
+        label=label,
+        attributes={"run_on_projects": ["autoland"], **(attributes or {})},
+        task={"provisionerId": provisioner},
+        optimization=optimization,
+    )
+
+
+CODE_REVIEW_TASKS = {
+    task.label: task
+    for task in (
+        _code_review_task("code-review-issues", "code-review"),
+        _code_review_task("code-review-build-test-issues", "code-review"),
+        _code_review_task(
+            "source-test-mozlint-eslint", "source-test", {"code-review": True}
+        ),
+        _code_review_task(
+            "build-linux64/opt",
+            "build",
+            {"code-review-build-test": True},
+            {"build": None},
+        ),
+        _code_review_task(
+            "test-linux64/opt-mochitest-1", "mochitest", optimization={"test": None}
+        ),
+        _code_review_task(
+            "test-linux64/opt-xpcshell-1", "test", optimization={"test": None}
+        ),
+        _code_review_task(
+            "test-linux64-shippable/opt-xpcshell-1",
+            "test",
+            {"shippable": True},
+            {"test": None},
+        ),
+        _code_review_task(
+            "test-linux64/opt-mochitest-central-only-1",
+            "mochitest",
+            {"run_on_projects": ["mozilla-central"]},
+            {"test": None},
+        ),
+        _code_review_task(
+            "test-linux64-ccov/opt-xpcshell-1", "test", optimization={"test": None}
+        ),
+        _code_review_task(
+            "test-linux64/opt-talos-g1",
+            "test",
+            optimization={"perf-cadence-default": None},
+        ),
+        _code_review_task(
+            "test-linux64/opt-xpcshell-backstop-1",
+            "test",
+            optimization={"test-backstop": None},
+        ),
+        _code_review_task(
+            "test-linux64/opt-test-verify", "test", optimization={"test-verify": None}
+        ),
+        _code_review_task(
+            "test-macosx1500-aarch64/opt-mochitest-1",
+            "mochitest",
+            optimization={"test": None},
+            provisioner="releng-hardware",
+        ),
+        _code_review_task(
+            "test-android-a55-14-0-aarch64/opt-mochitest-1",
+            "mochitest",
+            optimization={"test": None},
+            provisioner="proj-autophone",
+        ),
+    )
+}
+
+CODE_REVIEW_ANALYSIS_LABELS = {
+    "code-review-issues",
+    "code-review-build-test-issues",
+    "source-test-mozlint-eslint",
+    "build-linux64/opt",
+}
+
+CODE_REVIEW_TEST_LABELS = {
+    "test-linux64/opt-mochitest-1",
+    "test-linux64/opt-xpcshell-1",
+}
+
+
+@pytest.mark.parametrize(
+    "method,params",
+    (
+        pytest.param(
+            "codereview",
+            {
+                "project": "try",
+                "repository_type": "git",
+                "tasks_for": "github-push",
+                "head_ref": "refs/heads/codereview",
+            },
+            id="codereview",
+        ),
+    ),
+)
+@pytest.mark.parametrize(
+    "test_manifest_loader,supported_project,expected",
+    (
+        pytest.param("default", True, CODE_REVIEW_ANALYSIS_LABELS, id="default_loader"),
+        pytest.param(
+            "bugbug",
+            True,
+            CODE_REVIEW_ANALYSIS_LABELS | CODE_REVIEW_TEST_LABELS,
+            id="bugbug_loader",
+        ),
+        pytest.param(
+            "bugbug",
+            False,
+            CODE_REVIEW_ANALYSIS_LABELS,
+            id="bugbug_loader_unsupported_project",
+        ),
+    ),
+)
+def test_code_review_target_tasks(
+    method, params, test_manifest_loader, supported_project, expected
+):
+    graph = TaskGraph(
+        CODE_REVIEW_TASKS, Graph(nodes=set(CODE_REVIEW_TASKS), edges=set())
+    )
+    params = dict(
+        params,
+        test_manifest_loader=test_manifest_loader,
+        hg_branch="default",
+        try_task_config={},
+    )
+    if not supported_project:
+        params["project"] = "firefox-crb"
+
+    assert set(get_method(method)(graph, params, {})) == expected
+
+
 if __name__ == "__main__":
     main()

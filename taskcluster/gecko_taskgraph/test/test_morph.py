@@ -310,5 +310,87 @@ def test_add_code_coverage_task(
         assert set(task.dependencies.keys()) == {"ccov-test-1", "ccov-test-2"}
 
 
+def _optimized_code_review_graph(include_ending=True):
+    tasks = [
+        Task(kind="source-test", label="lint", attributes={}, task={}),
+        Task(kind="build", label="build", attributes={}, task={}),
+        Task(kind="build", label="build-asan", attributes={}, task={}),
+        Task(kind="mochitest", label="test", attributes={}, task={}),
+        Task(kind="mochitest", label="test-asan", attributes={}, task={}),
+        Task(
+            kind="code-review",
+            label="code-review-issues",
+            attributes={},
+            task={"dependencies": ["lint-tid"]},
+            dependencies={"lint": "lint-tid"},
+        ),
+    ]
+    if include_ending:
+        tasks.append(
+            Task(
+                kind="code-review",
+                label="code-review-build-test-issues",
+                attributes={},
+                task={"dependencies": ["build-tid"]},
+                dependencies={"build": "build-tid"},
+            )
+        )
+    for task in tasks:
+        task.task_id = f"{task.label}-tid"
+    edges = {
+        (task.task_id, dep, name)
+        for task in tasks
+        for name, dep in task.dependencies.items()
+    }
+    by_id = {task.task_id: task for task in tasks}
+    return (
+        TaskGraph(by_id, Graph(frozenset(by_id), edges)),
+        {task.label: task.task_id for task in tasks},
+    )
+
+
+@pytest.mark.parametrize(
+    "test_manifest_loader,include_ending,expected",
+    (
+        pytest.param("default", True, {"build"}, id="default loader"),
+        pytest.param(
+            "bugbug",
+            True,
+            {"build", "build-asan", "test", "test-asan"},
+            id="bugbug loader",
+        ),
+        pytest.param("bugbug", False, None, id="no ending task"),
+    ),
+)
+def test_add_code_review_build_test_dependencies(
+    graph_config, test_manifest_loader, include_ending, expected
+):
+    taskgraph, label_to_taskid = _optimized_code_review_graph(include_ending)
+    original_edges = set(taskgraph.graph.edges)
+    params = Parameters(strict=False, test_manifest_loader=test_manifest_loader)
+
+    taskgraph, label_to_taskid = morph.add_code_review_build_test_dependencies(
+        taskgraph, label_to_taskid, params, graph_config
+    )
+
+    issues = taskgraph.tasks["code-review-issues-tid"]
+    assert issues.dependencies == {"lint": "lint-tid"}
+    if expected is None:
+        assert "code-review-build-test-issues" not in label_to_taskid
+        assert set(taskgraph.graph.edges) == original_edges
+        return
+
+    ending = taskgraph.tasks[label_to_taskid["code-review-build-test-issues"]]
+    expected_ids = {f"{label}-tid" for label in expected}
+    assert set(ending.dependencies) == expected
+    assert set(ending.dependencies.values()) == expected_ids
+    assert ending.task["dependencies"] == sorted(expected_ids)
+    assert {
+        right
+        for left, right, _ in taskgraph.graph.edges
+        if left == "code-review-build-test-issues-tid"
+    } == expected_ids
+
+
 if __name__ == "__main__":
     main()
