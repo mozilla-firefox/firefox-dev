@@ -1,0 +1,19 @@
+{
+    "parameters": {
+        "base_rev": "1f33ef717c9d8db6506e3205cdd37980c51ee3c4",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 20,
+            "tasks": [
+                "test-linux2404-64-shippable/opt-talos-perf-reftest",
+                "test-linux2404-64-shippable/opt-talos-perf-reftest-swr",
+                "test-macosx1500-aarch64-shippable/opt-talos-perf-reftest-singletons",
+                "test-macosx1500-aarch64-shippable/opt-talos-webgl"
+            ]
+        }
+    },
+    "version": 2
+}
