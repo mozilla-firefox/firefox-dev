@@ -446,3 +446,21 @@ a11y:
       - accessibility@mozilla.com
       - mreschenberg@mozilla.com
     expires: 170
+
+  perf_platform_show_hide_event:
+    type: timing_distribution
+    description: >
+      Time spent in notifying the platform accessibility API of a show
+      or hide event (PlatformShowHideEvent). The time is totalled over
+      the life of one accessible document and reported once, from an
+      idle task, after the document's accessibility tree shuts down.
+      Mirrors the A11Y_PlatformShowHideEvent PerfStats metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170

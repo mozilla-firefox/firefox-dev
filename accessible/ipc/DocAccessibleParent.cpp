@@ -254,9 +254,8 @@ mozilla::ipc::IPCResult DocAccessibleParent::ProcessShowEvent(
   {
     // Scope for PerfStats
     AUTO_PROFILER_MARKER_TEXT("a11y::PlatformShowHideEvent", A11Y, {}, ""_ns);
-    PerfStats::AutoMetricRecording<
-        PerfStats::Metric::A11Y_PlatformShowHideEvent>
-        autoRecording;
+    AutoBatchedPerfMetric<PerfStats::Metric::A11Y_PlatformShowHideEvent>
+        autoRecording(perfMetrics);
     // WITHIN THIS SCOPE, DO NOT ADD CODE ABOVE THIS BLOCK:
     // THIS CODE IS MEASURING TIMINGS.
     PlatformShowHideEvent(root, rootParent, true, aFromUser);
@@ -484,9 +483,8 @@ mozilla::ipc::IPCResult DocAccessibleParent::ProcessHideEvent(
   {
     // Scope for PerfStats
     AUTO_PROFILER_MARKER_TEXT("a11y::PlatformShowHideEvent", A11Y, {}, ""_ns);
-    PerfStats::AutoMetricRecording<
-        PerfStats::Metric::A11Y_PlatformShowHideEvent>
-        autoRecording;
+    AutoBatchedPerfMetric<PerfStats::Metric::A11Y_PlatformShowHideEvent>
+        autoRecording(perfMetrics);
     // WITHIN THIS SCOPE, DO NOT ADD CODE ABOVE THIS BLOCK:
     // THIS CODE IS MEASURING TIMINGS.
     PlatformShowHideEvent(root, parent, false, aFromUser);

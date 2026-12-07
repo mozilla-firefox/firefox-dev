@@ -1041,9 +1041,11 @@ nsresult LocalAccessible::HandleAccEvent(AccEvent* aEvent) {
     case nsIAccessibleEvent::EVENT_SHOW: {
       // Scope for PerfStats
       AUTO_PROFILER_MARKER_TEXT("a11y::PlatformShowHideEvent", A11Y, {}, ""_ns);
-      PerfStats::AutoMetricRecording<
-          PerfStats::Metric::A11Y_PlatformShowHideEvent>
-          autoRecording;
+      // PlatformShowHideEvent runs platform code, so hold a strong reference.
+      RefPtr<BatchedPerfMetrics> perfMetrics =
+          mDoc ? mDoc->PerfMetrics() : nullptr;
+      AutoBatchedPerfMetric<PerfStats::Metric::A11Y_PlatformShowHideEvent>
+          autoRecording(perfMetrics);
       // WITHIN THIS SCOPE, DO NOT ADD CODE ABOVE THIS BLOCK:
       // THIS CODE IS MEASURING TIMINGS.
       PlatformShowHideEvent(target, target->LocalParent(), true,
@@ -1053,9 +1055,11 @@ nsresult LocalAccessible::HandleAccEvent(AccEvent* aEvent) {
     case nsIAccessibleEvent::EVENT_HIDE: {
       // Scope for PerfStats
       AUTO_PROFILER_MARKER_TEXT("a11y::PlatformShowHideEvent", A11Y, {}, ""_ns);
-      PerfStats::AutoMetricRecording<
-          PerfStats::Metric::A11Y_PlatformShowHideEvent>
-          autoRecording;
+      // PlatformShowHideEvent runs platform code, so hold a strong reference.
+      RefPtr<BatchedPerfMetrics> perfMetrics =
+          mDoc ? mDoc->PerfMetrics() : nullptr;
+      AutoBatchedPerfMetric<PerfStats::Metric::A11Y_PlatformShowHideEvent>
+          autoRecording(perfMetrics);
       // WITHIN THIS SCOPE, DO NOT ADD CODE ABOVE THIS BLOCK:
       // THIS CODE IS MEASURING TIMINGS.
       PlatformShowHideEvent(target, target->LocalParent(), false,

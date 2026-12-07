@@ -19,22 +19,23 @@ namespace mozilla::a11y {
 
 // The accessibility PerfStats metrics that are also reported to Glean, with
 // the name of the matching metric in accessible/metrics.yaml.
-#define FOR_EACH_A11Y_BATCHED_PERF_METRIC(MACRO)                         \
-  MACRO(A11Y_DoInitialUpdate, perf_do_initial_update)                    \
-  MACRO(A11Y_AccessibilityServiceInit, perf_accessibility_service_init)  \
-  MACRO(A11Y_ProcessQueuedCacheUpdate, perf_process_queued_cache_update) \
-  MACRO(A11Y_SendCache, perf_send_cache)                                 \
-  MACRO(A11Y_RecvCache, perf_recv_cache)                                 \
-  MACRO(A11Y_WillRefresh, perf_will_refresh)                             \
-  MACRO(A11Y_ContentRemovedNode, perf_content_removed_node)              \
-  MACRO(A11Y_ContentRemovedAcc, perf_content_removed_acc)                \
-  MACRO(A11Y_PruneOrInsertSubtree, perf_prune_or_insert_subtree)         \
-  MACRO(A11Y_ShowEvent, perf_show_event)                                 \
-  MACRO(A11Y_ProcessShowEvent, perf_process_show_event)                  \
-  MACRO(A11Y_CoalesceMutationEvents, perf_coalesce_mutation_events)      \
-  MACRO(A11Y_ProcessHideEvent, perf_process_hide_event)                  \
-  MACRO(A11Y_CoalesceEvents, perf_coalesce_events)                       \
-  MACRO(A11Y_ShutdownChildrenInSubtree, perf_shutdown_children_in_subtree)
+#define FOR_EACH_A11Y_BATCHED_PERF_METRIC(MACRO)                           \
+  MACRO(A11Y_DoInitialUpdate, perf_do_initial_update)                      \
+  MACRO(A11Y_AccessibilityServiceInit, perf_accessibility_service_init)    \
+  MACRO(A11Y_ProcessQueuedCacheUpdate, perf_process_queued_cache_update)   \
+  MACRO(A11Y_SendCache, perf_send_cache)                                   \
+  MACRO(A11Y_RecvCache, perf_recv_cache)                                   \
+  MACRO(A11Y_WillRefresh, perf_will_refresh)                               \
+  MACRO(A11Y_ContentRemovedNode, perf_content_removed_node)                \
+  MACRO(A11Y_ContentRemovedAcc, perf_content_removed_acc)                  \
+  MACRO(A11Y_PruneOrInsertSubtree, perf_prune_or_insert_subtree)           \
+  MACRO(A11Y_ShowEvent, perf_show_event)                                   \
+  MACRO(A11Y_ProcessShowEvent, perf_process_show_event)                    \
+  MACRO(A11Y_CoalesceMutationEvents, perf_coalesce_mutation_events)        \
+  MACRO(A11Y_ProcessHideEvent, perf_process_hide_event)                    \
+  MACRO(A11Y_CoalesceEvents, perf_coalesce_events)                         \
+  MACRO(A11Y_ShutdownChildrenInSubtree, perf_shutdown_children_in_subtree) \
+  MACRO(A11Y_PlatformShowHideEvent, perf_platform_show_hide_event)
 
 /**
  * Totals the time a document spends in each batched metric.
