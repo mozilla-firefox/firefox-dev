@@ -473,10 +473,11 @@ def get_decision_parameters(graph_config, options):
         )
         parameters.update(PER_PROJECT_PARAMETERS["default"])
 
-    if parameters.get("tasks_for", "").startswith("github-pull-request"):
+    if is_pull_request(parameters):
         parameters["optimize_strategies"] = (
             "gecko_taskgraph.optimize:project.pull_request"
         )
+        parameters["test_manifest_loader"] = "bugbug"
 
     # `target_tasks_method` has higher precedence than `project` parameters
     if options.get("target_tasks_method"):
@@ -656,7 +657,7 @@ def uses_bugbug(options):
     the parameters are resolved."""
     if options["project"] not in SUPPORTED_PROJECTS:
         return False
-    if options["project"] == "autoland":
+    if options["project"] == "autoland" or is_pull_request(options):
         return True
     if not options.get("allow_parameter_override"):
         return False
@@ -669,6 +670,10 @@ def uses_bugbug(options):
         task_config.get("version") == 2
         and task_config["parameters"].get("test_manifest_loader") == "bugbug"
     )
+
+
+def is_pull_request(parameters):
+    return parameters.get("tasks_for", "").startswith("github-pull-request")
 
 
 def set_try_config(parameters, task_config_file):

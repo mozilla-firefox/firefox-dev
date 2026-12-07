@@ -1035,6 +1035,16 @@ CODE_REVIEW_TEST_LABELS = {
             },
             id="codereview",
         ),
+        pytest.param(
+            "firefox_pull_request_tasks",
+            {
+                "project": "try",
+                "repository_type": "git",
+                "tasks_for": "github-pull-request",
+                "head_ref": "refs/heads/my-pr",
+            },
+            id="pull_request",
+        ),
     ),
 )
 @pytest.mark.parametrize(

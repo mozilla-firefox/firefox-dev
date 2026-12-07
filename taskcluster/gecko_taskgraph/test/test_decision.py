@@ -308,6 +308,50 @@ def test_decision_parameters_git_files_changed_base(mock_get_repository, options
     assert params["files_changed"] == ["python/mozboot/mozboot/debian.py"]
 
 
+@patch("gecko_taskgraph.decision.get_repository")
+@pytest.mark.parametrize(
+    "tasks_for,expected",
+    (
+        pytest.param(
+            "github-push",
+            {"test_manifest_loader": "default", "optimize_strategies": None},
+            id="push",
+        ),
+        pytest.param(
+            "github-pull-request",
+            {
+                "test_manifest_loader": "bugbug",
+                "optimize_strategies": "gecko_taskgraph.optimize:project.pull_request",
+            },
+            id="pull_request",
+        ),
+    ),
+)
+def test_decision_parameters_pull_request_tests(
+    mock_get_repository, options, tasks_for, expected
+):
+    mock_repo = MagicMock()
+    mock_repo.NULL_REVISION = "0" * 40
+    mock_repo.get_commit_message.return_value = "commit message"
+    mock_repo.get_changed_files.return_value = []
+    mock_repo.get_note.return_value = None
+    mock_get_repository.return_value = mock_repo
+
+    opts = {
+        **options,
+        "base_repository": "https://github.com/mozilla-firefox/firefox-crb",
+        "head_repository": "https://github.com/mozilla-firefox/firefox-crb",
+        "project": "firefox-crb",
+        "repository_type": "git",
+        "tasks_for": tasks_for,
+    }
+    with MockedOpen({TTC_FILE: None}):
+        params = decision.get_decision_parameters(FAKE_GRAPH_CONFIG, opts)
+
+    for key, value in expected.items():
+        assert params[key] == value, f"key {key} does not match!"
+
+
 @patch("gecko_taskgraph.decision.get_hg_revision_metadata")
 @patch("gecko_taskgraph.decision.get_repository")
 @patch("gecko_taskgraph.decision.get_changed_files")
@@ -521,6 +565,19 @@ def test_build_decision_perfherder_data(
 def test_uses_bugbug(project, override, ttc, expected):
     options = {"project": project, "allow_parameter_override": override}
     with MockedOpen({TTC_FILE: json.dumps(ttc) if ttc is not None else None}):
+        assert decision.uses_bugbug(options) == expected
+
+
+@pytest.mark.parametrize(
+    "project,expected", (("try", True), ("firefox", False)), ids=("try", "firefox")
+)
+def test_uses_bugbug_pull_request(project, expected):
+    options = {
+        "project": project,
+        "tasks_for": "github-pull-request",
+        "allow_parameter_override": False,
+    }
+    with MockedOpen({TTC_FILE: None}):
         assert decision.uses_bugbug(options) == expected
 
 

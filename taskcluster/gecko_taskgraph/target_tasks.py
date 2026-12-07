@@ -2085,4 +2085,4 @@ def target_firefox_pull_requests(full_task_graph, parameters, graph_config):
         elif not standard_filter(task, parameters):
             continue
 
-    return labels
+    return labels + code_review_test_tasks(full_task_graph, parameters, graph_config)
