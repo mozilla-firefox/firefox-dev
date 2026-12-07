@@ -1,0 +1,26 @@
+{
+    "parameters": {
+        "base_rev": "4158417dea796e9d702a01e278d551921d77e9a8",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "ab": {
+                "base-revision": "ef6b2780490e80294e649efc0422a0893664b049"
+            },
+            "disable-pgo": true,
+            "env": {
+                "PERF_BASE_REVISION": "ef6b2780490e80294e649efc0422a0893664b049",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": {
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ab": 2,
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ba": 2
+            },
+            "tasks": [
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ab",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ba"
+            ],
+            "use-artifact-builds": true
+        }
+    },
+    "version": 2
+}
