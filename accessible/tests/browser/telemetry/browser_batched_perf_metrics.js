@@ -14,7 +14,12 @@ loadScripts(
 );
 
 // Metrics a document reports to Glean when its accessibility tree shuts down.
-const DOC_METRICS = ["perfDoInitialUpdate"];
+const DOC_METRICS = [
+  "perfDoInitialUpdate",
+  "perfProcessQueuedCacheUpdate",
+  "perfSendCache",
+  "perfRecvCache",
+];
 
 /**
  * A document reports its timings when its accessibility tree shuts down, which

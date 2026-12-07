@@ -3554,10 +3554,6 @@ AccGroupInfo* LocalAccessible::GetOrCreateGroupInfo() {
 void LocalAccessible::SendCache(uint64_t aCacheDomain,
                                 CacheUpdateType aUpdateType,
                                 bool aAppendEventData) {
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_SendCache>
-      autoRecording;
-  // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
-
   if (!IPCAccessibilityActive() || !Document()) {
     return;
   }
@@ -3578,6 +3574,10 @@ void LocalAccessible::SendCache(uint64_t aCacheDomain,
     MOZ_ASSERT(IsDoc(), "Called on a non-DocAccessible but IPCDoc is null");
     return;
   }
+
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_SendCache> autoRecording(
+      mDoc->PerfMetrics());
+  // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   RefPtr<AccAttributes> fields =
       BundleFieldsForCache(domainsToSend, aUpdateType);

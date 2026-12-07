@@ -7,6 +7,7 @@
 
 #include <utility>
 
+#include "mozilla/a11y/BatchedPerfMetrics.h"
 #include "mozilla/a11y/PDocAccessibleParent.h"
 #include "mozilla/a11y/RemoteAccessible.h"
 #include "mozilla/dom/BrowserBridgeParent.h"
@@ -456,6 +457,8 @@ class DocAccessibleParent : public RemoteAccessible,
   bool mIsCaretAtEndOfLine;
   LayoutDeviceIntRect mCaretRect;
   nsTArray<TextRangeData> mTextSelections;
+
+  RefPtr<BatchedPerfMetrics> mPerfMetrics = MakeRefPtr<BatchedPerfMetrics>();
 
   static uint64_t sMaxDocID;
   static nsTHashMap<nsUint64HashKey, DocAccessibleParent*>& LiveDocs() {

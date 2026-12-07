@@ -202,3 +202,58 @@ a11y:
       - accessibility@mozilla.com
       - mreschenberg@mozilla.com
     expires: 170
+
+  perf_process_queued_cache_update:
+    type: timing_distribution
+    description: >
+      Time spent in sending queued cache updates for a document to the
+      parent process (DocAccessible::ProcessQueuedCacheUpdates). The
+      time is totalled over the life of one accessible document and
+      reported once, from an idle task, after the document's
+      accessibility tree shuts down. Mirrors the
+      A11Y_ProcessQueuedCacheUpdate PerfStats metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170
+
+  perf_send_cache:
+    type: timing_distribution
+    description: >
+      Time spent in serializing cache data for an accessible
+      (LocalAccessible::SendCache). The time is totalled over the life
+      of one accessible document and reported once, from an idle task,
+      after the document's accessibility tree shuts down. Mirrors the
+      A11Y_SendCache PerfStats metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170
+
+  perf_recv_cache:
+    type: timing_distribution
+    description: >
+      Time spent in applying cache data received from a content process
+      (DocAccessibleParent::RecvCache). The time is totalled over the
+      life of one accessible document and reported once, from an idle
+      task, after the document's accessibility tree shuts down. Mirrors
+      the A11Y_RecvCache PerfStats metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170

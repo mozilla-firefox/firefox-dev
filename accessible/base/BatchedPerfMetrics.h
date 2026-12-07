@@ -19,9 +19,12 @@ namespace mozilla::a11y {
 
 // The accessibility PerfStats metrics that are also reported to Glean, with
 // the name of the matching metric in accessible/metrics.yaml.
-#define FOR_EACH_A11Y_BATCHED_PERF_METRIC(MACRO)      \
-  MACRO(A11Y_DoInitialUpdate, perf_do_initial_update) \
-  MACRO(A11Y_AccessibilityServiceInit, perf_accessibility_service_init)
+#define FOR_EACH_A11Y_BATCHED_PERF_METRIC(MACRO)                         \
+  MACRO(A11Y_DoInitialUpdate, perf_do_initial_update)                    \
+  MACRO(A11Y_AccessibilityServiceInit, perf_accessibility_service_init)  \
+  MACRO(A11Y_ProcessQueuedCacheUpdate, perf_process_queued_cache_update) \
+  MACRO(A11Y_SendCache, perf_send_cache)                                 \
+  MACRO(A11Y_RecvCache, perf_recv_cache)
 
 /**
  * Totals the time a document spends in each batched metric.

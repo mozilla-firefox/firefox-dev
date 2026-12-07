@@ -1800,9 +1800,8 @@ void DocAccessible::ProcessInvalidationList() {
 void DocAccessible::ProcessQueuedCacheUpdates(uint64_t aInitialDomains) {
   AUTO_PROFILER_MARKER_UNTYPED("DocAccessible::ProcessQueuedCacheUpdates", A11Y,
                                {});
-  PerfStats::AutoMetricRecording<
-      PerfStats::Metric::A11Y_ProcessQueuedCacheUpdate>
-      autoRecording;
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_ProcessQueuedCacheUpdate>
+      autoRecording(mPerfMetrics);
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   nsTArray<CacheData> data;

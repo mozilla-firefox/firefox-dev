@@ -847,14 +847,16 @@ mozilla::ipc::IPCResult DocAccessibleParent::RecvCache(
     const mozilla::a11y::CacheUpdateType& aUpdateType,
     nsTArray<CacheData>&& aData) {
   AUTO_PROFILER_MARKER_TEXT("DocAccessibleParent::RecvCache", A11Y, {}, ""_ns);
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_RecvCache>
-      autoRecording;
-  // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
-
   ACQUIRE_ANDROID_LOCK
   if (mShutdown) {
     return IPC_OK();
   }
+
+  // The observers notified below can run script, so hold a strong reference.
+  RefPtr<BatchedPerfMetrics> perfMetrics = mPerfMetrics;
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_RecvCache> autoRecording(
+      perfMetrics);
+  // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   for (auto& entry : aData) {
     RemoteAccessible* remote = GetAccessible(entry.ID());
@@ -1162,6 +1164,7 @@ void DocAccessibleParent::Destroy() {
   }
 
   mShutdown = true;
+  mPerfMetrics = nullptr;
 
 #ifdef ANDROID
   if (FocusMgr() && FocusMgr()->IsFocusedRemoteDoc(this)) {
