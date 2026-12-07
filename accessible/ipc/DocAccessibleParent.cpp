@@ -144,8 +144,10 @@ mozilla::ipc::IPCResult DocAccessibleParent::ProcessShowEvent(
     const bool& aComplete, const bool& aFromUser) {
   AUTO_PROFILER_MARKER_TEXT("DocAccessibleParent::ProcessShowEvent", A11Y, {},
                             ""_ns);
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_ProcessShowEvent>
-      autoRecording;
+  // PlatformShowHideEvent runs platform code, so hold a strong reference.
+  RefPtr<BatchedPerfMetrics> perfMetrics = mPerfMetrics;
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_ProcessShowEvent> autoRecording(
+      perfMetrics);
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   ACQUIRE_ANDROID_LOCK
@@ -447,8 +449,10 @@ mozilla::ipc::IPCResult DocAccessibleParent::ProcessHideEvent(
     const uint64_t& aRootID, const bool& aFromUser) {
   AUTO_PROFILER_MARKER_TEXT("DocAccessibleParent::ProcessHideEvent", A11Y, {},
                             ""_ns);
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_ProcessHideEvent>
-      autoRecording;
+  // PlatformShowHideEvent runs platform code, so hold a strong reference.
+  RefPtr<BatchedPerfMetrics> perfMetrics = mPerfMetrics;
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_ProcessHideEvent> autoRecording(
+      perfMetrics);
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
   ACQUIRE_ANDROID_LOCK
 

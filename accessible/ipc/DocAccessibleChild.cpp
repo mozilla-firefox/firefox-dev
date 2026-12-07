@@ -113,8 +113,8 @@ void DocAccessibleChild::InsertIntoIpcTree(LocalAccessible* aChild,
 
 void DocAccessibleChild::ShowEvent(AccShowEvent* aShowEvent) {
   AUTO_PROFILER_MARKER_TEXT("DocAccessibleChild::ShowEvent", A11Y, {}, ""_ns);
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_ShowEvent>
-      autoRecording;
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_ShowEvent> autoRecording(
+      mDoc ? mDoc->PerfMetrics() : nullptr);
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   LocalAccessible* child = aShowEvent->GetAccessible();

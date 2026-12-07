@@ -698,6 +698,13 @@ class DocAccessible : public HyperTextAccessible,
   void CreateSubtree(LocalAccessible* aRoot);
 
   /**
+   * ContentRemoved for aContentNode and its subtree. Only the outermost call
+   * passes aPerfMetrics, so a removed subtree is timed once.
+   */
+  void ContentRemovedInternal(nsIContent* aContentNode,
+                              BatchedPerfMetrics* aPerfMetrics);
+
+  /**
    * Remove accessibles in subtree from node to accessible map.
    */
   void UncacheChildrenInSubtree(LocalAccessible* aRoot);

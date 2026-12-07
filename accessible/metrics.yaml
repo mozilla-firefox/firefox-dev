@@ -257,3 +257,153 @@ a11y:
       - accessibility@mozilla.com
       - mreschenberg@mozilla.com
     expires: 170
+
+  perf_will_refresh:
+    type: timing_distribution
+    description: >
+      Time spent in processing pending accessibility tree updates on
+      refresh driver ticks (NotificationController::WillRefresh). The
+      time is totalled over the life of one accessible document and
+      reported once, from an idle task, after the document's
+      accessibility tree shuts down. Mirrors the A11Y_WillRefresh
+      PerfStats metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170
+
+  perf_content_removed_node:
+    type: timing_distribution
+    description: >
+      Time spent in removing accessibles for a removed DOM node
+      (DocAccessible::ContentRemoved for a node). The time is totalled
+      over the life of one accessible document and reported once, from
+      an idle task, after the document's accessibility tree shuts down.
+      A removed subtree is timed once, by its outermost call. The
+      A11Y_ContentRemovedNode PerfStats metric also times each nested
+      call.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170
+
+  perf_content_removed_acc:
+    type: timing_distribution
+    description: >
+      Time spent in removing an accessible from the tree
+      (DocAccessible::ContentRemoved for an accessible). The time is
+      totalled over the life of one accessible document and reported
+      once, from an idle task, after the document's accessibility tree
+      shuts down. Mirrors the A11Y_ContentRemovedAcc PerfStats metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170
+
+  perf_prune_or_insert_subtree:
+    type: timing_distribution
+    description: >
+      Time spent in updating an accessibility subtree after DOM or
+      layout changes (DocAccessible::PruneOrInsertSubtree). The time is
+      totalled over the life of one accessible document and reported
+      once, from an idle task, after the document's accessibility tree
+      shuts down. A subtree is timed once, by its outermost call. The
+      A11Y_PruneOrInsertSubtree PerfStats metric also times each nested
+      call.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170
+
+  perf_show_event:
+    type: timing_distribution
+    description: >
+      Time spent in serializing a show event for the parent process
+      (DocAccessibleChild::ShowEvent). The time is totalled over the
+      life of one accessible document and reported once, from an idle
+      task, after the document's accessibility tree shuts down. Mirrors
+      the A11Y_ShowEvent PerfStats metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170
+
+  perf_process_show_event:
+    type: timing_distribution
+    description: >
+      Time spent in applying a show event received from a content
+      process (DocAccessibleParent::ProcessShowEvent). The time is
+      totalled over the life of one accessible document and reported
+      once, from an idle task, after the document's accessibility tree
+      shuts down. Mirrors the A11Y_ProcessShowEvent PerfStats metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170
+
+  perf_coalesce_mutation_events:
+    type: timing_distribution
+    description: >
+      Time spent in coalescing mutation events
+      (NotificationController::CoalesceMutationEvents). The time is
+      totalled over the life of one accessible document and reported
+      once, from an idle task, after the document's accessibility tree
+      shuts down. Mirrors the A11Y_CoalesceMutationEvents PerfStats
+      metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170
+
+  perf_process_hide_event:
+    type: timing_distribution
+    description: >
+      Time spent in applying a hide event received from a content
+      process (DocAccessibleParent::ProcessHideEvent). The time is
+      totalled over the life of one accessible document and reported
+      once, from an idle task, after the document's accessibility tree
+      shuts down. Mirrors the A11Y_ProcessHideEvent PerfStats metric.
+    time_unit: microsecond
+    bugs:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    data_reviews:
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2083946
+    notification_emails:
+      - accessibility@mozilla.com
+      - mreschenberg@mozilla.com
+    expires: 170

@@ -19,6 +19,14 @@ const DOC_METRICS = [
   "perfProcessQueuedCacheUpdate",
   "perfSendCache",
   "perfRecvCache",
+  "perfWillRefresh",
+  "perfContentRemovedNode",
+  "perfContentRemovedAcc",
+  "perfPruneOrInsertSubtree",
+  "perfShowEvent",
+  "perfProcessShowEvent",
+  "perfCoalesceMutationEvents",
+  "perfProcessHideEvent",
 ];
 
 /**
@@ -28,6 +36,21 @@ const DOC_METRICS = [
 addAccessibleTask(`<p id="p">hello</p>`, async function (browser) {
   // Service init runs before this task starts, so it is not tested here.
   Services.fog.testResetFOG();
+
+  info("Mutating the tree");
+  const shown = waitForEvent(EVENT_SHOW, "added");
+  await SpecialPowers.spawn(browser, [], () => {
+    const button = content.document.createElement("button");
+    button.id = "added";
+    button.textContent = "added";
+    content.document.body.append(button);
+  });
+  const { accessible } = await shown;
+  const hidden = waitForEvent(EVENT_HIDE, accessible);
+  await SpecialPowers.spawn(browser, [], () => {
+    content.document.getElementById("added").remove();
+  });
+  await hidden;
 
   // Other documents can report at any time, so compare sample counts.
   const counts = async () => {

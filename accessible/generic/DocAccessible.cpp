@@ -1538,8 +1538,13 @@ bool DocAccessible::PruneOrInsertSubtree(nsIContent* aRoot,
                                          bool aIsInsertRoot) {
   AUTO_PROFILER_MARKER_TEXT("DocAccessible::PruneOrInsertSubtree", A11Y, {},
                             ""_ns);
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_PruneOrInsertSubtree>
-      autoRecording;
+  // Only the outermost call adds to the batch, so a subtree is timed once.
+  // Removed content queues hide events, which can shut the document down, so
+  // hold a strong reference.
+  RefPtr<BatchedPerfMetrics> perfMetrics =
+      aIsInsertRoot ? mPerfMetrics : nullptr;
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_PruneOrInsertSubtree>
+      autoRecording(perfMetrics);
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   bool insert = false;
@@ -2681,8 +2686,11 @@ void DocAccessible::FireEventsOnInsertion(LocalAccessible* aContainer) {
 void DocAccessible::ContentRemoved(LocalAccessible* aChild) {
   AUTO_PROFILER_MARKER_TEXT("DocAccessible::ContentRemovedAcc", A11Y, {},
                             ""_ns);
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_ContentRemovedAcc>
-      autoRecording;
+  // This queues a hide event, which can shut the document down, so hold a
+  // strong reference.
+  RefPtr<BatchedPerfMetrics> perfMetrics = mPerfMetrics;
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_ContentRemovedAcc>
+      autoRecording(perfMetrics);
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   MOZ_DIAGNOSTIC_ASSERT(aChild != this, "Should never be called for the doc");
@@ -2723,15 +2731,23 @@ void DocAccessible::ContentRemoved(LocalAccessible* aChild) {
 }
 
 void DocAccessible::ContentRemoved(nsIContent* aContentNode) {
+  // This queues hide events, which can shut the document down, so hold a
+  // strong reference.
+  RefPtr<BatchedPerfMetrics> perfMetrics = mPerfMetrics;
+  ContentRemovedInternal(aContentNode, perfMetrics);
+}
+
+void DocAccessible::ContentRemovedInternal(nsIContent* aContentNode,
+                                           BatchedPerfMetrics* aPerfMetrics) {
   AUTO_PROFILER_MARKER_TEXT("DocAccessible::ContentRemovedNode", A11Y, {},
                             ""_ns);
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_ContentRemovedNode>
-      autoRecording;
-  // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
-
   if (!mRemovedNodes.EnsureInserted(aContentNode)) {
     return;
   }
+
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_ContentRemovedNode>
+      autoRecording(aPerfMetrics);
+  // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   // If child node is not accessible then look for its accessible children.
   LocalAccessible* acc = GetAccessible(aContentNode);
@@ -2742,7 +2758,7 @@ void DocAccessible::ContentRemoved(nsIContent* aContentNode) {
   dom::AllChildrenIterator iter =
       dom::AllChildrenIterator(aContentNode, nsIContent::eAllChildren, true);
   while (nsIContent* childNode = iter.GetNextChild()) {
-    ContentRemoved(childNode);
+    ContentRemovedInternal(childNode, nullptr);
   }
 
   // If this node has a shadow root, remove its explicit children too.
@@ -2755,7 +2771,7 @@ void DocAccessible::ContentRemoved(nsIContent* aContentNode) {
   if (aContentNode->GetShadowRoot()) {
     for (nsIContent* childNode = aContentNode->GetFirstChild(); childNode;
          childNode = childNode->GetNextSibling()) {
-      ContentRemoved(childNode);
+      ContentRemovedInternal(childNode, nullptr);
     }
   }
 }

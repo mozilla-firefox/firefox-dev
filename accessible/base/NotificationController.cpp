@@ -370,8 +370,12 @@ void NotificationController::DropMutationEvent(AccTreeMutationEvent* aEvent) {
 void NotificationController::CoalesceMutationEvents() {
   AUTO_PROFILER_MARKER_TEXT("NotificationController::CoalesceMutationEvents",
                             A11Y, {}, ""_ns);
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_CoalesceMutationEvents>
-      autoRecording;
+  // Dropping a hide event can shut the document down, which releases its
+  // metrics, so hold a strong reference.
+  RefPtr<BatchedPerfMetrics> perfMetrics =
+      mDocument ? mDocument->PerfMetrics() : nullptr;
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_CoalesceMutationEvents>
+      autoRecording(perfMetrics);
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
 
   AccTreeMutationEvent* event = mFirstMutationEvent;
@@ -690,8 +694,12 @@ void NotificationController::ProcessMutationEvents() {
 void NotificationController::WillRefresh(mozilla::TimeStamp aTime) {
   AUTO_PROFILER_MARKER_UNTYPED("NotificationController::WillRefresh", A11Y, {});
 
-  PerfStats::AutoMetricRecording<PerfStats::Metric::A11Y_WillRefresh>
-      autoRecording;
+  // Processing can shut the document down, which releases its metrics, so
+  // hold a strong reference.
+  RefPtr<BatchedPerfMetrics> perfMetrics =
+      mDocument ? mDocument->PerfMetrics() : nullptr;
+  AutoBatchedPerfMetric<PerfStats::Metric::A11Y_WillRefresh> autoRecording(
+      perfMetrics);
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
   auto timer = glean::a11y::tree_update_timing.Measure();
   // DO NOT ADD CODE ABOVE THIS BLOCK: THIS CODE IS MEASURING TIMINGS.
