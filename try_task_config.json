@@ -1,0 +1,21 @@
+{
+    "parameters": {
+        "base_rev": "4158417dea796e9d702a01e278d551921d77e9a8",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "disable-pgo": true,
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": {
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ab": 2,
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ba": 2
+            },
+            "tasks": [
+                "build-win64-shippable/opt"
+            ],
+            "use-artifact-builds": true
+        }
+    },
+    "version": 2
+}
