@@ -1,0 +1,23 @@
+{
+    "parameters": {
+        "base_rev": "3549f000e48bbb017465263512b71ffb4e1d7a48",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 3,
+            "tasks": [
+                "test-linux2404-64/debug-mochitest-browser-a11y",
+                "test-linux2404-64/opt-mochitest-browser-a11y",
+                "test-macosx1500-aarch64/debug-mochitest-browser-a11y",
+                "test-macosx1500-aarch64/opt-mochitest-browser-a11y",
+                "test-windows11-32-25h2/debug-mochitest-browser-a11y",
+                "test-windows11-32-25h2/opt-mochitest-browser-a11y",
+                "test-windows11-64-25h2/debug-mochitest-browser-a11y",
+                "test-windows11-64-25h2/opt-mochitest-browser-a11y"
+            ]
+        }
+    },
+    "version": 2
+}
