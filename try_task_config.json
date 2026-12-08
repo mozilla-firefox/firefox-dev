@@ -1,0 +1,31 @@
+{
+    "parameters": {
+        "base_rev": "87cba2bc55564b824829ff3c5a92052eaf6881d2",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "disable-pgo": true,
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "source-test-python-mozbase-linux2404-64/opt",
+                "source-test-python-mozbase-macosx1470-64/opt",
+                "source-test-python-mozbase-windows11-64/opt",
+                "source-test-python-mozharness",
+                "test-linux2404-64/debug-xpcshell-*",
+                "test-linux2404-64/debug-xpcshell-nofis-*",
+                "test-linux2404-64/opt-mochitest-plain-*",
+                "test-linux2404-64/opt-mochitest-plain-gpu",
+                "test-linux2404-64/opt-mochitest-plain-repeat-*",
+                "test-linux2404-64/opt-mochitest-plain-standalone-*",
+                "test-linux2404-64/opt-mochitest-plain-xorig-*",
+                "test-linux2404-64/opt-xpcshell-*",
+                "test-windows11-32-25h2/opt-xpcshell-*",
+                "test-windows11-64-25h2/opt-xpcshell-*",
+                "test-windows11-64-25h2/opt-xpcshell-msix-*"
+            ],
+            "use-artifact-builds": true
+        }
+    },
+    "version": 2
+}
