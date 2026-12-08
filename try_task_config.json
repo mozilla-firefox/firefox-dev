@@ -1,0 +1,16 @@
+{
+    "parameters": {
+        "base_rev": "1c3ff13a700ee5c77a46284e6eaf9f97bc43b808",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "repackage-macosx64-aarch64/opt",
+                "repackage-macosx64/debug"
+            ]
+        }
+    },
+    "version": 2
+}
