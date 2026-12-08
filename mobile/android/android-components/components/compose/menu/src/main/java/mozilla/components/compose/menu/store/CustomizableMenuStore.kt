@@ -4,10 +4,12 @@
 
 package mozilla.components.compose.menu.store
 
+import mozilla.components.compose.menu.data.MenuItemsGroup
 import mozilla.components.compose.menu.store.CustomizableMenuAction.AttemptedRemovalOfMandatorySection
 import mozilla.components.compose.menu.store.CustomizableMenuAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuAction.CustomizationStatusChanged
 import mozilla.components.compose.menu.store.CustomizableMenuAction.EditGroupItemsClicked
+import mozilla.components.compose.menu.store.CustomizableMenuAction.GroupItemMoved
 import mozilla.components.compose.menu.store.CustomizableMenuAction.Init
 import mozilla.components.compose.menu.store.CustomizableMenuAction.MenuStructureChanged
 import mozilla.components.compose.menu.store.CustomizableMenuAction.PreviewClicked
@@ -43,6 +45,7 @@ private fun reduce(state: CustomizableMenuState, action: CustomizableMenuAction)
                 editableGroupIds = action.editableGroupIds,
             )
         is MenuStructureChanged -> state.copy(menuGroups = action.items, hiddenGroupIds = action.hiddenGroupIds)
+        is GroupItemMoved -> moveGroupItem(state, action)
         is CustomizationStatusChanged -> state.copy(isCustomized = action.isCustomized)
         is Init,
         is AttemptedRemovalOfMandatorySection,
@@ -52,3 +55,24 @@ private fun reduce(state: CustomizableMenuState, action: CustomizableMenuAction)
         is EditGroupItemsClicked,
         is MenuEvent -> state
     }
+
+private fun moveGroupItem(state: CustomizableMenuState, action: GroupItemMoved): CustomizableMenuState {
+    if (action.groupId in state.hiddenGroupIds) return state
+    val groupIndex = state.menuGroups.indexOfFirst { it.id == action.groupId }
+    val group = state.menuGroups.getOrNull(groupIndex) as? MenuItemsGroup.Grid ?: return state
+    if (
+        action.fromIndex !in group.items.indices ||
+            action.toIndex !in group.items.indices ||
+            action.fromIndex == action.toIndex
+    ) {
+        return state
+    }
+    val movedGroup =
+        group.copy(
+            items =
+                group.items.toMutableList().apply {
+                    add(action.toIndex, removeAt(action.fromIndex))
+                }
+        )
+    return state.copy(menuGroups = state.menuGroups.toMutableList().apply { set(groupIndex, movedGroup) })
+}

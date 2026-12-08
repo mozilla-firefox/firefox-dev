@@ -42,6 +42,7 @@ import mozilla.components.compose.menu.ui.utils.ext.saveMove
  * @property extraSpace Space the list items take, or give up, only to show the drop line, left out when picking where
  *   the dragged item is dropped.
  * @property draggedShownItem Where the dragged item was when the drag started, if it was among the shown items.
+ * @property gridItemDrag State of dragging an item within a grid section, or `null` when grids are not reorderable.
  */
 internal class CustomizeMenuDragState<T : HideableListItems>(
     val items: T,
@@ -52,6 +53,7 @@ internal class CustomizeMenuDragState<T : HideableListItems>(
     val dropTarget: State<CustomizeMenuDropTarget?>,
     val extraSpace: ExtraItemSpace,
     val draggedShownItem: State<DraggedShownItem?>,
+    val gridItemDrag: GridItemDragState? = null,
 ) {
     /**
      * Index in the list of the first hidden item, after the drag bar, the shown items, the hidden items title and the
@@ -92,12 +94,14 @@ internal fun rememberCustomizeMenuDragState(
             CustomizeMenuGroups(shown = shown, hidden = hidden, mandatoryIds = menuState.mandatoryGroupIds)
         }
     val moveGroupsHandler = remember(store, groups) { MoveGroupsHandler(store = store, groups = groups) }
+    val gridItemDrag = remember { GridItemDragState() }
     return rememberHideableListDragState(
         items = groups,
         listState = listState,
         itemInteractionHandler = moveGroupsHandler,
         fixedItems = FIXED_ITEMS,
         onAttemptedHide = { (it as? String)?.let { id -> store.dispatch(AttemptedRemovalOfMandatorySection(id)) } },
+        gridItemDrag = gridItemDrag,
     )
 }
 
@@ -110,6 +114,7 @@ internal fun rememberCustomizeMenuDragState(
  *
  * @param fixedItems Keys of the list items which cannot be dragged but next to which items can be dropped.
  * @param onAttemptedHide Called with the key of the dragged item which cannot be hidden.
+ * @param gridItemDrag State of dragging an item within a grid section, or `null` when grids are not reorderable.
  */
 @Composable
 internal fun <T : HideableListItems> rememberHideableListDragState(
@@ -118,6 +123,7 @@ internal fun <T : HideableListItems> rememberHideableListDragState(
     itemInteractionHandler: ItemInteractionHandler,
     fixedItems: Set<Any>,
     onAttemptedHide: (key: Any) -> Unit,
+    gridItemDrag: GridItemDragState? = null,
 ): CustomizeMenuDragState<T> {
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val extraSpace = remember { ExtraItemSpace() }
@@ -190,6 +196,7 @@ internal fun <T : HideableListItems> rememberHideableListDragState(
         dropTarget = dropTarget,
         extraSpace = extraSpace,
         draggedShownItem = draggedShownItem,
+        gridItemDrag = gridItemDrag,
     )
 }
 

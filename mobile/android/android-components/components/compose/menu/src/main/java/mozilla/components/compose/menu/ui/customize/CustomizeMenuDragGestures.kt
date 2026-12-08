@@ -26,7 +26,15 @@ import mozilla.components.compose.draggable.ListInteractionState
  * @param groupId Id of the item to drag.
  */
 internal fun Modifier.dragGroupAfterLongPress(dragState: CustomizeMenuDragState<*>?, groupId: Any): Modifier =
-    dragState?.let { dragAfterLongPress(it.interactionState, it.listState, groupId) } ?: this
+    dragState?.let {
+        val gridItemDrag = it.gridItemDrag
+        dragAfterLongPress(
+            interactionState = it.interactionState,
+            listState = it.listState,
+            key = groupId,
+            isBlocked = { gridItemDrag?.isDragging == true },
+        )
+    } ?: this
 
 /**
  * Drag the item with [groupId] as soon as the user moves vertically where this is applied, without a long press, or
@@ -40,7 +48,17 @@ internal fun Modifier.dragGroup(
     dragState: CustomizeMenuDragState<*>?,
     groupId: Any,
     onLongPress: () -> Unit,
-): Modifier = dragState?.let { dragOnVerticalMove(it.interactionState, it.listState, groupId, onLongPress) } ?: this
+): Modifier =
+    dragState?.let {
+        val gridItemDrag = it.gridItemDrag
+        dragOnVerticalMove(
+            interactionState = it.interactionState,
+            listState = it.listState,
+            key = groupId,
+            isBlocked = { gridItemDrag?.isDragging == true },
+            onLongPress = onLongPress,
+        )
+    } ?: this
 
 /**
  * Drag the list item with [key] once the user long presses where this is applied.
@@ -48,14 +66,16 @@ internal fun Modifier.dragGroup(
  * @param interactionState State of dragging the items of the list.
  * @param listState State of the list showing the item.
  * @param key Key of the list item to drag.
+ * @param isBlocked Whether another drag currently prevents starting this one.
  */
 internal fun Modifier.dragAfterLongPress(
     interactionState: ListInteractionState,
     listState: LazyListState,
     key: Any,
+    isBlocked: () -> Boolean = { false },
 ): Modifier =
     this.pointerInput(interactionState, listState, key) {
-        val gesture = ListItemDragGesture(interactionState, listState, key)
+        val gesture = ListItemDragGesture(interactionState, listState, key, isBlocked)
         detectDragGesturesAfterLongPress(
             onDragStart = { gesture.start(shouldLongPress = true) },
             onDrag = { change, dragAmount ->
@@ -74,20 +94,23 @@ internal fun Modifier.dragAfterLongPress(
  * @param interactionState State of dragging the items of the list.
  * @param listState State of the list showing the item.
  * @param key Key of the list item to drag.
+ * @param isBlocked Whether another drag currently prevents starting this one or triggering [onLongPress].
  * @param onLongPress Called when the user long presses without moving, while the finger is still down.
  */
 internal fun Modifier.dragOnVerticalMove(
     interactionState: ListInteractionState,
     listState: LazyListState,
     key: Any,
+    isBlocked: () -> Boolean = { false },
     onLongPress: () -> Unit,
 ): Modifier =
     this.pointerInput(interactionState, listState, key) {
-        val gesture = ListItemDragGesture(interactionState, listState, key)
+        val gesture = ListItemDragGesture(interactionState, listState, key, isBlocked)
         awaitEachGesture {
             val down = awaitFirstDown()
             val slopChange =
-                awaitVerticalSlopOrLongPress(down, gesture, interactionState, onLongPress) ?: return@awaitEachGesture
+                awaitVerticalSlopOrLongPress(down, gesture, interactionState, onLongPress, isBlocked)
+                    ?: return@awaitEachGesture
             try {
                 // Everything moved since the finger went down, for the item not to stay behind by the touch slop.
                 gesture.drag(slopChange.position.y - down.position.y)
@@ -122,6 +145,7 @@ private suspend fun AwaitPointerEventScope.awaitVerticalSlopOrLongPress(
     gesture: ListItemDragGesture,
     interactionState: ListInteractionState,
     onLongPress: () -> Unit,
+    isBlocked: () -> Boolean,
 ): PointerInputChange? {
     var slop: PointerInputChange? = null
     val isBeforeLongPress =
@@ -130,7 +154,7 @@ private suspend fun AwaitPointerEventScope.awaitVerticalSlopOrLongPress(
             true
         }
     if (isBeforeLongPress != null) return slop
-    if (isStill(down) && interactionState.draggedItem == InteractionState.List.None) {
+    if (isStill(down) && interactionState.draggedItem == InteractionState.List.None && !isBlocked()) {
         onLongPress()
         consumeUntilUp(down.id)
         return null
@@ -160,11 +184,13 @@ private class ListItemDragGesture(
     private val interactionState: ListInteractionState,
     private val listState: LazyListState,
     private val key: Any,
+    private val isBlocked: () -> Boolean,
 ) {
     private var isDragging = false
 
     /** Pick the item up, if no other item is dragged. Returns whether the item is dragged by this gesture. */
     fun start(shouldLongPress: Boolean): Boolean {
+        if (isBlocked()) return false
         val center = listState.centerOf(key)
         if (center != null && interactionState.draggedItem == InteractionState.List.None) {
             interactionState.onTouchSlopPassed(center, shouldLongPress)

@@ -4,10 +4,14 @@
 
 package mozilla.components.compose.menu.store
 
+import mozilla.components.compose.base.text.Text
+import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.MenuItemsGroup
+import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.store.CustomizableMenuAction.AttemptedRemovalOfMandatorySection
 import mozilla.components.compose.menu.store.CustomizableMenuAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuAction.CustomizationStatusChanged
+import mozilla.components.compose.menu.store.CustomizableMenuAction.GroupItemMoved
 import mozilla.components.compose.menu.store.CustomizableMenuAction.Init
 import mozilla.components.compose.menu.store.CustomizableMenuAction.MenuStructureChanged
 import mozilla.components.compose.menu.store.CustomizableMenuAction.Update
@@ -112,7 +116,77 @@ class CustomizableMenuStoreTest {
         assertEquals(initialState, store.state)
     }
 
+    @Test
+    fun `WHEN an item of a shown grid is moved forward THEN reorder the grid items`() {
+        val initialState =
+            CustomizableMenuState(
+                menuGroups = listOf(grid("g", "A", "B", "C", "D"), MenuItemsGroup.Row(id = "r", items = emptyList()))
+            )
+        val store = CustomizableMenuStore(initialState = initialState)
+
+        store.dispatch(GroupItemMoved(groupId = "g", fromIndex = 0, toIndex = 2))
+
+        assertEquals(
+            initialState.copy(
+                menuGroups = listOf(grid("g", "B", "C", "A", "D"), MenuItemsGroup.Row(id = "r", items = emptyList()))
+            ),
+            store.state,
+        )
+    }
+
+    @Test
+    fun `WHEN an item of a shown grid is moved backward THEN reorder the grid items`() {
+        val initialState = CustomizableMenuState(menuGroups = listOf(grid("g", "A", "B", "C", "D")))
+        val store = CustomizableMenuStore(initialState = initialState)
+
+        store.dispatch(GroupItemMoved(groupId = "g", fromIndex = 3, toIndex = 1))
+
+        assertEquals(
+            initialState.copy(menuGroups = listOf(grid("g", "A", "D", "B", "C"))),
+            store.state,
+        )
+    }
+
+    @Test
+    fun `WHEN moving a grid item with the same or out-of-range indices THEN don't change the state`() {
+        val initialState = CustomizableMenuState(menuGroups = listOf(grid("g", "A", "B", "C")))
+        val store = CustomizableMenuStore(initialState = initialState)
+
+        store.dispatch(GroupItemMoved(groupId = "g", fromIndex = 1, toIndex = 1))
+        store.dispatch(GroupItemMoved(groupId = "g", fromIndex = -1, toIndex = 1))
+        store.dispatch(GroupItemMoved(groupId = "g", fromIndex = 0, toIndex = 3))
+
+        assertEquals(initialState, store.state)
+    }
+
+    @Test
+    fun `WHEN moving an item of a hidden, list or unknown group THEN don't change the state`() {
+        val initialState =
+            CustomizableMenuState(
+                menuGroups =
+                    listOf(
+                        grid("hidden", "C", "D"),
+                        MenuItemsGroup.Row(
+                            id = "list",
+                            items = listOf(item("E"), item("F")),
+                        ),
+                    ),
+                hiddenGroupIds = setOf("hidden"),
+            )
+        val store = CustomizableMenuStore(initialState = initialState)
+
+        store.dispatch(GroupItemMoved(groupId = "hidden", fromIndex = 0, toIndex = 1))
+        store.dispatch(GroupItemMoved(groupId = "list", fromIndex = 0, toIndex = 1))
+        store.dispatch(GroupItemMoved(groupId = "unknown", fromIndex = 0, toIndex = 1))
+
+        assertEquals(initialState, store.state)
+    }
+
     private fun groups(vararg ids: String) = ids.map { MenuItemsGroup.Row(id = it, items = emptyList()) }
+
+    private fun grid(id: String, vararg titles: String) = MenuItemsGroup.Grid(id = id, items = titles.map { item(it) })
+
+    private fun item(title: String) = StandardMenuItem(title = MenuItemTitle(Text.String(title)))
 
     private object TestMenuEvent : MenuEvent
 }

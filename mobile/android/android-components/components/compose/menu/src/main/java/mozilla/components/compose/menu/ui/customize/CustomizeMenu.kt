@@ -44,6 +44,8 @@ import mozilla.components.ui.icons.R as iconsR
  * @param highlightedGroupId Id of the group to highlight, as the one the open actions sheet acts on, if any.
  * @param onShowActions Called with the id of a group when the user long presses its drag handle, to show its actions.
  * @param editAction The action editing the items of the group with this id, or `null` when they can't be edited.
+ * @param itemsMoveAction The action reordering an item of the group with this id in place, or `null` when its items
+ *   can't be reordered.
  * @param isHidden Whether these groups were removed from the menu.
  */
 internal fun LazyListScope.customizeMenuGroups(
@@ -55,6 +57,7 @@ internal fun LazyListScope.customizeMenuGroups(
     highlightedGroupId: String?,
     onShowActions: (groupId: String) -> Unit,
     editAction: (groupId: String) -> (() -> Unit)? = { null },
+    itemsMoveAction: (groupId: String) -> ((from: Int, to: Int) -> Unit)? = { null },
     isHidden: Boolean = false,
 ) {
     val interactionState = dragState.interactionState
@@ -98,6 +101,7 @@ internal fun LazyListScope.customizeMenuGroups(
                 dragState = dragState,
                 isHighlighted = group.id == highlightedGroupId,
                 onEditClick = onEdit,
+                onItemMoved = itemsMoveAction(group.id).takeIf { !isHidden },
                 onDragHandleLongPress = { onShowActions(group.id) },
             )
         }

@@ -41,6 +41,7 @@ import mozilla.components.compose.base.button.OutlinedButton
 import mozilla.components.compose.base.theme.AcornTheme
 import mozilla.components.compose.menu.R
 import mozilla.components.compose.menu.store.CustomizableMenuAction.EditGroupItemsClicked
+import mozilla.components.compose.menu.store.CustomizableMenuAction.GroupItemMoved
 import mozilla.components.compose.menu.store.CustomizableMenuAction.PreviewClicked
 import mozilla.components.compose.menu.store.CustomizableMenuAction.ResetToDefaultConfirmed
 import mozilla.components.compose.menu.store.CustomizableMenuState
@@ -150,7 +151,7 @@ private fun CustomizeMenuList(
                     // Each section tells separately of its position among the shown ones.
                     .semantics { collectionInfo = CollectionInfo(rowCount = -1, columnCount = 1) },
             state = listState,
-            userScrollEnabled = !dragState.isDragging,
+            userScrollEnabled = !dragState.isDragging && dragState.gridItemDrag?.isDragging != true,
             contentPadding =
                 PaddingValues.Absolute(
                     left = leftPadding,
@@ -171,6 +172,9 @@ private fun CustomizeMenuList(
                 onShowActions = { actionsGroupId = it },
                 editAction = { id ->
                     { store.dispatch(EditGroupItemsClicked(id)) }.takeIf { id in menuState.editableGroupIds }
+                },
+                itemsMoveAction = { id ->
+                    { from, to -> store.dispatch(GroupItemMoved(id, from, to)) }
                 },
             )
 

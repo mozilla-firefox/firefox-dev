@@ -9,6 +9,7 @@ import mozilla.components.compose.menu.store.CustomizableMenuAction.AttemptedRem
 import mozilla.components.compose.menu.store.CustomizableMenuAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuAction.CustomizationStatusChanged
 import mozilla.components.compose.menu.store.CustomizableMenuAction.EditGroupItemsClicked
+import mozilla.components.compose.menu.store.CustomizableMenuAction.GroupItemMoved
 import mozilla.components.compose.menu.store.CustomizableMenuAction.Init
 import mozilla.components.compose.menu.store.CustomizableMenuAction.MenuStructureChanged
 import mozilla.components.compose.menu.store.CustomizableMenuAction.PreviewClicked
@@ -50,6 +51,7 @@ class CustomizeMenuTelemetryMiddleware : Middleware<CustomizableMenuState, Custo
                 CustomizeMenu.editItemsClicked.record(CustomizeMenu.EditItemsClickedExtra(section = action.groupId))
             is MenuEvent,
             is Init,
+            is GroupItemMoved,
             is CustomizationStatusChanged,
             is AttemptedRemovalOfMandatorySection -> Unit
         }

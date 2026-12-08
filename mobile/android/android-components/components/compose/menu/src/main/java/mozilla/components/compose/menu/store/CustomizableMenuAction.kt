@@ -74,4 +74,13 @@ sealed interface CustomizableMenuAction : Action {
      * @property groupId Id of the menu group.
      */
     data class EditGroupItemsClicked(val groupId: String) : CustomizableMenuAction
+
+    /**
+     * The user moved an item of a group within it.
+     *
+     * @property groupId Id of the menu group.
+     * @property fromIndex Index of the item before the move.
+     * @property toIndex Index of the item after the move.
+     */
+    data class GroupItemMoved(val groupId: String, val fromIndex: Int, val toIndex: Int) : CustomizableMenuAction
 }

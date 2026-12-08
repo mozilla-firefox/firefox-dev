@@ -44,6 +44,7 @@ import mozilla.components.compose.menu.data.MenuItemTitle
 import mozilla.components.compose.menu.data.MenuItemsGroup
 import mozilla.components.compose.menu.data.StandardMenuItem
 import mozilla.components.compose.menu.ui.MenuItemIconRes
+import mozilla.components.compose.menu.ui.displayedInGrid
 import mozilla.components.compose.menu.ui.utils.DISABLED_ALPHA
 import mozilla.components.compose.menu.ui.utils.mainSectionMenuItemsPreviewData
 import mozilla.components.ui.icons.R as iconsR
@@ -60,6 +61,8 @@ internal const val EDIT_GROUP_ITEMS_BUTTON_TAG = "edit_group_items_button"
  * @param dragState State of dragging the items, or `null` to not drag them.
  * @param isHighlighted Whether to highlight the group, as the one the open actions sheet acts on.
  * @param onEditClick Called when the user taps the button editing the items of the group, or `null` to not show it.
+ * @param onItemMoved Called with the old and new indices when the user reorders an item of a grid group in place, or
+ *   `null` when its items cannot be reordered.
  * @param onDragHandleLongPress Called when the user long presses the drag handle without moving.
  */
 @Composable
@@ -70,6 +73,7 @@ internal fun CustomizeMenuGroupContent(
     dragState: CustomizeMenuDragState<*>? = null,
     isHighlighted: Boolean = false,
     onEditClick: (() -> Unit)? = null,
+    onItemMoved: ((from: Int, to: Int) -> Unit)? = null,
     onDragHandleLongPress: () -> Unit = {},
 ) {
     val isHidden = state == CustomizeMenuGroupState.HIDDEN
@@ -77,6 +81,11 @@ internal fun CustomizeMenuGroupContent(
     val hasSmallEndCorners = onEditClick != null
     val sectionShape = MaterialTheme.shapes.extraLarge.withSmallEndCorners(hasSmallEndCorners)
     val currentOnDragHandleLongPress by rememberUpdatedState(onDragHandleLongPress)
+    val reordersItems =
+        onItemMoved != null &&
+            group is MenuItemsGroup.Grid &&
+            group.items.size >= 2 &&
+            group.items.displayedInGrid().size == group.items.size
 
     Row(
         modifier = modifier.then(if (onEditClick != null) Modifier.height(IntrinsicSize.Min) else Modifier),
@@ -86,7 +95,7 @@ internal fun CustomizeMenuGroupContent(
         Box(
             modifier =
                 Modifier.weight(1f)
-                    .dragGroupAfterLongPress(dragState, group.id)
+                    .dragGroupAfterLongPress(dragState.takeUnless { reordersItems }, group.id)
                     .highlight(isHighlighted, isHidden, sectionShape),
             propagateMinConstraints = true,
         ) {
@@ -103,6 +112,8 @@ internal fun CustomizeMenuGroupContent(
                     isHidden = isHidden,
                     isHighlighted = isHighlighted,
                     hasSmallEndCorners = hasSmallEndCorners,
+                    onItemMoved = onItemMoved.takeIf { reordersItems },
+                    dragState = dragState,
                 )
             }
         }
@@ -153,6 +164,8 @@ private fun CustomizeMenuGroup(
     isHidden: Boolean,
     isHighlighted: Boolean,
     hasSmallEndCorners: Boolean,
+    onItemMoved: ((from: Int, to: Int) -> Unit)?,
+    dragState: CustomizeMenuDragState<*>?,
 ) {
     val contentAlpha = if (isHidden) DISABLED_ALPHA else 1f
     val groupModifier = if (isHidden && !isHighlighted) Modifier.hiddenBorder() else Modifier
@@ -164,6 +177,8 @@ private fun CustomizeMenuGroup(
                 modifier = groupModifier,
                 contentAlpha = contentAlpha,
                 showTitles = group.showTitles,
+                onItemMoved = onItemMoved,
+                dragState = dragState,
             )
 
         is MenuItemsGroup.Row ->
