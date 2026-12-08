@@ -70,7 +70,7 @@ class ProtectionsDashboardFragment : BottomSheetDialogFragment() {
         Box(modifier = Modifier.nestedScroll(rememberNestedScrollInteropConnection())) {
             ProtectionsDashboardContent(
                 totalTrackersBlocked = blockedTrackersState.trackersBlockedCount,
-                trackersBlockedThisWeek = blockedTrackersState.trackersBlockedThisWeek,
+                trackersBlockedLast30Days = blockedTrackersState.trackersBlockedLast30Days,
                 earliestTrackingDate = blockedTrackersState.earliestTrackingDate,
                 trackerCategoryHosts = blockedTrackersState.trackerCategoryHosts,
                 onShowTrackerCategoryDetails = { category ->
