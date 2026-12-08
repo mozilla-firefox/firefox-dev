@@ -1,0 +1,26 @@
+{
+    "parameters": {
+        "base_rev": "8a997cbea9eb419af272d0d3a9bbecda51698387",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "MOZHARNESS_TEST_PATHS": "{\"mochitest-browser-chrome\": [\"browser/base/content/test/browser-performance\"], \"marionette-integration\": [\"toolkit/xre/test/marionette\"]}",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 3,
+            "tasks": [
+                "test-windows11-32-25h2/debug-marionette-integration",
+                "test-windows11-32-25h2/debug-marionette-integration-swr",
+                "test-windows11-32-25h2/debug-mochitest-browser-chrome-*",
+                "test-windows11-32-25h2/opt-marionette-integration",
+                "test-windows11-32-25h2/opt-mochitest-browser-chrome-*",
+                "test-windows11-64-25h2/debug-marionette-integration",
+                "test-windows11-64-25h2/debug-marionette-integration-swr",
+                "test-windows11-64-25h2/debug-mochitest-browser-chrome-*",
+                "test-windows11-64-25h2/opt-marionette-integration",
+                "test-windows11-64-25h2/opt-mochitest-browser-chrome-*"
+            ]
+        }
+    },
+    "version": 2
+}
