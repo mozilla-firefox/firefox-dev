@@ -2122,6 +2122,7 @@ static Result<Ok, PreXULSkeletonUIError> CreateAndStorePreXULSkeletonUIImpl(
       MarkerTiming::IntervalUntilNowFrom(skeletonStart));
 
   sPreXULSkeletonUIShown = true;
+  SKELETON_LOG("Skeleton UI shown");
   return Ok();
 }
 
@@ -2130,6 +2131,8 @@ void CreateAndStorePreXULSkeletonUI(HINSTANCE hInstance, int argc,
   auto result = CreateAndStorePreXULSkeletonUIImpl(hInstance, argc, argv);
 
   if (result.isErr()) {
+    SKELETON_LOG("CreateAndStorePreXULSkeletonUI failed with error %d",
+                 static_cast<int>(result.inspectErr()));
     sErrorReason.emplace(result.unwrapErr());
   }
 }
