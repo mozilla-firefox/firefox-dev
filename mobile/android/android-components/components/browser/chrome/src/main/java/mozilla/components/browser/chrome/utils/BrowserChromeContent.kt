@@ -13,15 +13,19 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -46,11 +50,12 @@ import kotlin.math.roundToInt
 import mozilla.components.browser.chrome.BrowserChromeState
 import mozilla.components.compose.engine.WebContentState
 
-private const val BAR_SLOTS_COUNT = 4
+private const val HIT_AREAS_COUNT = 5
 private const val TOP_BARS_INDEX = 0
 private const val TOP_STICKY_BARS_INDEX = 1
 private const val BOTTOM_STICKY_BARS_INDEX = 2
 private const val BOTTOM_BARS_INDEX = 3
+private const val SNACKBAR_HOST_INDEX = 4
 
 private const val CONTENT_SLOT = 0
 private const val PULL_TO_REFRESH_SLOT = 1
@@ -58,6 +63,7 @@ private const val TOP_BARS_SLOT = 2
 private const val TOP_STICKY_BARS_SLOT = 3
 private const val BOTTOM_STICKY_BARS_SLOT = 4
 private const val BOTTOM_BARS_SLOT = 5
+private const val SNACKBAR_HOST_SLOT = 6
 
 /**
  * Frames [content] with top/bottom scrollable bars and the sticky bars anchored to them, synchronizing the web content
@@ -71,6 +77,7 @@ internal fun ChromeLayout(
     topStickyBars: @Composable () -> Unit,
     bottomStickyBars: @Composable () -> Unit,
     bottomBars: @Composable () -> Unit,
+    snackbarHost: @Composable () -> Unit,
     content: @Composable () -> Unit,
     state: BrowserChromeState,
     webContent: WebContentState,
@@ -79,7 +86,7 @@ internal fun ChromeLayout(
     pullToRefreshIndicator: (@Composable BoxScope.(BrowserChromeState) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val hitAreas = remember { BarHitAreas() }
+    val hitAreas = remember { ChromeHitAreas() }
     val imeHolder = remember { ContentIme() }
     val navigationBarsInsets = WindowInsets.navigationBarsIgnoringVisibility
     val removedImeInsets =
@@ -96,6 +103,18 @@ internal fun ChromeLayout(
         if (drawBehindSystemBars) WindowInsets.statusBarsIgnoringVisibility.only(WindowInsetsSides.Top) else NoInsets
     val bottomSystemBarInsets =
         if (drawBehindSystemBars) navigationBarsInsets.only(WindowInsetsSides.Bottom) else NoInsets
+    val snackbarFloorInsets =
+        if (drawBehindSystemBars) {
+            WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom)
+        } else {
+            WindowInsets.ime.exclude(WindowInsets.systemBars).only(WindowInsetsSides.Bottom)
+        }
+    val snackbarSideInsets =
+        if (drawBehindSystemBars) {
+            navigationBarsInsets.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)
+        } else {
+            WindowInsets.safeDrawing.exclude(WindowInsets.systemBars).only(WindowInsetsSides.Horizontal)
+        }
 
     Layout(
         contents =
@@ -110,6 +129,7 @@ internal fun ChromeLayout(
                 { BarsSink(topStickyBars) },
                 { BarsSink(bottomStickyBars) },
                 { BarsSink { ChromeBarsSurface(bottomSystemBarInsets, bottomBars) } },
+                { SnackbarHostSink(snackbarHost) },
             ),
         modifier =
             modifier
@@ -122,7 +142,14 @@ internal fun ChromeLayout(
             measurables = measurables,
             constraints = constraints,
             state = state,
-            insets = ChromeInsets(imeInsets, imeTargetInsets, topSystemBarInsets),
+            insets =
+                ChromeInsets(
+                    ime = imeInsets,
+                    imeTarget = imeTargetInsets,
+                    topSystemBar = topSystemBarInsets,
+                    snackbarFloor = snackbarFloorInsets,
+                    snackbarSides = snackbarSideInsets,
+                ),
             imeHolder = imeHolder,
             hitAreas = hitAreas,
             webContent = webContent,
@@ -134,15 +161,22 @@ private class ChromeInsets(
     val ime: WindowInsets,
     val imeTarget: WindowInsets,
     val topSystemBar: WindowInsets,
+    val snackbarFloor: WindowInsets,
+    val snackbarSides: WindowInsets,
 )
 
-private class MeasuredChrome(
-    val content: List<Placeable>,
-    val pullToRefresh: List<Placeable>,
+private class SnackbarBounds(
+    val floorPx: Int,
+    val sideLeftPx: Int,
+    val sideRightPx: Int,
+)
+
+private class MeasuredSlots(
     val topBar: Placeable?,
     val topSticky: Placeable?,
     val bottomSticky: Placeable?,
     val bottomBar: Placeable?,
+    val snackbarHost: Placeable?,
 ) {
     val topBarHeight: Int
         get() = topBar?.height ?: 0
@@ -157,6 +191,25 @@ private class MeasuredChrome(
         get() = bottomBar?.height ?: 0
 }
 
+private class MeasuredChrome(
+    val content: List<Placeable>,
+    val pullToRefresh: List<Placeable>,
+    val slots: MeasuredSlots,
+)
+
+private fun measureSlots(
+    measurables: List<List<Measurable>>,
+    looseConstraints: Constraints,
+    snackbarConstraints: Constraints,
+): MeasuredSlots =
+    MeasuredSlots(
+        topBar = measurables[TOP_BARS_SLOT].singleOrNull()?.measure(looseConstraints),
+        topSticky = measurables[TOP_STICKY_BARS_SLOT].singleOrNull()?.measure(looseConstraints),
+        bottomSticky = measurables[BOTTOM_STICKY_BARS_SLOT].singleOrNull()?.measure(looseConstraints),
+        bottomBar = measurables[BOTTOM_BARS_SLOT].singleOrNull()?.measure(looseConstraints),
+        snackbarHost = measurables[SNACKBAR_HOST_SLOT].singleOrNull()?.measure(snackbarConstraints),
+    )
+
 @Suppress("LongParameterList")
 private fun MeasureScope.measureAndPlaceChrome(
     measurables: List<List<Measurable>>,
@@ -164,35 +217,23 @@ private fun MeasureScope.measureAndPlaceChrome(
     state: BrowserChromeState,
     insets: ChromeInsets,
     imeHolder: ContentIme,
-    hitAreas: BarHitAreas,
+    hitAreas: ChromeHitAreas,
     webContent: WebContentState,
 ): MeasureResult {
-    val contentMeasurables = measurables[CONTENT_SLOT]
-    val pullToRefreshMeasurables = measurables[PULL_TO_REFRESH_SLOT]
-    val topBarMeasurables = measurables[TOP_BARS_SLOT]
-    val topStickyMeasurables = measurables[TOP_STICKY_BARS_SLOT]
-    val bottomStickyMeasurables = measurables[BOTTOM_STICKY_BARS_SLOT]
-    val bottomBarMeasurables = measurables[BOTTOM_BARS_SLOT]
     val layoutWidth = constraints.maxWidth
     val layoutHeight = constraints.maxHeight
     val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-
-    val topBarPlaceable = topBarMeasurables.singleOrNull()?.measure(looseConstraints)
-    val topStickyPlaceable = topStickyMeasurables.singleOrNull()?.measure(looseConstraints)
-    val bottomStickyPlaceable = bottomStickyMeasurables.singleOrNull()?.measure(looseConstraints)
-    val bottomBarPlaceable = bottomBarMeasurables.singleOrNull()?.measure(looseConstraints)
-
-    val topBarHeight = topBarPlaceable?.height ?: 0
-    val topStickyHeight = topStickyPlaceable?.height ?: 0
-    val bottomStickyHeight = bottomStickyPlaceable?.height ?: 0
-    val bottomBarHeight = bottomBarPlaceable?.height ?: 0
+    val sideLeft = insets.snackbarSides.getLeft(this, layoutDirection)
+    val sideRight = insets.snackbarSides.getRight(this, layoutDirection)
+    val snackbarConstraints = looseConstraints.copy(maxWidth = (layoutWidth - sideLeft - sideRight).coerceAtLeast(0))
+    val slots = measureSlots(measurables, looseConstraints, snackbarConstraints)
 
     val layoutState = state.layoutState
-    layoutState.topBarsHeightPx = topBarHeight
+    layoutState.topBarsHeightPx = slots.topBarHeight
     layoutState.topSystemBarHeightPx = insets.topSystemBar.getTop(this)
-    layoutState.bottomBarsHeightPx = bottomBarHeight
-    layoutState.topStickyBarsHeightPx = topStickyHeight
-    layoutState.bottomStickyBarsHeightPx = bottomStickyHeight
+    layoutState.bottomBarsHeightPx = slots.bottomBarHeight
+    layoutState.topStickyBarsHeightPx = slots.topStickyHeight
+    layoutState.bottomStickyBarsHeightPx = slots.bottomStickyHeight
 
     val settledIme =
         updateSettledIme(
@@ -208,26 +249,22 @@ private fun MeasureScope.measureAndPlaceChrome(
             mode = mode,
             layoutHeight = layoutHeight,
             contentImeBottom = contentImeBottom,
-            topBarHeight = topBarHeight,
-            topStickyHeight = topStickyHeight,
-            bottomBarHeight = bottomBarHeight,
-            bottomStickyHeight = bottomStickyHeight,
+            topBarHeight = slots.topBarHeight,
+            topStickyHeight = slots.topStickyHeight,
+            bottomBarHeight = slots.bottomBarHeight,
+            bottomStickyHeight = slots.bottomStickyHeight,
         )
     val contentConstraints = Constraints.fixed(layoutWidth, contentHeight)
-    val contentPlaceables = contentMeasurables.map { it.measure(contentConstraints) }
-    val pullToRefreshPlaceables = pullToRefreshMeasurables.map { it.measure(contentConstraints) }
     val measured =
         MeasuredChrome(
-            content = contentPlaceables,
-            pullToRefresh = pullToRefreshPlaceables,
-            topBar = topBarPlaceable,
-            topSticky = topStickyPlaceable,
-            bottomSticky = bottomStickyPlaceable,
-            bottomBar = bottomBarPlaceable,
+            content = measurables[CONTENT_SLOT].map { it.measure(contentConstraints) },
+            pullToRefresh = measurables[PULL_TO_REFRESH_SLOT].map { it.measure(contentConstraints) },
+            slots = slots,
         )
 
     return layout(layoutWidth, layoutHeight) {
         webContent.syncDynamicToolbar(mode, layoutState)
+        val snackbarFloorPx = layoutHeight - insets.snackbarFloor.getBottom(this@measureAndPlaceChrome)
         placeChrome(
             measured = measured,
             mode = mode,
@@ -236,6 +273,12 @@ private fun MeasureScope.measureAndPlaceChrome(
             layoutHeight = layoutHeight,
             layoutDirection = layoutDirection,
             imeBottomPx = insets.ime.getBottom(this@measureAndPlaceChrome),
+            snackbarBounds =
+                SnackbarBounds(
+                    floorPx = snackbarFloorPx,
+                    sideLeftPx = sideLeft,
+                    sideRightPx = sideRight,
+                ),
             hitAreas = hitAreas,
         )
     }
@@ -278,18 +321,26 @@ private fun Placeable.PlacementScope.placeChrome(
     layoutHeight: Int,
     layoutDirection: LayoutDirection,
     imeBottomPx: Int,
-    hitAreas: BarHitAreas,
+    snackbarBounds: SnackbarBounds,
+    hitAreas: ChromeHitAreas,
 ) {
     val contentY =
         when (mode) {
             ChromeMode.Hidden -> 0
-            ChromeMode.Fixed -> measured.topBarHeight + measured.topStickyHeight
-            else -> measured.topStickyHeight + layoutState.engineViewTranslationY
+            ChromeMode.Fixed -> measured.slots.topBarHeight + measured.slots.topStickyHeight
+            else -> measured.slots.topStickyHeight + layoutState.engineViewTranslationY
         }
     measured.content.forEach { placeable -> placeable.placeRelative(x = 0, y = contentY) }
 
     if (mode == ChromeMode.Hidden) {
         hitAreas.clear()
+        hitAreas.rects[SNACKBAR_HOST_INDEX] =
+            placeSnackbarHost(
+                placeable = measured.slots.snackbarHost,
+                bottomY = snackbarBounds.floorPx,
+                layoutWidth = layoutWidth,
+                bounds = snackbarBounds,
+            )
         return
     }
 
@@ -301,38 +352,66 @@ private fun Placeable.PlacementScope.placeChrome(
     var currentTopY = topOffset
     hitAreas.rects[TOP_BARS_INDEX] =
         placeBarStack(
-            measured.topBar,
+            measured.slots.topBar,
             startY = currentTopY,
             layoutWidth = layoutWidth,
             layoutDirection = layoutDirection,
         )
-    currentTopY += measured.topBarHeight
+    currentTopY += measured.slots.topBarHeight
 
     hitAreas.rects[TOP_STICKY_BARS_INDEX] =
         placeBarStack(
-            measured.topSticky,
+            measured.slots.topSticky,
             startY = currentTopY,
             layoutWidth = layoutWidth,
             layoutDirection = layoutDirection,
         )
 
-    val bottomBarStartY = layoutHeight - imeBottomPx - measured.bottomBarHeight + bottomOffset
+    val bottomBarStartY = layoutHeight - imeBottomPx - measured.slots.bottomBarHeight + bottomOffset
     hitAreas.rects[BOTTOM_BARS_INDEX] =
         placeBarStack(
-            measured.bottomBar,
+            measured.slots.bottomBar,
             startY = bottomBarStartY,
             layoutWidth = layoutWidth,
             layoutDirection = layoutDirection,
         )
 
-    val bottomStickyStartY = bottomBarStartY - measured.bottomStickyHeight
+    val bottomStickyStartY = bottomBarStartY - measured.slots.bottomStickyHeight
     hitAreas.rects[BOTTOM_STICKY_BARS_INDEX] =
         placeBarStack(
-            measured.bottomSticky,
+            measured.slots.bottomSticky,
             startY = bottomStickyStartY,
             layoutWidth = layoutWidth,
             layoutDirection = layoutDirection,
         )
+
+    hitAreas.rects[SNACKBAR_HOST_INDEX] =
+        placeSnackbarHost(
+            placeable = measured.slots.snackbarHost,
+            bottomY = minOf(bottomStickyStartY, snackbarBounds.floorPx),
+            layoutWidth = layoutWidth,
+            bounds = snackbarBounds,
+        )
+}
+
+private fun Placeable.PlacementScope.placeSnackbarHost(
+    placeable: Placeable?,
+    bottomY: Int,
+    layoutWidth: Int,
+    bounds: SnackbarBounds,
+): IntRect? {
+    if (placeable == null) return null
+    val maxX = (layoutWidth - bounds.sideRightPx - placeable.width).coerceAtLeast(bounds.sideLeftPx)
+    val x = ((layoutWidth - placeable.width) / 2).coerceIn(bounds.sideLeftPx, maxX)
+    val y = bottomY - placeable.height
+    placeable.place(x = x, y = y)
+    if (placeable.width <= 0 || placeable.height <= 0) return null
+    return IntRect(
+        left = x,
+        top = y,
+        right = x + placeable.width,
+        bottom = y + placeable.height,
+    )
 }
 
 private fun Placeable.PlacementScope.placeBarStack(
@@ -353,8 +432,8 @@ private fun Placeable.PlacementScope.placeBarStack(
     )
 }
 
-private class BarHitAreas {
-    val rects = arrayOfNulls<IntRect>(BAR_SLOTS_COUNT)
+private class ChromeHitAreas {
+    val rects = arrayOfNulls<IntRect>(HIT_AREAS_COUNT)
 
     fun contains(point: Offset): Boolean {
         val x = point.x.roundToInt()
@@ -399,6 +478,23 @@ private val NoInsets = WindowInsets(0, 0, 0, 0)
 @Composable
 private fun BarsSink(content: @Composable () -> Unit) {
     Column(
+        modifier =
+            Modifier.pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent()
+                    }
+                }
+            }
+    ) {
+        content()
+    }
+}
+
+/** Makes the snackbar slot a hit target so touches on its outer margin never pass through to the content underneath. */
+@Composable
+private fun SnackbarHostSink(content: @Composable () -> Unit) {
+    Box(
         modifier =
             Modifier.pointerInput(Unit) {
                 awaitPointerEventScope {

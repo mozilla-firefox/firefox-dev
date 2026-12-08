@@ -9,6 +9,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsAnimation
 import android.view.accessibility.AccessibilityManager
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets as ComposeWindowInsets
@@ -23,10 +24,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -37,7 +42,9 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -47,14 +54,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsCompat.Type.displayCutout
 import androidx.core.view.WindowInsetsCompat.Type.ime
 import androidx.core.view.WindowInsetsCompat.Type.navigationBars
 import androidx.core.view.WindowInsetsCompat.Type.statusBars
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import mozilla.components.browser.chrome.BrowserChromeState.ScrollLock.ActiveAccessibilityServices
 import mozilla.components.browser.state.helper.Target
 import mozilla.components.browser.state.store.BrowserStore
@@ -78,6 +89,7 @@ private const val TOP_STICKY = "topSticky"
 private const val BOTTOM_STICKY = "bottomSticky"
 private const val BOTTOM_STICKY_SECOND = "bottomStickySecond"
 private const val BOTTOM_BARS = "bottomBars"
+private const val SNACKBAR = "snackbar"
 
 @RunWith(AndroidJUnit4::class)
 class BrowserChromeHostTest {
@@ -99,6 +111,9 @@ class BrowserChromeHostTest {
 
     private val hostHeight: Dp
         get() = composeRule.onNodeWithTag(HOST).getBoundsInRoot().height
+
+    private val hostWidth: Dp
+        get() = composeRule.onNodeWithTag(HOST).getBoundsInRoot().width
 
     private fun px(dp: Dp): Int = with(composeRule.density) { dp.roundToPx() }
 
@@ -173,6 +188,7 @@ class BrowserChromeHostTest {
         var topStickyRecompositions = 0
         var bottomStickyRecompositions = 0
         var bottomBarRecompositions = 0
+        var snackbarRecompositions = 0
         var contentMeasures = 0
 
         composeRule.setContent {
@@ -196,6 +212,10 @@ class BrowserChromeHostTest {
                     SideEffect { bottomBarRecompositions++ }
                     Box(Modifier.fillMaxWidth().height(60.dp).testTag(BOTTOM_BARS))
                 },
+                snackbarHost = {
+                    SideEffect { snackbarRecompositions++ }
+                    Box(Modifier.fillMaxWidth().height(30.dp).testTag(SNACKBAR))
+                },
             ) {
                 SideEffect { contentRecompositions++ }
                 Box(
@@ -216,6 +236,7 @@ class BrowserChromeHostTest {
         assertEquals(1, topStickyRecompositions)
         assertEquals(1, bottomStickyRecompositions)
         assertEquals(1, bottomBarRecompositions)
+        assertEquals(1, snackbarRecompositions)
         assertEquals(1, contentMeasures)
 
         repeat(10) {
@@ -233,6 +254,7 @@ class BrowserChromeHostTest {
         assertEquals(1, topStickyRecompositions)
         assertEquals(1, bottomStickyRecompositions)
         assertEquals(1, bottomBarRecompositions)
+        assertEquals(1, snackbarRecompositions)
         assertEquals(1, contentMeasures)
         assertTrue(chromeState.hiddenFraction > 0f)
         assertTrue(engineView.verticalClippingCalls.isNotEmpty())
@@ -724,17 +746,8 @@ class BrowserChromeHostTest {
         }
         composeRule.waitForIdle()
 
-        fun buildInsets(imePx: Int): WindowInsetsCompat {
-            val navInsets = Insets.of(0, 0, 0, navPx)
-            val imeInsets = Insets.of(0, 0, 0, imePx)
-            return WindowInsetsCompat.Builder()
-                .setInsets(navigationBars(), navInsets)
-                .setInsetsIgnoringVisibility(navigationBars(), navInsets)
-                .setVisible(navigationBars(), true)
-                .setInsets(ime(), imeInsets)
-                .setVisible(ime(), imePx > 0)
-                .build()
-        }
+        fun buildInsets(imePx: Int): WindowInsetsCompat =
+            buildWindowInsets(navBottomPx = navPx, navVisible = true, imeBottomPx = imePx)
 
         fun assertOverlayBottomPadding(expected: Dp) {
             val contentBounds = composeRule.onNodeWithTag(CONTENT).getBoundsInRoot()
@@ -1087,5 +1100,507 @@ class BrowserChromeHostTest {
                 .setVisible(navigationBars(), areVisible)
                 .build()
         ViewCompat.dispatchApplyWindowInsets(composeView, insets)
+    }
+
+    @Test
+    fun `snackbar host sits above the bottom sticky bars and follows hiddenFraction`() {
+        composeRule.setContent {
+            BrowserChromeHost(
+                contentState = webContentState,
+                chromeState = chromeState,
+                modifier = Modifier.fillMaxSize().testTag(HOST),
+                topBars = { Box(Modifier.fillMaxWidth().height(50.dp).testTag(TOP_BARS)) },
+                bottomStickyBars = { Box(Modifier.fillMaxWidth().height(40.dp).testTag(BOTTOM_STICKY)) },
+                bottomBars = { Box(Modifier.fillMaxWidth().height(60.dp).testTag(BOTTOM_BARS)) },
+                snackbarHost = { Box(Modifier.fillMaxWidth().height(30.dp).testTag(SNACKBAR)) },
+            ) {
+                WebContent(webContentState, store, Target.SelectedTab)
+            }
+        }
+
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 130.dp)
+
+        composeRule.runOnIdle { chromeState.layoutState.hiddenFraction = 0.5f }
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 100.dp)
+
+        composeRule.runOnIdle { chromeState.layoutState.hiddenFraction = 1f }
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 70.dp)
+    }
+
+    @Test
+    fun `snackbar host without bottom bars, in Fixed mode, and in Hidden mode`() {
+        var showBottomBars by mutableStateOf(false)
+        composeRule.setContent {
+            BrowserChromeHost(
+                contentState = webContentState,
+                chromeState = chromeState,
+                modifier = Modifier.fillMaxSize().testTag(HOST),
+                bottomBars = {
+                    if (showBottomBars) {
+                        Box(Modifier.fillMaxWidth().height(60.dp).testTag(BOTTOM_BARS))
+                    }
+                },
+                snackbarHost = { Box(Modifier.fillMaxWidth().height(30.dp).testTag(SNACKBAR)) },
+            ) {
+                WebContent(webContentState, store, Target.SelectedTab)
+            }
+        }
+
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 30.dp)
+
+        composeRule.runOnIdle { showBottomBars = true }
+        composeRule.waitForIdle()
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnIdle {
+            chromeState.layoutState.hiddenFraction = 0.6f
+            chromeState.scrollLocks.add(ActiveAccessibilityServices)
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 90.dp)
+
+        composeRule.runOnIdle { chromeState.isVisible = false }
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 30.dp)
+    }
+
+    @Test
+    fun `snackbar host is centred horizontally`() {
+        var layoutDirection by mutableStateOf(LayoutDirection.Ltr)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                BrowserChromeHost(
+                    contentState = webContentState,
+                    chromeState = chromeState,
+                    modifier = Modifier.fillMaxSize().testTag(HOST),
+                    snackbarHost = { Box(Modifier.width(100.dp).height(30.dp).testTag(SNACKBAR)) },
+                ) {
+                    WebContent(webContentState, store, Target.SelectedTab)
+                }
+            }
+        }
+
+        val expectedLeft = (hostWidth - 100.dp) / 2
+        composeRule.onNodeWithTag(SNACKBAR).assertLeftPositionInRootIsEqualTo(expectedLeft)
+
+        composeRule.runOnIdle { layoutDirection = LayoutDirection.Rtl }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(SNACKBAR).assertLeftPositionInRootIsEqualTo(expectedLeft)
+    }
+
+    @Test
+    fun `snackbar host stays above the keyboard`() {
+        composeRule.setContent {
+            composeView = LocalView.current
+            BrowserChromeHost(
+                contentState = webContentState,
+                chromeState = chromeState,
+                modifier = Modifier.fillMaxSize().testTag(HOST),
+                bottomStickyBars = { Box(Modifier.fillMaxWidth().height(30.dp).testTag(BOTTOM_STICKY)) },
+                bottomBars = { Box(Modifier.fillMaxWidth().height(60.dp).testTag(BOTTOM_BARS)) },
+                snackbarHost = { Box(Modifier.fillMaxWidth().height(30.dp).testTag(SNACKBAR)) },
+            ) {
+                WebContent(webContentState, store, Target.SelectedTab)
+            }
+        }
+        composeRule.waitForIdle()
+
+        val imeHeight = 200.dp
+        val imePx = px(imeHeight)
+        val animation = WindowInsetsAnimation(WindowInsets.Type.ime(), null, 300L)
+        val targetInsets = buildWindowInsets(imeBottomPx = imePx)
+        composeRule.runOnIdle {
+            composeView.dispatchWindowInsetsAnimationPrepare(animation)
+            ViewCompat.dispatchApplyWindowInsets(composeView, targetInsets)
+            composeView.dispatchWindowInsetsAnimationStart(
+                animation,
+                WindowInsetsAnimation.Bounds(
+                    android.graphics.Insets.NONE,
+                    android.graphics.Insets.of(0, 0, 0, imePx),
+                ),
+            )
+            composeView.dispatchWindowInsetsAnimationProgress(targetInsets.toWindowInsets()!!, listOf(animation))
+            composeView.dispatchWindowInsetsAnimationEnd(animation)
+            ViewCompat.dispatchApplyWindowInsets(composeView, targetInsets)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - imeHeight - 90.dp - 30.dp)
+
+        composeRule.runOnIdle { chromeState.isVisible = false }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - imeHeight - 30.dp)
+    }
+
+    @Test
+    fun `touch on the snackbar host does not reach FakeEngineView or move the bars`() {
+        val margin = 12.dp
+        composeRule.setContent {
+            BrowserChromeHost(
+                contentState = webContentState,
+                chromeState = chromeState,
+                modifier = Modifier.fillMaxSize().testTag(HOST),
+                topBars = { Box(Modifier.fillMaxWidth().height(50.dp).testTag(TOP_BARS)) },
+                bottomBars = { Box(Modifier.fillMaxWidth().height(60.dp).testTag(BOTTOM_BARS)) },
+                snackbarHost = {
+                    Box(Modifier.fillMaxWidth().padding(margin)) {
+                        Box(Modifier.fillMaxWidth().height(30.dp).testTag(SNACKBAR))
+                    }
+                },
+            ) {
+                WebContent(webContentState, store, Target.SelectedTab)
+            }
+        }
+        composeRule.waitForIdle()
+        engineView.touchActions.clear()
+
+        val snackbarBounds = composeRule.onNodeWithTag(SNACKBAR).getBoundsInRoot()
+        val marginX = with(composeRule.density) { (snackbarBounds.left + snackbarBounds.right).toPx() / 2f }
+        val marginY = with(composeRule.density) { (snackbarBounds.top - margin / 2).toPx() }
+
+        composeRule.onNodeWithTag(HOST).performTouchInput {
+            down(Offset(marginX, marginY))
+            moveBy(Offset(0f, -150f))
+            up()
+        }
+        composeRule.waitForIdle()
+
+        assertTrue(engineView.touchActions.isEmpty())
+        assertEquals(0f, chromeState.hiddenFraction, 0f)
+
+        composeRule.onNodeWithTag(HOST).performTouchInput {
+            down(Offset(centerX, centerY))
+            moveBy(Offset(0f, -150f))
+            up()
+        }
+        composeRule.waitForIdle()
+
+        assertTrue(engineView.touchActions.isNotEmpty())
+        assertTrue(chromeState.hiddenFraction > 0f)
+    }
+
+    @Test
+    fun `dismissed snackbar no longer blocks touches`() {
+        val hostState = SnackbarHostState()
+        lateinit var scope: CoroutineScope
+        composeRule.setContent {
+            scope = rememberCoroutineScope()
+            BrowserChromeHost(
+                contentState = webContentState,
+                chromeState = chromeState,
+                modifier = Modifier.fillMaxSize().testTag(HOST),
+                topBars = { Box(Modifier.fillMaxWidth().height(50.dp).testTag(TOP_BARS)) },
+                bottomBars = { Box(Modifier.fillMaxWidth().height(60.dp).testTag(BOTTOM_BARS)) },
+                snackbarHost = {
+                    SnackbarHost(hostState) { Box(Modifier.fillMaxWidth().height(30.dp).testTag(SNACKBAR)) }
+                },
+            ) {
+                WebContent(webContentState, store, Target.SelectedTab)
+            }
+        }
+        composeRule.waitForIdle()
+
+        scope.launch { hostState.showSnackbar("x", duration = SnackbarDuration.Indefinite) }
+        composeRule.waitForIdle()
+
+        val snackbarBounds = composeRule.onNodeWithTag(SNACKBAR).getBoundsInRoot()
+        val startX = with(composeRule.density) { (snackbarBounds.left + snackbarBounds.right).toPx() / 2f }
+        val startY = with(composeRule.density) { (snackbarBounds.top + snackbarBounds.bottom).toPx() / 2f }
+
+        engineView.touchActions.clear()
+        composeRule.onNodeWithTag(HOST).performTouchInput {
+            down(Offset(startX, startY))
+            moveBy(Offset(0f, -150f))
+            up()
+        }
+        composeRule.waitForIdle()
+        assertTrue(engineView.touchActions.isEmpty())
+
+        composeRule.runOnIdle { hostState.currentSnackbarData?.dismiss() }
+        composeRule.mainClock.advanceTimeBy(1_000L)
+        composeRule.waitForIdle()
+
+        engineView.touchActions.clear()
+        composeRule.onNodeWithTag(HOST).performTouchInput {
+            down(Offset(startX, startY))
+            moveBy(Offset(0f, -150f))
+            up()
+        }
+        composeRule.waitForIdle()
+        assertTrue(engineView.touchActions.isNotEmpty())
+        assertTrue(chromeState.hiddenFraction > 0f)
+    }
+
+    @Test
+    fun `with system bars drawn behind, snackbar host sits above the visible navigation bar`() {
+        composeRule.setContent {
+            composeView = LocalView.current
+            // Suppress SystemBarsAutoHide so Robolectric's InsetsController does not overwrite test-dispatched insets.
+            CompositionLocalProvider(LocalActivity provides null) {
+                BrowserChromeHost(
+                    contentState = webContentState,
+                    chromeState = chromeState,
+                    hideSystemBarsOnScroll = true,
+                    modifier = Modifier.fillMaxSize().testTag(HOST),
+                    bottomBars = { Box(Modifier.fillMaxWidth().height(60.dp).testTag(BOTTOM_BARS)) },
+                    snackbarHost = { Box(Modifier.fillMaxWidth().height(30.dp).testTag(SNACKBAR)) },
+                ) {
+                    WebContent(webContentState, store, Target.SelectedTab)
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        val navPx = px(48.dp)
+        composeRule.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(
+                composeView,
+                buildWindowInsets(navBottomPx = navPx, navVisible = true),
+            )
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 60.dp - 48.dp - 30.dp)
+
+        composeRule.runOnIdle { chromeState.layoutState.hiddenFraction = 1f }
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 48.dp - 30.dp)
+
+        composeRule.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(
+                composeView,
+                buildWindowInsets(navBottomPx = navPx, navVisible = false),
+            )
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 30.dp)
+
+        composeRule.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(
+                composeView,
+                buildWindowInsets(navBottomPx = navPx, navVisible = true),
+            )
+            chromeState.isVisible = false
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 48.dp - 30.dp)
+    }
+
+    @Test
+    fun `with system bars drawn behind, snackbar host stays above keyboard and navigation bar`() {
+        composeRule.setContent {
+            composeView = LocalView.current
+            // Suppress SystemBarsAutoHide so Robolectric's InsetsController does not overwrite test-dispatched insets.
+            CompositionLocalProvider(LocalActivity provides null) {
+                BrowserChromeHost(
+                    contentState = webContentState,
+                    chromeState = chromeState,
+                    hideSystemBarsOnScroll = true,
+                    modifier = Modifier.fillMaxSize().testTag(HOST),
+                    bottomBars = { Box(Modifier.fillMaxWidth().height(60.dp).testTag(BOTTOM_BARS)) },
+                    snackbarHost = { Box(Modifier.fillMaxWidth().height(30.dp).testTag(SNACKBAR)) },
+                ) {
+                    WebContent(webContentState, store, Target.SelectedTab)
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(
+                composeView,
+                buildWindowInsets(navBottomPx = px(48.dp), navVisible = true, imeBottomPx = px(300.dp)),
+            )
+            chromeState.layoutState.hiddenFraction = 1f
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 300.dp - 30.dp)
+    }
+
+    @Test
+    fun `without drawing behind system bars, keyboard floor excludes the navigation bar`() {
+        composeRule.setContent {
+            composeView = LocalView.current
+            BrowserChromeHost(
+                contentState = webContentState,
+                chromeState = chromeState,
+                modifier = Modifier.fillMaxSize().testTag(HOST),
+                snackbarHost = { Box(Modifier.fillMaxWidth().height(30.dp).testTag(SNACKBAR)) },
+            ) {
+                WebContent(webContentState, store, Target.SelectedTab)
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(
+                composeView,
+                buildWindowInsets(navBottomPx = px(48.dp), navVisible = true, imeBottomPx = px(300.dp)),
+            )
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 300.dp - 30.dp)
+
+        composeRule.runOnIdle { chromeState.isVisible = false }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(SNACKBAR).assertTopPositionInRootIsEqualTo(hostHeight - 300.dp - 30.dp)
+    }
+
+    @Test
+    fun `snackbar host is narrowed and clamped by horizontal cutouts`() {
+        var narrow by mutableStateOf(false)
+        composeRule.setContent {
+            composeView = LocalView.current
+            BrowserChromeHost(
+                contentState = webContentState,
+                chromeState = chromeState,
+                hideSystemBarsOnScroll = true,
+                modifier = Modifier.fillMaxSize().testTag(HOST),
+                snackbarHost = {
+                    if (narrow) {
+                        Box(Modifier.width(100.dp).height(30.dp).testTag(SNACKBAR))
+                    } else {
+                        Box(Modifier.fillMaxWidth().height(30.dp).testTag(SNACKBAR))
+                    }
+                },
+            ) {
+                WebContent(webContentState, store, Target.SelectedTab)
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(composeView, buildWindowInsets(cutoutLeftPx = px(48.dp)))
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(SNACKBAR).assertLeftPositionInRootIsEqualTo(48.dp)
+        composeRule.onNodeWithTag(SNACKBAR).assertWidthIsEqualTo(hostWidth - 48.dp)
+
+        composeRule.runOnIdle { narrow = true }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(SNACKBAR).assertLeftPositionInRootIsEqualTo((hostWidth - 100.dp) / 2)
+    }
+
+    @Test
+    fun `in RTL a wide snackbar clamped by a left cutout sits at the cutout and blocks touches`() {
+        var snackbarWidth by mutableStateOf(0.dp)
+        composeRule.setContent {
+            composeView = LocalView.current
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                BrowserChromeHost(
+                    contentState = webContentState,
+                    chromeState = chromeState,
+                    hideSystemBarsOnScroll = true,
+                    modifier = Modifier.fillMaxSize().testTag(HOST),
+                    topBars = { Box(Modifier.fillMaxWidth().height(50.dp).testTag(TOP_BARS)) },
+                    bottomBars = { Box(Modifier.fillMaxWidth().height(60.dp).testTag(BOTTOM_BARS)) },
+                    snackbarHost = { Box(Modifier.width(snackbarWidth).height(30.dp).testTag(SNACKBAR)) },
+                ) {
+                    WebContent(webContentState, store, Target.SelectedTab)
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        val wideWidth = hostWidth - 60.dp
+        composeRule.runOnIdle {
+            snackbarWidth = wideWidth
+            ViewCompat.dispatchApplyWindowInsets(composeView, buildWindowInsets(cutoutLeftPx = px(48.dp)))
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(SNACKBAR).assertLeftPositionInRootIsEqualTo(48.dp)
+
+        val snackbarBounds = composeRule.onNodeWithTag(SNACKBAR).getBoundsInRoot()
+        val touchX = with(composeRule.density) { (snackbarBounds.right - 10.dp).toPx() }
+        val touchY = with(composeRule.density) { (snackbarBounds.top + snackbarBounds.bottom).toPx() / 2f }
+        engineView.touchActions.clear()
+        composeRule.onNodeWithTag(HOST).performTouchInput {
+            down(Offset(touchX, touchY))
+            moveBy(Offset(0f, -150f))
+            up()
+        }
+        composeRule.waitForIdle()
+
+        assertTrue(engineView.touchActions.isEmpty())
+        assertEquals(0f, chromeState.hiddenFraction, 0f)
+    }
+
+    @Test
+    fun `a wide snackbar is clamped away from a right cutout`() {
+        var snackbarWidth by mutableStateOf(0.dp)
+        composeRule.setContent {
+            composeView = LocalView.current
+            BrowserChromeHost(
+                contentState = webContentState,
+                chromeState = chromeState,
+                hideSystemBarsOnScroll = true,
+                modifier = Modifier.fillMaxSize().testTag(HOST),
+                snackbarHost = { Box(Modifier.width(snackbarWidth).height(30.dp).testTag(SNACKBAR)) },
+            ) {
+                WebContent(webContentState, store, Target.SelectedTab)
+            }
+        }
+        composeRule.waitForIdle()
+
+        val wideWidth = hostWidth - 60.dp
+        composeRule.runOnIdle {
+            snackbarWidth = wideWidth
+            ViewCompat.dispatchApplyWindowInsets(composeView, buildWindowInsets(cutoutRightPx = px(48.dp)))
+        }
+        composeRule.waitForIdle()
+
+        val snackbarBounds = composeRule.onNodeWithTag(SNACKBAR).getBoundsInRoot()
+        assertEquals((hostWidth - 48.dp).value, snackbarBounds.right.value, 0.5f)
+    }
+
+    @Test
+    fun `without drawing behind system bars, snackbar host is narrowed by an uncovered horizontal cutout`() {
+        composeRule.setContent {
+            composeView = LocalView.current
+            BrowserChromeHost(
+                contentState = webContentState,
+                chromeState = chromeState,
+                hideSystemBarsOnScroll = false,
+                modifier = Modifier.fillMaxSize().testTag(HOST),
+                snackbarHost = { Box(Modifier.fillMaxWidth().height(30.dp).testTag(SNACKBAR)) },
+            ) {
+                WebContent(webContentState, store, Target.SelectedTab)
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(composeView, buildWindowInsets(cutoutLeftPx = px(48.dp)))
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(SNACKBAR).assertLeftPositionInRootIsEqualTo(48.dp)
+        composeRule.onNodeWithTag(SNACKBAR).assertWidthIsEqualTo(hostWidth - 48.dp)
+    }
+
+    private fun buildWindowInsets(
+        navBottomPx: Int = 0,
+        navVisible: Boolean = navBottomPx > 0,
+        imeBottomPx: Int = 0,
+        cutoutLeftPx: Int = 0,
+        cutoutRightPx: Int = 0,
+    ): WindowInsetsCompat {
+        val navInsets = Insets.of(0, 0, 0, navBottomPx)
+        val builder =
+            WindowInsetsCompat.Builder()
+                .setInsets(navigationBars(), if (navVisible) navInsets else Insets.NONE)
+                .setInsetsIgnoringVisibility(navigationBars(), navInsets)
+                .setVisible(navigationBars(), navVisible)
+                .setInsets(ime(), Insets.of(0, 0, 0, imeBottomPx))
+                .setVisible(ime(), imeBottomPx > 0)
+        if (cutoutLeftPx > 0 || cutoutRightPx > 0) {
+            builder.setInsets(displayCutout(), Insets.of(cutoutLeftPx, 0, cutoutRightPx, 0))
+        }
+        return builder.build()
     }
 }

@@ -45,8 +45,8 @@ import mozilla.components.compose.engine.WebContentState
  *   the bottom bars' height.
  *
  * Recomposition rules:
- * - Neither [content] nor any bar slot recomposes while scrolling, snapping, or animating the bars; `hiddenFraction`,
- *   bar heights, and bar offsets are read only in measure/placement and snapshot flows.
+ * - Neither [content], any bar slot, nor [snackbarHost] recomposes while scrolling, snapping, or animating the bars;
+ *   `hiddenFraction`, bar heights, and bar offsets are read only in measure/placement and snapshot flows.
  * - `state.mode` is read only in measure/placement and snapshot flows.
  * - The slot lambdas are passed straight through with no extra state reads around them.
  *
@@ -57,16 +57,18 @@ import mozilla.components.compose.engine.WebContentState
  * ```kotlin
  * val contentState = rememberWebContentState(engine)
  * val chromeState = rememberBrowserChromeState()
+ * val snackbarHostState = remember { SnackbarHostState() }
  * BrowserChromeHost(
- *     contentState = webContentState,
+ *     contentState = contentState,
  *     chromeState = chromeState,
  *     bottomBars = { BrowserToolbar(toolbarStore) },
+ *     snackbarHost = { SnackbarHost(snackbarHostState) },
  *     onRefresh = {
  *         chromeState.isRefreshing = true
  *         reload()
  *     },
  * ) {
- *     WebContent(webContentState, store, Target.SelectedTab)
+ *     WebContent(contentState, store, Target.SelectedTab)
  * }
  * // Fullscreen: chromeState.isVisible = !tab.content.fullScreen
  * // Disable pull to refresh: chromeState.isPullToRefreshEnabled = !isPdf
@@ -83,6 +85,10 @@ import mozilla.components.compose.engine.WebContentState
  * @param topStickyBars Sticky bars anchored below [topBars] that shorten the web content.
  * @param bottomStickyBars Sticky bars anchored above [bottomBars] that shorten the web content.
  * @param bottomBars Dynamic bottom bars that scroll off screen with the page.
+ * @param snackbarHost Snackbars, or other transient messages, placed above the bottom sticky bars, else the bottom
+ *   bars, and moving with them while they scroll. When the bars are hidden or scrolled away it sits above the keyboard
+ *   and the navigation bar. Touches on it never reach the content or move the bars. Typically a `SnackbarHost`. Its
+ *   content provides its own margin.
  * @param onRefresh Called when the user releases a pull-to-refresh past the threshold. The app sets
  *   [BrowserChromeState.isRefreshing] to true when it starts the refresh and to false when it ends. `null` disables
  *   pull to refresh and draws no indicator.
@@ -101,6 +107,7 @@ fun BrowserChromeHost(
     topStickyBars: @Composable () -> Unit = {},
     bottomStickyBars: @Composable () -> Unit = {},
     bottomBars: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     onRefresh: (() -> Unit)? = null,
     pullToRefreshIndicator: @Composable BoxScope.(BrowserChromeState) -> Unit = {
         BrowserChromeDefaults.PullToRefreshIndicator(it, Modifier.align(Alignment.TopCenter))
@@ -152,6 +159,7 @@ fun BrowserChromeHost(
         topStickyBars = topStickyBars,
         bottomStickyBars = bottomStickyBars,
         bottomBars = bottomBars,
+        snackbarHost = snackbarHost,
         content = content,
         state = chromeState,
         webContent = contentState,
