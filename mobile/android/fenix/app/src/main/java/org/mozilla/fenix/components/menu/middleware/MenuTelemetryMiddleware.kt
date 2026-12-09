@@ -166,6 +166,13 @@ class MenuTelemetryMiddleware<S : State, A : Action>(private val accessPoint: Me
 
             MenuAction.CustomizeMenuBannerDismissed -> CustomizeMenu.bannerDismissed.record(NoExtras())
 
+            MenuAction.CustomizeMenuPopupClicked ->
+                CustomizeMenu.launched.record(
+                    CustomizeMenu.LaunchedExtra(
+                        source = if (accessPoint == MenuAccessPoint.Home) "home_menu" else "browser_menu"
+                    )
+                )
+
             MenuAction.CustomizeReaderView -> ReaderMode.appearance.record(NoExtras())
 
             is MenuAction.RequestDesktopSite ->

@@ -16,9 +16,11 @@ import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
 import mozilla.components.support.base.log.logger.Logger
 import org.mozilla.fenix.components.menu.MenuBuilder
+import org.mozilla.fenix.components.menu.MenuFragmentDirections
 import org.mozilla.fenix.components.menu.MenuHost
 import org.mozilla.fenix.components.menu.MenuItemEventRouter
 import org.mozilla.fenix.components.menu.MenuItemsRegistry
+import org.mozilla.fenix.components.menu.store.MenuAction.CustomizeMenuPopupClicked
 
 /**
  * [MenuStore] middleware keeping the menu up to date and letting the providers of its items handle all user
@@ -44,6 +46,8 @@ class MenuMiddleware(
     ) {
         when (action) {
             is Init -> buildMenuStructure(store)
+            CustomizeMenuPopupClicked ->
+                host.navigate(MenuFragmentDirections.actionMenuFragmentToCustomizeMenuFragment())
             is MenuEvent -> eventRouter?.let { if (!it.route(action)) logger.warn("No menu item handles $action") }
             else -> Unit
         }
