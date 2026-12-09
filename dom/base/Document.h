@@ -3041,10 +3041,9 @@ class Document : public nsINode,
    * Returns whether this document should perform image loads.
    */
   bool ShouldLoadImages() const {
-    // We check IsBeingUsedAsImage() so that SVG documents loaded as
-    // images can themselves have data: URL image references.
-    return IsCurrentActiveDocument() || IsBeingUsedAsImage() ||
-           IsStaticDocument();
+    // We check IsResourceDoc() so that SVG resource documents and docs loaded
+    // as images can themselves have data: URL image references.
+    return IsCurrentActiveDocument() || IsResourceDoc() || IsStaticDocument();
   }
 
   void SetHasPrintCallbacks() {
