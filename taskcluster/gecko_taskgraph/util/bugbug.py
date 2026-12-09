@@ -33,7 +33,7 @@ RETRY_INTERVAL = 2  # seconds
 # are started.
 PUSH_SCHEDULES_ENV = "GECKO_BUGBUG_PUSH_SCHEDULES"
 RESULT_POLL_INTERVAL = 0.2  # seconds
-SUPPORTED_PROJECTS = frozenset({"autoland", "try", "firefox-dev"})
+SUPPORTED_PROJECTS = frozenset({"autoland", "try", "firefox-dev", "firefox-crb"})
 
 # Preset confidence thresholds.
 CT_VERY_LOW = 0.3
