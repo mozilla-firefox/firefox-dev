@@ -367,10 +367,18 @@ function connectNativePort() {
   }
   let baseUrl = browser.runtime.getURL("/");
 
+  // The app may send "show" more than once for the same page, but the
+  // prepared document can only be retrieved once, and refetching the article
+  // can fail (e.g. on restricted domains), so only load the article once.
+  let showRequested = false;
   let port = browser.runtime.connectNative("mozacReaderviewActive");
   port.onMessage.addListener(message => {
     switch (message.action) {
       case "show": {
+        if (showRequested) {
+          break;
+        }
+        showRequested = true;
         async function showAsync(options) {
           try {
             let doc;
