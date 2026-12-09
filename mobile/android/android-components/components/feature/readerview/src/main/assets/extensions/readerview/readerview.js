@@ -328,20 +328,16 @@ function fetchDocument(url) {
   });
 }
 
-function getPreparedDocument(id, url) {
-  return new Promise((resolve, reject) => {
-    browser.runtime
-      .sendMessage({ action: "getSerializedDoc", id })
-      .then(serializedDoc => {
-        if (serializedDoc) {
-          // eslint-disable-next-line no-undef
-          let doc = new JSDOMParser().parse(serializedDoc, url);
-          resolve(doc);
-        } else {
-          reject();
-        }
-      });
+async function getPreparedDocument(id, url) {
+  let serializedDoc = await browser.runtime.sendMessage({
+    action: "getSerializedDoc",
+    id,
   });
+  if (!serializedDoc) {
+    throw new Error("No serialized document");
+  }
+  // eslint-disable-next-line no-undef
+  return new JSDOMParser().parse(serializedDoc, url);
 }
 
 let readerView = new ReaderView();
@@ -382,17 +378,10 @@ function connectNativePort() {
         async function showAsync(options) {
           try {
             let doc;
-            if (typeof Promise.any === "function") {
-              doc = await Promise.any([
-                fetchDocument(articleUrl),
-                getPreparedDocument(id, articleUrl),
-              ]);
-            } else {
-              try {
-                doc = await getPreparedDocument(id, articleUrl);
-              } catch (e) {
-                doc = await fetchDocument(articleUrl);
-              }
+            try {
+              doc = await getPreparedDocument(id, articleUrl);
+            } catch (e) {
+              doc = await fetchDocument(articleUrl);
             }
             readerView.show(doc, articleUrl, options);
           } catch (e) {
