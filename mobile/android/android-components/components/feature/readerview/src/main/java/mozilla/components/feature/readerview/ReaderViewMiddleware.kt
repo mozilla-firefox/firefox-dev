@@ -40,9 +40,9 @@ class ReaderViewMiddleware : Middleware<BrowserState, BrowserAction> {
         next: (BrowserAction) -> Unit,
         action: BrowserAction,
     ) {
-        if (preProcess(store, action)) {
-            next(action)
-            postProcess(store, action)
+        preProcess(store, action)?.let {
+            next(it)
+            postProcess(store, it)
         }
     }
 
@@ -51,12 +51,12 @@ class ReaderViewMiddleware : Middleware<BrowserState, BrowserAction> {
      *
      * @param store a reference to the [Store].
      * @param action the action to process.
-     * @return true if the original action should be processed, otherwise false.
+     * @return the action to pass on, or null to drop it.
      */
     private fun preProcess(
         store: Store<BrowserState, BrowserAction>,
         action: BrowserAction,
-    ): Boolean {
+    ): BrowserAction? {
         return when (action) {
             // We want to bind the feature instance to the lifecycle of the browser
             // fragment. So it won't necessarily be active when a tab is removed
@@ -66,9 +66,9 @@ class ReaderViewMiddleware : Middleware<BrowserState, BrowserAction> {
                 store.state.findTab(action.tabId)?.engineState?.engineSession?.let {
                     extensionController.disconnectPort(it, READER_VIEW_EXTENSION_ID)
                 }
-                true
+                action
             }
-            is ReaderAction.UpdateReaderActiveUrlAction -> isAllowedArticleUrl(action.activeUrl)
+            is ReaderAction.UpdateReaderActiveUrlAction -> action.takeIf { isAllowedArticleUrl(action.activeUrl) }
             is ContentAction.UpdateUrlAction -> {
                 // Activate reader view when navigating to a reader page and deactivate it
                 // when navigating away. In addition, we want to mask moz-extension://
@@ -84,25 +84,20 @@ class ReaderViewMiddleware : Middleware<BrowserState, BrowserAction> {
                 // https://bugzilla.mozilla.org/show_bug.cgi?id=1970308
                 val tab = store.state.findTab(action.sessionId)
                 if (isReaderUrl(tab, action.url)) {
-                    val urlReplaced =
-                        tab?.readerState
-                            ?.activeUrl
-                            ?.takeIf { isAllowedArticleUrl(it) }
-                            ?.let { activeUrl ->
-                                store.dispatch(ContentAction.UpdateUrlAction(action.sessionId, activeUrl))
-                                true
-                            } ?: false
                     store.dispatch(ReaderAction.UpdateReaderActiveAction(action.sessionId, true))
-                    !urlReplaced
+                    // The replacement is passed on rather than dispatched so this middleware
+                    // doesn't take it for leaving reader view.
+                    tab?.readerState?.activeUrl?.takeIf { isAllowedArticleUrl(it) }?.let { action.copy(url = it) }
+                        ?: action
                 } else {
                     store.dispatch(ReaderAction.UpdateReaderActiveAction(action.sessionId, false))
                     store.dispatch(ReaderAction.UpdateReaderableAction(action.sessionId, false))
                     store.dispatch(ReaderAction.UpdateReaderableCheckRequiredAction(action.sessionId, true))
                     store.dispatch(ReaderAction.ClearReaderActiveUrlAction(action.sessionId))
-                    true
+                    action
                 }
             }
-            else -> true
+            else -> action
         }
     }
 

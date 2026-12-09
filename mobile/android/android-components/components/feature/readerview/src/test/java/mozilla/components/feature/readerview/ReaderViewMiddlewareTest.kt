@@ -150,6 +150,7 @@ class ReaderViewMiddlewareTest {
                 readerState =
                     ReaderState(
                         active = true,
+                        readerable = true,
                         baseUrl = "moz-extension://123",
                         activeUrl = "https://mozilla.org/article1",
                     ),
@@ -167,7 +168,11 @@ class ReaderViewMiddlewareTest {
             )
         )
 
-        assertTrue(store.state.findTab(tab.id)!!.readerState.active)
+        val readerState = store.state.findTab(tab.id)!!.readerState
+        assertTrue(readerState.active)
+        assertTrue(readerState.readerable)
+        assertEquals("https://mozilla.org/article1", readerState.activeUrl)
+        assertFalse(readerState.checkRequired)
         assertEquals("https://mozilla.org/article1", store.state.findTab(tab.id)!!.content.url)
     }
 
@@ -180,6 +185,7 @@ class ReaderViewMiddlewareTest {
                 readerState =
                     ReaderState(
                         active = true,
+                        readerable = true,
                         baseUrl = "moz-extension://123",
                     ),
             )
@@ -196,7 +202,36 @@ class ReaderViewMiddlewareTest {
             )
         )
 
+        val readerState = store.state.findTab(tab.id)!!.readerState
+        assertTrue(readerState.active)
+        assertTrue(readerState.readerable)
+        assertEquals("https://mozilla.org/article1", readerState.activeUrl)
+        assertFalse(readerState.checkRequired)
         assertEquals("https://mozilla.org/article1", store.state.findTab(tab.id)!!.content.url)
+    }
+
+    @Test
+    fun `GIVEN a disallowed article URL WHEN navigating to its reader view page THEN the URL is not shown`() {
+        val tab =
+            createTab(
+                "https://www.mozilla.org",
+                id = "test-tab1",
+                readerState =
+                    ReaderState(
+                        baseUrl = "moz-extension://123",
+                        activeUrl = "javascript:alert(1)",
+                    ),
+            )
+        val store =
+            BrowserStore(
+                initialState = BrowserState(tabs = listOf(tab)),
+                middleware = listOf(ReaderViewMiddleware()),
+            )
+        val readerUrl = "moz-extension://123?url=javascript%3Aalert%281%29"
+
+        store.dispatch(ContentAction.UpdateUrlAction(tab.id, readerUrl))
+
+        assertEquals(readerUrl, store.state.findTab(tab.id)!!.content.url)
     }
 
     @Test
