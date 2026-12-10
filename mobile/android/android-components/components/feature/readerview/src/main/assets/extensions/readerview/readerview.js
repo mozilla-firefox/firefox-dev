@@ -2,24 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* import-globals-from readability/readability-0.4.2.js */
-/* import-globals-from readability/JSDOMParser-0.4.2.js */
-
-// Class names to preserve in the readerized output. We preserve these class
-// names so that rules in readerview.css can match them. This list is taken from Fennec:
-// https://dxr.mozilla.org/mozilla-central/rev/7d47e7fa2489550ffa83aae67715c5497048923f/toolkit/components/reader/ReaderMode.jsm#21
-const preservedClasses = [
-  "caption",
-  "emoji",
-  "hidden",
-  "invisible",
-  "sr-only",
-  "visually-hidden",
-  "visuallyhidden",
-  "wp-caption",
-  "wp-caption-text",
-  "wp-smiley",
-];
+/* import-globals-from readerview-parser.js */
 
 class ReaderView {
   static get MIN_FONT_SIZE() {
@@ -31,23 +14,17 @@ class ReaderView {
   }
 
   /**
-   * Shows a reader view for the provided document. This method is used when activating
-   * reader view on the original page. In this case, we already have the DOM (passed
-   * through in the message from the background script) and can parse it directly.
+   * Shows a reader view for the provided article.
    *
-   * @param doc the document to make readerable.
+   * @param result the article returned by parseArticle.
    * @param url the url of the article.
    * @param options the fontSize, fontType and colorScheme to use.
    */
   show(
-    doc,
+    result,
     url,
     options = { fontSize: 4, fontType: "sans-serif", colorScheme: "light" }
   ) {
-    let result = new Readability(doc, {
-      classesToPreserve: preservedClasses,
-    }).parse();
-    result.language = doc.documentElement.getAttribute("lang") || "";
     document.title = result.title;
     if (result.language) {
       document.documentElement.lang = result.language;
@@ -328,16 +305,15 @@ function fetchDocument(url) {
   });
 }
 
-async function getPreparedDocument(id, url) {
-  let serializedDoc = await browser.runtime.sendMessage({
-    action: "getSerializedDoc",
+async function getPreparedArticle(id) {
+  let article = await browser.runtime.sendMessage({
+    action: "getArticle",
     id,
   });
-  if (!serializedDoc) {
-    throw new Error("No serialized document");
+  if (!article) {
+    throw new Error("No prepared article");
   }
-  // eslint-disable-next-line no-undef
-  return new JSDOMParser().parse(serializedDoc, url);
+  return article;
 }
 
 let readerView = new ReaderView();
@@ -364,7 +340,7 @@ function connectNativePort() {
   let baseUrl = browser.runtime.getURL("/");
 
   // The app may send "show" more than once for the same page, but the
-  // prepared document can only be retrieved once, and refetching the article
+  // prepared article can only be retrieved once, and refetching the article
   // can fail (e.g. on restricted domains), so only load the article once.
   let showRequested = false;
   let port = browser.runtime.connectNative("mozacReaderviewActive");
@@ -377,17 +353,17 @@ function connectNativePort() {
         showRequested = true;
         async function showAsync(options) {
           try {
-            let doc;
+            let article;
             try {
-              doc = await getPreparedDocument(id, articleUrl);
+              article = await getPreparedArticle(id);
             } catch (e) {
-              doc = await fetchDocument(articleUrl);
+              article = parseArticle(await fetchDocument(articleUrl));
             }
-            readerView.show(doc, articleUrl, options);
+            readerView.show(article, articleUrl, options);
           } catch (e) {
             // eslint-disable-next-line no-console
             console.log(e);
-            // We weren't able to find the prepared document and also
+            // We weren't able to find the prepared article and also
             // failed to fetch it. Let's load the original page which
             // will make sure we show an appropriate error page.
             window.location.href = articleUrl;

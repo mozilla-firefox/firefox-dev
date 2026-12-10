@@ -54,6 +54,7 @@ function connectNativePort() {
           action: "addSerializedDoc",
           doc: serializedDoc,
           id: message.id,
+          url: location.href,
         });
         break;
       }

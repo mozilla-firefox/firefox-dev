@@ -18,7 +18,12 @@
     }
   ],
   "background": {
-    "scripts": ["readerview-background.js"],
+    "scripts": [
+      "readability/JSDOMParser-0.4.2.js",
+      "readability/readability-0.4.2.js",
+      "readerview-parser.js",
+      "readerview-background.js"
+    ],
     "persistent": false
   },
   "permissions": [
