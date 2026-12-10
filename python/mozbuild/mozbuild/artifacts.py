@@ -209,8 +209,8 @@ class ArtifactJob:
 
     # We can tell our input is a test archive by this suffix, which happens to
     # be the same across platforms.
-    _test_zip_archive_suffix = ".common.tests.zip"
-    _test_tar_archive_suffix = ".common.tests.tar.zst"
+    _test_zip_archive_suffix = (".common.tests.zip", ".compiled.tests.zip")
+    _test_tar_archive_suffix = (".common.tests.tar.zst", ".compiled.tests.tar.zst")
 
     # A map of extra archives to fetch and unpack.  An extra archive might
     # include optional build output to incorporate into the local artifact
@@ -261,7 +261,7 @@ class ArtifactJob:
         self._tests_re = None
         if download_tests:
             self._tests_re = re.compile(
-                r"public/build/(en-US/)?target\.common\.tests\.(zip|tar\.zst)$"
+                r"public/build/(en-US/)?target\.(common|compiled)\.tests\.(zip|tar\.zst)$"
             )
         self._artifact_filters = set(artifact_filters)
         self._log = log
@@ -292,7 +292,8 @@ class ArtifactJob:
             elif self._package_re and self._package_re.match(name):
                 yield name
             elif self._tests_re and self._tests_re.match(name):
-                tests_artifact = name
+                if ".common.tests." in name:
+                    tests_artifact = name
                 yield name
             elif self._symbols_archive_suffix and name.endswith(
                 self._symbols_archive_suffix
@@ -430,6 +431,7 @@ class ArtifactJob:
                         writer.add(
                             destpath.encode("utf-8"), reader[entry_filename], mode=mode
                         )
+                        added_entry = True
 
         if not added_entry:
             raise ValueError(
@@ -484,6 +486,7 @@ class ArtifactJob:
                     destpath = mozpath.join("..", files_entry["base"], leaf_filename)
                     mode = entry.mode
                     writer.add(destpath.encode("utf-8"), entry.open(), mode=mode)
+                    added_entry = True
 
         if not added_entry:
             raise ValueError(

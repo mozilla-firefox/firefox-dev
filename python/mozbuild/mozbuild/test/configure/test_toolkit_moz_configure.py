@@ -52,6 +52,44 @@ class TestToolkitMozConfigure(BaseConfigureTest):
                         [no_compile.get_config(f) for f in features],
                     )
 
+    def test_compiled_test_package_configuration(self):
+        for mode in ("compile", "no-compile", "artifact"):
+            for common_only in (True, False):
+                for skipped in ([], ["compiled"]):
+                    with self.subTest(
+                        mode=mode,
+                        common_only=common_only,
+                        skipped=skipped,
+                    ):
+                        args = {
+                            "compile": [],
+                            "no-compile": ["--disable-compile-environment"],
+                            "artifact": [
+                                "--disable-compile-environment",
+                                "--enable-artifact-builds",
+                            ],
+                        }[mode]
+                        environ = (
+                            {"MOZ_TEST_PACKAGE_ARCHIVES_COMMON_ONLY": "1"}
+                            if common_only
+                            else {}
+                        )
+                        sandbox = self.get_sandbox({}, {}, args, environ)
+                        if skipped:
+                            sandbox.imply_option_impl(
+                                "MOZ_TEST_PACKAGE_ARCHIVES_SKIP", tuple(skipped)
+                            )
+                        archives = sandbox.get_config("TEST_PKGS_TARZST")
+                        self.assertEqual(
+                            "compiled" in archives,
+                            mode != "no-compile" and not skipped,
+                        )
+                        self.assertIn("common", archives)
+                        if common_only:
+                            self.assertEqual(
+                                set(archives) - {"common", "compiled"}, set()
+                            )
+
     def test_moz_configure_options(self):
         def get_value_for(args=[], environ={}, mozconfig=""):
             sandbox = self.get_sandbox({}, {}, args, environ, mozconfig)

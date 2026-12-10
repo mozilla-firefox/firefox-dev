@@ -85,6 +85,64 @@ OBJDIR_TEST_FILES = {
 }
 
 
+COMPILED_TEST_FILES = {
+    "xpcshell": {
+        "source": buildconfig.topobjdir,
+        "base": "_tests/xpcshell",
+        "dest": "xpcshell/tests",
+        "patterns": [
+            f"{directory}/{buildconfig.substs['DLL_PREFIX']}{name}{buildconfig.substs['DLL_SUFFIX']}"
+            for directory, name in (
+                (
+                    "security/manager/ssl/tests/unit/pkcs11testmodule",
+                    "pkcs11testmodule",
+                ),
+                (
+                    "security/manager/ssl/tests/unit/test_trust_anchors",
+                    "test_trust_anchors",
+                ),
+                ("toolkit/components/ctypes/tests/unit", "jsctypes-test"),
+                ("toolkit/components/telemetry/tests/unit", "modules-test"),
+                ("toolkit/crashreporter/test", "testcrasher"),
+            )
+        ]
+        + [
+            f"{name}{buildconfig.substs['BIN_SUFFIX']}"
+            for name in (
+                "modules/libmar/tests/unit/signmar",
+                "toolkit/mozapps/update/tests/data/TestAUSHelper",
+                "toolkit/mozapps/update/tests/data/TestAUSReadStrings",
+                "toolkit/mozapps/update/tests/data/updater",
+                "toolkit/mozapps/update/tests/updater-xpcshell",
+                "uriloader/exthandler/tests/unit/WriteArgument",
+                "xpcom/tests/unit/TestArguments",
+                "xpcom/tests/unit/TestBlockingProcess",
+                "xpcom/tests/unit/TestPRIntN",
+                "xpcom/tests/unit/TestQuickReturn",
+                "xpcom/tests/unit/TestUnicodeArguments",
+            )
+        ]
+        + [
+            "toolkit/mozapps/update/tests/UpdateSettings-*",
+            "toolkit/mozapps/update/tests/data/updater.app/**",
+        ],
+    },
+    "mochitest": {
+        "source": buildconfig.topobjdir,
+        "base": "_tests/testing",
+        "patterns": [
+            "mochitest/chrome/toolkit/components/ctypes/tests/chrome/"
+            f"{buildconfig.substs['DLL_PREFIX']}jsctypes-test{buildconfig.substs['DLL_SUFFIX']}",
+            "mochitest/browser/toolkit/components/aboutthirdparty/tests/browser/"
+            f"{buildconfig.substs['DLL_PREFIX']}TestShellEx{buildconfig.substs['DLL_SUFFIX']}",
+            "mochitest/browser/toolkit/mozapps/update/tests/browser/"
+            f"updater{buildconfig.substs['BIN_SUFFIX']}",
+            "mochitest/browser/toolkit/mozapps/update/tests/browser/updater.app/**",
+        ],
+    },
+}
+
+
 ARCHIVE_FILES = {
     "common": [
         {
@@ -215,25 +273,7 @@ ARCHIVE_FILES = {
         {
             "source": buildconfig.topobjdir,
             "base": "dist/bin",
-            "patterns": [
-                f"{f}{buildconfig.substs['BIN_SUFFIX']}" for f in TEST_HARNESS_BINS
-            ]
-            + [
-                f"{buildconfig.substs['DLL_PREFIX']}{f}{buildconfig.substs['DLL_SUFFIX']}"
-                for f in TEST_HARNESS_DLLS
-            ],
-            "dest": "bin",
-        },
-        {
-            "source": buildconfig.topobjdir,
-            "base": "dist/bin",
-            "patterns": GMP_TEST_PLUGIN_DIRS,
-            "dest": "bin/plugins",
-        },
-        {
-            "source": buildconfig.topobjdir,
-            "base": "dist/bin",
-            "patterns": ["dmd.py", "fix_stacks.py"],
+            "pattern": "fix_stacks.py",
             "dest": "bin",
         },
         {
@@ -253,6 +293,57 @@ ARCHIVE_FILES = {
             "source": buildconfig.topobjdir,
             "base": "_tests/testing",
             "pattern": "devtools_compat/**",
+        },
+    ],
+    "compiled": [
+        *COMPILED_TEST_FILES.values(),
+        {
+            "source": buildconfig.topobjdir,
+            "base": "dist/bin",
+            "patterns": [
+                f"{f}{buildconfig.substs['BIN_SUFFIX']}" for f in TEST_HARNESS_BINS
+            ]
+            + [
+                f"{buildconfig.substs['DLL_PREFIX']}{f}{buildconfig.substs['DLL_SUFFIX']}"
+                for f in TEST_HARNESS_DLLS
+            ],
+            "dest": "bin",
+        },
+        {
+            "source": buildconfig.topobjdir,
+            "base": "dist/bin",
+            "patterns": GMP_TEST_PLUGIN_DIRS,
+            "dest": "bin/plugins",
+        },
+        {
+            "source": buildconfig.topobjdir,
+            "base": "dist/bin",
+            "patterns": ["dmd.py"],
+            "dest": "bin",
+        },
+        # Needed by Windows a11y browser tests.
+        {
+            "source": buildconfig.topobjdir,
+            "base": "accessible/interfaces/ia2",
+            "pattern": "IA2Typelib.tlb",
+            "dest": "mochitest",
+        },
+        {
+            "source": buildconfig.topobjdir,
+            "base": "dist/bin",
+            "pattern": "IA2Marshal.dll",
+            "dest": "mochitest",
+        },
+        {
+            "source": buildconfig.topobjdir,
+            "base": "dist/bin",
+            "pattern": f"http3server{buildconfig.substs['BIN_SUFFIX']}",
+            "dest": "xpcshell/http3server",
+        },
+        {
+            "source": buildconfig.topobjdir,
+            "base": "_tests",
+            "pattern": "updater-dep/**",
         },
     ],
     "cppunittest": [
@@ -316,19 +407,6 @@ ARCHIVE_FILES = {
             "base": "dist/xpi-stage",
             "pattern": "specialpowers/**",
             "dest": "mochitest/extensions",
-        },
-        # Needed by Windows a11y browser tests.
-        {
-            "source": buildconfig.topobjdir,
-            "base": "accessible/interfaces/ia2",
-            "pattern": "IA2Typelib.tlb",
-            "dest": "mochitest",
-        },
-        {
-            "source": buildconfig.topobjdir,
-            "base": "dist/bin",
-            "pattern": "IA2Marshal.dll",
-            "dest": "mochitest",
         },
     ],
     "mozharness": [
@@ -675,12 +753,6 @@ ARCHIVE_FILES = {
             "dest": "xpcshell/profile_data",
         },
         {
-            "source": buildconfig.topobjdir,
-            "base": "dist/bin",
-            "pattern": f"http3server{buildconfig.substs['BIN_SUFFIX']}",
-            "dest": "xpcshell/http3server",
-        },
-        {
             "source": buildconfig.topsrcdir,
             "base": "netwerk/test/http3serverDB",
             "pattern": "**",
@@ -801,7 +873,7 @@ if (
         "pattern": os.path.basename(buildconfig.substs["MOZ_CLANG_RT_ASAN_LIB_PATH"]),
         "dest": "bin",
     }
-    ARCHIVE_FILES["common"].append(asan_dll)
+    ARCHIVE_FILES["compiled"].append(asan_dll)
 
 
 if buildconfig.substs.get("commtopsrcdir"):
@@ -832,8 +904,8 @@ if buildconfig.substs.get("commtopsrcdir"):
 # Verify nothing sneaks into ARCHIVE_FILES without a corresponding exclusion
 # rule in the "common" archive.
 for k, v in ARCHIVE_FILES.items():
-    # Skip mozharness because it isn't staged.
-    if k in ("common", "mozharness"):
+    # Skip archives that are not staged.
+    if k in ("common", "compiled", "mozharness"):
         continue
 
     ignores = set(
@@ -842,6 +914,14 @@ for k, v in ARCHIVE_FILES.items():
 
     if not any(p.startswith(f"{k}/") for p in ignores):
         raise Exception(f'"common" ignore list probably should contain {k}')
+
+
+COMPILED_TEST_PATTERNS = [
+    mozpath.join(entry.get("dest", ""), pattern)
+    for entry in ARCHIVE_FILES["compiled"]
+    for pattern in entry.get("patterns", []) + [entry.get("pattern", "")]
+    if pattern
+]
 
 
 def find_generated_harness_files():
@@ -889,10 +969,11 @@ def find_files(archive):
     generated_harness_files = find_generated_harness_files()
 
     if archive == "common":
-        # Construct entries ensuring all our generated harness files are
-        # packaged in the common tests archive.
+        # Construct entries for generated harness files. Compiled files are
+        # excluded below.
         packaged_paths = set()
-        for entry in OBJDIR_TEST_FILES.values():
+        for template in OBJDIR_TEST_FILES.values():
+            entry = dict(template)
             pat = mozpath.join(entry["base"], entry["pattern"])
             del entry["pattern"]
             patterns = []
@@ -916,12 +997,12 @@ def find_files(archive):
         base = entry.get("base", "")
 
         pattern = entry.get("pattern")
-        patterns = entry.get("patterns", [])
+        patterns = list(entry.get("patterns", []))
         if pattern:
             patterns.append(pattern)
 
         manifest = entry.get("manifest")
-        manifests = entry.get("manifests", [])
+        manifests = list(entry.get("manifests", []))
         if manifest:
             manifests.append(manifest)
         if manifests:
@@ -931,7 +1012,9 @@ def find_files(archive):
         ignore = list(entry.get("ignore", []))
         ignore.extend(["**/.flake8", "**/.mkdir.done", "**/*.pyc"])
 
-        if archive not in ("common", "updater-dep") and base.startswith("_tests"):
+        if archive not in ("common", "compiled", "updater-dep") and base.startswith(
+            "_tests"
+        ):
             # We may have generated_harness_files to exclude from this entry.
             for path in generated_harness_files:
                 if path.startswith(base):
@@ -944,6 +1027,9 @@ def find_files(archive):
         for pattern in patterns:
             for raw_p, f in finder.find(pattern):
                 p = mozpath.join(dest, raw_p) if dest else raw_p
+                if archive in ("common", "mochitest", "mochitest-perftest", "xpcshell"):
+                    if any(mozpath.match(p, pat) for pat in COMPILED_TEST_PATTERNS):
+                        continue
                 yield p, f
 
 
