@@ -1,0 +1,25 @@
+{
+    "parameters": {
+        "base_rev": "260512a35473da3c4aff4d6032c1c103667527db",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "disable-pgo": true,
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "source-test-file-metadata-test-info-all",
+                "source-test-file-metadata-test-info-disabled-by-os",
+                "source-test-file-metadata-test-info-manifest-timings-periodic",
+                "source-test-file-metadata-test-info-mochitest-timings-periodic",
+                "source-test-file-metadata-test-info-mochitest-timings-rev",
+                "source-test-file-metadata-test-info-worker-data-periodic",
+                "source-test-file-metadata-test-info-xorigin",
+                "source-test-file-metadata-test-info-xpcshell-timings-periodic",
+                "source-test-file-metadata-test-info-xpcshell-timings-rev"
+            ],
+            "use-artifact-builds": true
+        }
+    },
+    "version": 2
+}
