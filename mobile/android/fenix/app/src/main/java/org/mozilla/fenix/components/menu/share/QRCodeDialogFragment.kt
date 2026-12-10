@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -105,31 +106,12 @@ fun QRCodeDisplayScreen(
     onClose: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier.fillMaxSize().padding(FirefoxTheme.layout.space.static200),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        TopAppBar(
-            title = {
-                Text(
-                    style = FirefoxTheme.typography.headline5,
-                    text = stringResource(R.string.qr_code_display_title),
-                    modifier = Modifier.padding(8.dp).weight(1f),
-                )
-            },
-            navigationIcon = {
-                IconButton(
-                    onClick = { onClose() },
-                    contentDescription = stringResource(R.string.qr_code_display_close),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = null,
-                    )
-                }
-            },
-        )
+        QRCodeTopAppBar(onClose = onClose)
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = FirefoxTheme.layout.space.static200),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -137,13 +119,23 @@ fun QRCodeDisplayScreen(
                 text = stringResource(R.string.qr_code_display_share_nearby),
                 style = FirefoxTheme.typography.headline6,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = 8.dp, start = 48.dp, end = 48.dp),
+                modifier =
+                    Modifier.padding(
+                        bottom = FirefoxTheme.layout.space.static100,
+                        start = FirefoxTheme.layout.space.static600,
+                        end = FirefoxTheme.layout.space.static600,
+                    ),
             )
             Text(
                 text = stringResource(R.string.qr_code_display_instructions),
                 style = FirefoxTheme.typography.body2,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 32.dp, start = 48.dp, end = 48.dp),
+                modifier =
+                    Modifier.padding(
+                        bottom = FirefoxTheme.layout.space.static400,
+                        start = FirefoxTheme.layout.space.static600,
+                        end = FirefoxTheme.layout.space.static600,
+                    ),
             )
             AndroidView(
                 factory = { context ->
@@ -164,8 +156,38 @@ fun QRCodeDisplayScreen(
                 text = stringResource(R.string.qr_code_display_download),
                 color = MaterialTheme.colorScheme.primary,
                 style = FirefoxTheme.typography.button,
-                modifier = Modifier.clickable { onDownloadClick() }.padding(top = 40.dp, start = 48.dp, end = 48.dp),
+                modifier =
+                    Modifier.clickable { onDownloadClick() }
+                        .padding(
+                            top = FirefoxTheme.layout.space.static500,
+                            start = FirefoxTheme.layout.space.static600,
+                            end = FirefoxTheme.layout.space.static600,
+                        ),
             )
         }
     }
+}
+
+@Composable
+private fun ColumnScope.QRCodeTopAppBar(onClose: () -> Unit) {
+    TopAppBar(
+        title = {
+            Text(
+                style = FirefoxTheme.typography.headline5,
+                text = stringResource(R.string.qr_code_display_title),
+                modifier = Modifier.padding(FirefoxTheme.layout.space.static100).weight(1f),
+            )
+        },
+        navigationIcon = {
+            IconButton(
+                onClick = { onClose() },
+                contentDescription = stringResource(R.string.qr_code_display_close),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = null,
+                )
+            }
+        },
+    )
 }

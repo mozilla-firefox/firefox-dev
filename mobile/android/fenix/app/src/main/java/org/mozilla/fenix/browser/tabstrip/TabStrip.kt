@@ -452,14 +452,14 @@ private fun TabItem(
                         BidiFormatter.getInstance().isRtl(state.title)
                     }
 
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(FirefoxTheme.layout.space.static100))
 
                 TabStripIcon(
                     url = state.url,
                     icon = state.icon,
                 )
 
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(FirefoxTheme.layout.space.static100))
 
                 HorizontalFadingEdgeBox(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -496,7 +496,7 @@ private fun TabItem(
                     )
                 }
             } else {
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(FirefoxTheme.layout.space.static100))
             }
         }
     }

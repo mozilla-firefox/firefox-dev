@@ -95,7 +95,8 @@ fun TabSearchScreen(
         topBar = {
             TopSearchBar(
                 state = searchBarState,
-                modifier = Modifier.focusRequester(focusRequester).padding(horizontal = 8.dp),
+                modifier =
+                    Modifier.focusRequester(focusRequester).padding(horizontal = FirefoxTheme.layout.space.static100),
                 query = state.query,
                 onQueryChange = { onAction(TabSearchAction.SearchQueryChanged(it)) },
                 onSearch = { submitted ->
@@ -251,7 +252,7 @@ private fun EmptyTabSearchResults(modifier: Modifier = Modifier) {
     EmptyTabPage(modifier = modifier) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static100),
         ) {
             Image(
                 modifier = Modifier.size(77.dp),

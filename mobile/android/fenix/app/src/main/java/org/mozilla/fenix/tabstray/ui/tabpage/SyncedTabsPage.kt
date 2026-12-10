@@ -87,7 +87,7 @@ private fun UnauthenticatedSyncedTabsPage(
                 contentDescription = null,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
             Text(
                 text = stringResource(id = R.string.tab_manager_empty_synced_tabs_page_header),
@@ -95,7 +95,7 @@ private fun UnauthenticatedSyncedTabsPage(
                 style = FirefoxTheme.typography.headline7,
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static50))
 
             Text(
                 text = stringResource(id = R.string.tab_manager_empty_synced_tabs_page_description),
