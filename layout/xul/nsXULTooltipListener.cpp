@@ -483,8 +483,12 @@ void nsXULTooltipListener::LaunchTooltip() {
   }
 
   auto cleanup = MakeScopeExit([&] {
-    // Clear the current tooltip if the popup was not opened successfully.
-    if (!pm->IsPopupOpen(currentTooltip)) {
+    // Clear the current tooltip if the popup was not opened successfully. It
+    // finishes opening asynchronously, after being positioned.
+    nsMenuPopupFrame* popupFrame =
+        do_QueryFrame(currentTooltip->GetPrimaryFrame());
+    if (!popupFrame || (!popupFrame->IsOpen() &&
+                        popupFrame->PopupState() != ePopupPositioning)) {
       mCurrentTooltip = nullptr;
     }
   });

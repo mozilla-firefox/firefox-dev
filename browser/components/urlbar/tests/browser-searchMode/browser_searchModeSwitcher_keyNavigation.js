@@ -198,8 +198,11 @@ async function test_navigate_switcher(
   searchMode
 ) {
   let initialValue = gURLBar.value;
-  let popup = UrlbarTestUtils.searchModeSwitcherPopup(window).parentElement;
-  let promiseMenuOpen = BrowserTestUtils.waitForEvent(popup, "popupshown");
+  let panelList = UrlbarTestUtils.searchModeSwitcherPopup(window);
+  let promiseMenuOpen = Promise.all([
+    BrowserTestUtils.waitForEvent(panelList.parentElement, "popupshown"),
+    BrowserTestUtils.waitForEvent(panelList, "shown"),
+  ]);
 
   info(`Open the urlbar and open the switcher via '${activateKey}'`);
   await focusSearchModeSwitcher();

@@ -1519,10 +1519,13 @@ async function checkEyeDropperColorAt(
 async function deleteNodeWithContextMenu(node, inspector) {
   const container = inspector.markup.getContainer(node);
 
-  const allMenuItems = openContextMenuAndGetAllItems(inspector, {
+  const menu = inspector.markup.contextMenu.openMenu({
     target: container.tagLine,
   });
-  const menuItem = allMenuItems.find(item => item.id === "node-menu-delete");
+  const onMenuOpen = menu.once("open");
+  const menuItem = buildContextMenuItems(menu).find(
+    item => item.id === "node-menu-delete"
+  );
   const onInspectorUpdated = inspector.once("inspector-updated");
 
   info("Clicking 'Delete Node' in the context menu.");
@@ -1530,6 +1533,7 @@ async function deleteNodeWithContextMenu(node, inspector) {
   menuItem.click();
 
   // close the open context menu
+  await onMenuOpen;
   EventUtils.synthesizeKey("KEY_Escape");
 
   info("Waiting for inspector to update.");
