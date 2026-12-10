@@ -4,13 +4,16 @@
 
 import os
 import subprocess
+import tarfile
 import tempfile
 import zipfile
+from io import BytesIO
 from unittest import TestCase, mock
 
 import buildconfig
 import mozpack.path as mozpath
 import mozunit
+import zstandard
 from mach.util import UserError
 from taskcluster.exceptions import TaskclusterRestFailure
 
@@ -88,6 +91,62 @@ class TestArtifactJob(TestCase):
         # `MOZ_APP_VERSION_DISPLAY` won't have any impact.
         buildconfig.substs["MOZ_APP_VERSION_DISPLAY"] = ""
         self.assertEqual(job.candidate_trees, expected_trees)
+
+
+class TestSplitTestArtifacts(TestCase):
+    def test_candidates(self):
+        job = LinuxArtifactJob()
+        common = "public/build/target.common.tests.tar.zst"
+        compiled = "public/build/target.compiled.tests.tar.zst"
+        for names in ([common], [common, compiled]):
+            self.assertEqual(
+                list(job.find_candidate_artifacts([{"name": n} for n in names])),
+                names,
+            )
+        with self.assertRaises(ValueError):
+            list(job.find_candidate_artifacts([{"name": compiled}]))
+
+    def test_processing(self):
+        archives = {
+            "common": {
+                "mochitest/tests/layout/style/test/css_properties.js": "../_tests/testing/mochitest/tests/layout/style/test/css_properties.js",
+            },
+            "compiled": {
+                "bin/xpcshell": "bin/xpcshell",
+                "xpcshell/tests/toolkit/components/ctypes/tests/unit/libjsctypes-test.so": "../_tests/xpcshell/toolkit/components/ctypes/tests/unit/libjsctypes-test.so",
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for name, entries in archives.items():
+                for extension in ("zip", "tar.zst"):
+                    with self.subTest(archive=name, extension=extension):
+                        filename = os.path.join(
+                            tmpdir, f"target.{name}.tests.{extension}"
+                        )
+                        if extension == "zip":
+                            with zipfile.ZipFile(filename, "w") as archive:
+                                for path in entries:
+                                    archive.writestr(path, path)
+                        else:
+                            stream = BytesIO()
+                            with tarfile.open(fileobj=stream, mode="w") as archive:
+                                for path in entries:
+                                    entry = tarfile.TarInfo(path)
+                                    content = path.encode()
+                                    entry.size = len(content)
+                                    archive.addfile(entry, BytesIO(content))
+                            with open(filename, "wb") as output:
+                                output.write(zstandard.compress(stream.getvalue()))
+                        processed = filename + ".processed.jar"
+                        FakeArtifactJob().process_artifact(filename, processed)
+                        with zipfile.ZipFile(processed) as archive:
+                            self.assertEqual(
+                                set(archive.namelist()), set(entries.values())
+                            )
+                            for path, destination in entries.items():
+                                self.assertEqual(
+                                    archive.read(destination), path.encode()
+                                )
 
 
 class TestLicensesArtifact(TestCase):

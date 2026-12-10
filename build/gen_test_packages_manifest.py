@@ -50,6 +50,7 @@ PACKAGE_SPECIFIED_HARNESSES = [
 
 # These packages are not present for every build configuration.
 OPTIONAL_PACKAGES = [
+    "compiled",
     "gtest",
 ]
 
@@ -119,7 +120,10 @@ def generate_package_data(args):
     tests_common = args.tests_common
     jsshell = args.jsshell
 
-    harness_requirements = dict([(k, [tests_common]) for k in ALL_HARNESSES])
+    common_packages = [tests_common]
+    if getattr(args, "compiled", None):
+        common_packages.append(args.compiled)
+    harness_requirements = {k: list(common_packages) for k in ALL_HARNESSES}
 
     trainhop = args.trainhop
 
@@ -130,6 +134,8 @@ def generate_package_data(args):
         harness_requirements["jsreftest"].append(args.reftest)
 
     for harness in PACKAGE_SPECIFIED_HARNESSES + OPTIONAL_PACKAGES:
+        if harness == "compiled":
+            continue
         pkg_name = getattr(args, harness, None)
         if pkg_name is None:
             continue

@@ -4028,7 +4028,7 @@ set_define("MOZ_NO_SMART_CARDS", True, when=disable_smart_cards)
 @depends("--help")
 @imports(_from="gen_test_packages_manifest", _import="PACKAGE_SPECIFIED_HARNESSES")
 def test_package_archive_choices(_):
-    return tuple(PACKAGE_SPECIFIED_HARNESSES)
+    return tuple(PACKAGE_SPECIFIED_HARNESSES) + ("compiled",)
 
 
 option(
@@ -4042,7 +4042,7 @@ option(
 
 option(
     env="MOZ_TEST_PACKAGE_ARCHIVES_COMMON_ONLY",
-    help="Only generate the common test package archive",
+    help="Only generate the common and compiled test package archives",
 )
 
 
@@ -4051,6 +4051,7 @@ option(
     "MOZ_TEST_PACKAGE_ARCHIVES_SKIP",
     "MOZ_TEST_PACKAGE_ARCHIVES_COMMON_ONLY",
     compile_environment,
+    artifact_builds,
     gtest_in_build,
 )
 def test_package_configuration(
@@ -4058,12 +4059,16 @@ def test_package_configuration(
     skipped_archives,
     common_only,
     compile_environment,
+    artifact_builds,
     gtest_in_build,
 ):
     archives = set(available_archives) - set(skipped_archives)
     if common_only:
-        archives = set()
+        archives.intersection_update({"compiled"})
         gtest_in_build = False
+
+    if not compile_environment and not artifact_builds:
+        archives.discard("compiled")
 
     stage_targets = [
         "stage-config",
