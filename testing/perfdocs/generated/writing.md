@@ -180,6 +180,7 @@ build:
     - artifact: en-US/target.perftests.tests.tar.zst
     - artifact: en-US/target.condprof.tests.tar.zst
     - artifact: en-US/target.common.tests.tar.zst
+    - artifact: en-US/target.compiled.tests.tar.zst
     - artifact: en-US/target.mochitest.tests.tar.zst
 toolchain:
     - linux64-hostutils

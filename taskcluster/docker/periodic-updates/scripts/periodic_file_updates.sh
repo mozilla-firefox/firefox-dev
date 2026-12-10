@@ -91,7 +91,7 @@ then
 fi
 
 BROWSER_ARCHIVE="target.tar.xz"
-TESTS_ARCHIVE="target.common.tests.tar.zst"
+TESTS_ARCHIVE="target.compiled.tests.tar.zst"
 
 UNPACK_CMD="tar xf"
 WGET="wget -nv"

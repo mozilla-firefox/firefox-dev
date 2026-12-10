@@ -168,6 +168,8 @@ mochitest-harness:
             - target.tar.xz
             - artifact: target.common.tests.tar.zst
               dest: tests
+            - artifact: target.compiled.tests.tar.zst
+              dest: tests
             - artifact: target.mochitest.tests.tar.zst
               dest: tests
         toolchain:
@@ -413,6 +415,8 @@ reftest-harness:
             - target.tar.xz
             - artifact: target.common.tests.tar.zst
               dest: tests
+            - artifact: target.compiled.tests.tar.zst
+              dest: tests
             - artifact: target.reftest.tests.tar.zst
               dest: tests
         toolchain:
@@ -600,6 +604,7 @@ nimbus:
         build:
             - artifact: target.tar.xz
             - artifact: target.common.tests.tar.zst
+            - artifact: target.compiled.tests.tar.zst
     worker:
         by-platform:
             linux2404-64.*:
@@ -641,6 +646,7 @@ fxms-schemas:
         build:
             - artifact: target.tar.xz
             - artifact: target.common.tests.tar.zst
+            - artifact: target.compiled.tests.tar.zst
     worker:
         by-platform:
             linux2404-64.*:

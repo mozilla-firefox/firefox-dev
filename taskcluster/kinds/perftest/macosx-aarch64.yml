@@ -9,6 +9,7 @@ task-defaults:
         build:
             - artifact: target.mozinfo.json
             - artifact: target.common.tests.tar.zst
+            - artifact: target.compiled.tests.tar.zst
             - artifact: target.condprof.tests.tar.zst
             - artifact: target.mochitest-perftest.tests.tar.zst
             - artifact: target.xpcshell.tests.tar.zst

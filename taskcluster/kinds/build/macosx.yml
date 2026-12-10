@@ -659,6 +659,8 @@ macosx64-devedition/opt:
               dest: ../artifacts
             - artifact: target.common.tests.tar.zst
               dest: x64/common
+            - artifact: target.compiled.tests.tar.zst
+              dest: x64/compiled
             - artifact: target.cppunittest.tests.tar.zst
               dest: x64/cppunittest
             - artifact: target.gtest.tests.tar.zst
@@ -717,6 +719,8 @@ macosx64-devedition/opt:
               dest: aarch64
             - artifact: target.common.tests.tar.zst
               dest: aarch64/common
+            - artifact: target.compiled.tests.tar.zst
+              dest: aarch64/compiled
             - artifact: target.cppunittest.tests.tar.zst
               dest: aarch64/cppunittest
             - artifact: target.gtest.tests.tar.zst
@@ -1201,6 +1205,8 @@ macosx64-shippable/opt:
               dest: ../artifacts
             - artifact: target.common.tests.tar.zst
               dest: x64/common
+            - artifact: target.compiled.tests.tar.zst
+              dest: x64/compiled
             - artifact: target.cppunittest.tests.tar.zst
               dest: x64/cppunittest
             - artifact: target.gtest.tests.tar.zst
@@ -1259,6 +1265,8 @@ macosx64-shippable/opt:
               dest: aarch64
             - artifact: target.common.tests.tar.zst
               dest: aarch64/common
+            - artifact: target.compiled.tests.tar.zst
+              dest: aarch64/compiled
             - artifact: target.cppunittest.tests.tar.zst
               dest: aarch64/cppunittest
             - artifact: target.gtest.tests.tar.zst
