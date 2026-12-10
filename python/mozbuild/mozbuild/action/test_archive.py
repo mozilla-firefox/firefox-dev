@@ -10,6 +10,7 @@
 
 import argparse
 import itertools
+import json
 import os
 import sys
 import time
@@ -85,62 +86,36 @@ OBJDIR_TEST_FILES = {
 }
 
 
-COMPILED_TEST_FILES = {
-    "xpcshell": {
-        "source": buildconfig.topobjdir,
-        "base": "_tests/xpcshell",
-        "dest": "xpcshell/tests",
-        "patterns": [
-            f"{directory}/{buildconfig.substs['DLL_PREFIX']}{name}{buildconfig.substs['DLL_SUFFIX']}"
-            for directory, name in (
-                (
-                    "security/manager/ssl/tests/unit/pkcs11testmodule",
-                    "pkcs11testmodule",
-                ),
-                (
-                    "security/manager/ssl/tests/unit/test_trust_anchors",
-                    "test_trust_anchors",
-                ),
-                ("toolkit/components/ctypes/tests/unit", "jsctypes-test"),
-                ("toolkit/components/telemetry/tests/unit", "modules-test"),
-                ("toolkit/crashreporter/test", "testcrasher"),
-            )
-        ]
-        + [
-            f"{name}{buildconfig.substs['BIN_SUFFIX']}"
-            for name in (
-                "modules/libmar/tests/unit/signmar",
-                "toolkit/mozapps/update/tests/data/TestAUSHelper",
-                "toolkit/mozapps/update/tests/data/TestAUSReadStrings",
-                "toolkit/mozapps/update/tests/data/updater",
-                "toolkit/mozapps/update/tests/updater-xpcshell",
-                "uriloader/exthandler/tests/unit/WriteArgument",
-                "xpcom/tests/unit/TestArguments",
-                "xpcom/tests/unit/TestBlockingProcess",
-                "xpcom/tests/unit/TestPRIntN",
-                "xpcom/tests/unit/TestQuickReturn",
-                "xpcom/tests/unit/TestUnicodeArguments",
-            )
-        ]
-        + [
-            "toolkit/mozapps/update/tests/UpdateSettings-*",
-            "toolkit/mozapps/update/tests/data/updater.app/**",
-        ],
-    },
-    "mochitest": {
-        "source": buildconfig.topobjdir,
-        "base": "_tests/testing",
-        "patterns": [
-            "mochitest/chrome/toolkit/components/ctypes/tests/chrome/"
-            f"{buildconfig.substs['DLL_PREFIX']}jsctypes-test{buildconfig.substs['DLL_SUFFIX']}",
-            "mochitest/browser/toolkit/components/aboutthirdparty/tests/browser/"
-            f"{buildconfig.substs['DLL_PREFIX']}TestShellEx{buildconfig.substs['DLL_SUFFIX']}",
-            "mochitest/browser/toolkit/mozapps/update/tests/browser/"
-            f"updater{buildconfig.substs['BIN_SUFFIX']}",
-            "mochitest/browser/toolkit/mozapps/update/tests/browser/updater.app/**",
-        ],
-    },
-}
+def compiled_test_files():
+    """Archive entries for the compiled files the build installs under _tests.
+
+    The list is written by the build backend; see
+    CommonBackend._write_compiled_test_files.
+    """
+    path = mozpath.join(buildconfig.topobjdir, "compiled-test-files.json")
+    if not os.path.exists(path):
+        return []
+    with open(path) as fh:
+        compiled = json.load(fh)
+
+    # Mirror where the source archives put each part of _tests.
+    layout = (
+        ("xpcshell/", "_tests/xpcshell", "xpcshell/tests"),
+        ("testing/", "_tests/testing", ""),
+        ("", "_tests", ""),
+    )
+    entries = []
+    for prefix, base, dest in layout:
+        patterns = [p[len(prefix) :] for p in compiled if p.startswith(prefix)]
+        compiled = [p for p in compiled if not p.startswith(prefix)]
+        if patterns:
+            entries.append({
+                "source": buildconfig.topobjdir,
+                "base": base,
+                "patterns": patterns,
+                "dest": dest,
+            })
+    return entries
 
 
 ARCHIVE_FILES = {
@@ -296,7 +271,7 @@ ARCHIVE_FILES = {
         },
     ],
     "compiled": [
-        *COMPILED_TEST_FILES.values(),
+        *compiled_test_files(),
         {
             "source": buildconfig.topobjdir,
             "base": "dist/bin",
@@ -339,11 +314,6 @@ ARCHIVE_FILES = {
             "base": "dist/bin",
             "pattern": f"http3server{buildconfig.substs['BIN_SUFFIX']}",
             "dest": "xpcshell/http3server",
-        },
-        {
-            "source": buildconfig.topobjdir,
-            "base": "_tests",
-            "pattern": "updater-dep/**",
         },
     ],
     "cppunittest": [

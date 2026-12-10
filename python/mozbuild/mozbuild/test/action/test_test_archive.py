@@ -2,6 +2,7 @@
 # http://creativecommons.org/publicdomain/zero/1.0/
 
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 from shutil import rmtree
@@ -110,22 +111,6 @@ class TestCompiledTestArchive(unittest.TestCase):
     def check_partition(self, bin_suffix, dll_prefix, dll_suffix):
         objdir = mkdtemp()
         self.addCleanup(rmtree, objdir)
-        spec = importlib.util.spec_from_file_location(
-            "test_archive_platform", test_archive.__file__
-        )
-        archive = importlib.util.module_from_spec(spec)
-        substs = {
-            "BIN_SUFFIX": bin_suffix,
-            "DLL_PREFIX": dll_prefix,
-            "DLL_SUFFIX": dll_suffix,
-        }
-        for patcher in (
-            mock.patch.object(buildconfig, "topobjdir", objdir),
-            mock.patch.object(buildconfig, "substs", substs),
-        ):
-            patcher.start()
-            self.addCleanup(patcher.stop)
-        spec.loader.exec_module(archive)
 
         compiled = {
             f"bin/xpcshell{bin_suffix}": f"dist/bin/xpcshell{bin_suffix}",
@@ -149,13 +134,21 @@ class TestCompiledTestArchive(unittest.TestCase):
             "testing/mochitest/browser/toolkit/mozapps/update/tests/browser/"
             f"updater{bin_suffix}",
         ]
+        compiled_test_files = list(helpers)
         if dll_suffix == ".dylib":
-            helpers += [
-                "xpcshell/toolkit/mozapps/update/tests/UpdateSettings-xpcshell",
-                "xpcshell/toolkit/mozapps/update/tests/data/updater.app/Contents/MacOS/org.mozilla.updater",
-                "testing/mochitest/browser/toolkit/mozapps/update/tests/browser/"
-                "updater.app/Contents/Frameworks/UpdateSettings.framework/UpdateSettings",
+            helpers.append(
+                "xpcshell/toolkit/mozapps/update/tests/UpdateSettings-xpcshell"
+            )
+            compiled_test_files.append(helpers[-1])
+            bundles = [
+                "xpcshell/toolkit/mozapps/update/tests/data/updater.app",
+                "testing/mochitest/browser/toolkit/mozapps/update/tests/browser/updater.app",
             ]
+            helpers += [
+                f"{bundles[0]}/Contents/MacOS/org.mozilla.updater",
+                f"{bundles[1]}/Contents/Frameworks/UpdateSettings.framework/UpdateSettings",
+            ]
+            compiled_test_files += [f"{b}/**" for b in bundles]
         if dll_suffix == ".dll":
             compiled["mochitest/IA2Marshal.dll"] = "dist/bin/IA2Marshal.dll"
             compiled["mochitest/IA2Typelib.tlb"] = (
@@ -169,6 +162,27 @@ class TestCompiledTestArchive(unittest.TestCase):
             f"_tests/updater-dep/updater-dep{bin_suffix}"
         )
         generated.append(compiled[f"updater-dep/updater-dep{bin_suffix}"])
+        compiled_test_files.append(f"updater-dep/updater-dep{bin_suffix}")
+        Path(objdir, "compiled-test-files.json").write_text(
+            json.dumps(compiled_test_files)
+        )
+
+        spec = importlib.util.spec_from_file_location(
+            "test_archive_platform", test_archive.__file__
+        )
+        archive = importlib.util.module_from_spec(spec)
+        substs = {
+            "BIN_SUFFIX": bin_suffix,
+            "DLL_PREFIX": dll_prefix,
+            "DLL_SUFFIX": dll_suffix,
+        }
+        for patcher in (
+            mock.patch.object(buildconfig, "topobjdir", objdir),
+            mock.patch.object(buildconfig, "substs", substs),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        spec.loader.exec_module(archive)
         source = {
             "mochitest/tests/layout/style/test/css_properties.js": "_tests/testing/mochitest/tests/layout/style/test/css_properties.js",
             "mochitest/browser/toolkit/mozapps/update/tests/browser/simple.mar": "_tests/testing/mochitest/browser/toolkit/mozapps/update/tests/browser/simple.mar",

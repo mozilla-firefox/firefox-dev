@@ -1,0 +1,26 @@
+# Any copyright is dedicated to the Public Domain.
+# http://creativecommons.org/publicdomain/zero/1.0/
+
+
+@template
+def Program(name):
+    PROGRAM = name
+
+
+@template
+def SharedLibrary(name):
+    FORCE_SHARED_LIB = True
+    LIBRARY_NAME = name
+
+
+DIRS += ["program", "lib", "in-tests", "bundle"]
+
+GENERATED_FILES += ["generated.js"]
+GENERATED_FILES["generated.js"].script = "script.py"
+
+TEST_HARNESS_FILES.xpcshell.foo += [
+    "!/dist/bin/helper.prog",
+    "!generated.js",
+    "source.js",
+]
+TEST_HARNESS_FILES.testing.mochitest.foo += ["!lib/libhelper.so"]

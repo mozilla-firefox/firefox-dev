@@ -420,6 +420,22 @@ class TestRecursiveMakeBackend(BackendTester):
         top_backend = open(mozpath.join(env.topobjdir, "backend.mk")).read()
         self.assertNotIn("jsshell-archive", top_backend)
 
+    def test_compiled_test_files(self):
+        """Ensure compiled outputs installed under _tests are listed."""
+        env = self._consume("compiled-test-files", RecursiveMakeBackend)
+
+        with open(mozpath.join(env.topobjdir, "compiled-test-files.json")) as fh:
+            self.assertEqual(
+                json.load(fh),
+                [
+                    "testing/mochitest/bar/Test.app/**",
+                    "testing/mochitest/foo/libhelper.so",
+                    "xpcshell/bar/Test.app/**",
+                    "xpcshell/bar/in-tests.prog",
+                    "xpcshell/foo/helper.prog",
+                ],
+            )
+
     def test_macos_bundle(self):
         """Ensure MACOS_BUNDLES is handled properly."""
         env = self._consume("macos-bundle", RecursiveMakeBackend)

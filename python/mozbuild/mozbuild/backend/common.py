@@ -21,6 +21,7 @@ from mozbuild.frontend.data import (
     ComputedFlags,
     ConfigFileSubstitution,
     Exports,
+    FinalTargetFiles,
     FinalTargetPreprocessedFiles,
     GeneratedFile,
     HostLibrary,
@@ -281,6 +282,8 @@ class CommonBackend(BuildBackend):
         self._rust_tests_for_spec = []
         self._macos_bundles = []
         self._macos_bundle_specs = {}
+        # (destination, source) pairs of objdir files installed under _tests.
+        self._objdir_test_files = []
 
     def _computed_flag_list(self, relobjdir, var, exclude=()):
         """Return all values for a computed flag in one directory, without the
@@ -548,6 +551,19 @@ class CommonBackend(BuildBackend):
                 self._handle_generated_sources(objdir_files)
             return False
 
+        elif isinstance(obj, FinalTargetFiles):
+            topobjdir = self.environment.topobjdir
+            for path, files in obj.files.walk():
+                for f in files:
+                    if not isinstance(f, ObjDirPath):
+                        continue
+                    dest = mozpath.join(
+                        topobjdir, obj.install_target, path, f.target_basename
+                    )
+                    if mozpath.basedir(dest, [mozpath.join(topobjdir, "_tests")]):
+                        self._objdir_test_files.append((dest, f.full_path))
+            return False
+
         elif isinstance(obj, FinalTargetPreprocessedFiles):
             for path, files in obj.files.walk():
                 for f in files:
@@ -568,6 +584,49 @@ class CommonBackend(BuildBackend):
             return False
 
         return True
+
+    def _write_compiled_test_files(self):
+        """Write the paths under _tests that only exist when compiling.
+
+        Entries are relative to _tests. Directories (macOS bundles) end with
+        "/**".
+        """
+        topobjdir = self.environment.topobjdir
+        tests_dir = mozpath.join(topobjdir, "_tests")
+
+        outputs = set()
+        for program in self._binaries.programs:
+            outputs.add(
+                mozpath.join(topobjdir, program.install_target, program.program)
+            )
+            outputs.add(mozpath.join(program.objdir, program.program))
+        for lib in self._binaries.shared_libraries:
+            outputs.add(mozpath.join(topobjdir, lib.install_target, lib.lib_name))
+            outputs.add(mozpath.join(lib.objdir, lib.lib_name))
+
+        bundles = set()
+        for spec, _, _ in self._macos_bundle_specs.values():
+            bundles.add(spec["bundle"])
+            bundles.update(spec["copies"])
+
+        compiled = set()
+        for path in outputs:
+            if mozpath.basedir(path, [tests_dir]):
+                compiled.add(mozpath.relpath(path, tests_dir))
+        for path in bundles:
+            if mozpath.basedir(path, [tests_dir]):
+                compiled.add(mozpath.join(mozpath.relpath(path, tests_dir), "**"))
+        for dest, source in self._objdir_test_files:
+            relpath = mozpath.relpath(dest, tests_dir)
+            if source in outputs:
+                compiled.add(relpath)
+            elif mozpath.basedir(source, bundles):
+                compiled.add(mozpath.join(relpath, "**"))
+
+        with self._write_file(
+            mozpath.join(topobjdir, "compiled-test-files.json")
+        ) as fh:
+            json.dump(sorted(compiled), fh, indent=2)
 
     def _process_js_shell_archive(self, obj):
         manifest_path = mozpath.join(self.environment.topobjdir, "jsshell-archive.list")
@@ -633,6 +692,8 @@ class CommonBackend(BuildBackend):
                 ),
             }
             json.dump(d, fh, sort_keys=True, indent=4)
+
+        self._write_compiled_test_files()
 
         self._write_licenses_json()
 
