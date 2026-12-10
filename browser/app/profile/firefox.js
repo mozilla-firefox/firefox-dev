@@ -3911,9 +3911,6 @@ pref("browser.aboutpdf.defaultInfoBar.impressionCount", 0);
 
 pref("ui.new-webcompat-reporter.enabled", true);
 
-# 0 = disabled, 1 = reason optional, 2 = reason required.
-pref("ui.new-webcompat-reporter.reason-dropdown", 2);
-
 // Reset Private Browsing Session feature a.k.a "Fire Button"
 pref("browser.privatebrowsing.resetPBM.enabled", true);
 

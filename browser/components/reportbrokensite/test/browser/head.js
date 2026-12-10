@@ -38,7 +38,6 @@ const URLS_NEEDING_CONTENT_BLOCKING = {
 const PREFS = {
   DATAREPORTING_ENABLED: "datareporting.healthreport.uploadEnabled",
   REPORTER_ENABLED: "ui.new-webcompat-reporter.enabled",
-  REASON: "ui.new-webcompat-reporter.reason-dropdown",
   SCREENSHOTS: "ui.new-webcompat-reporter.screenshots.enabled",
   SHOW_SEND_MORE_INFO: "ui.new-webcompat-reporter.show-send-more-info-link",
   NEW_REPORT_ENDPOINT: "ui.new-webcompat-reporter.new-report-endpoint",
