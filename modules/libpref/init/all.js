@@ -744,7 +744,6 @@ pref("print.print_edge_bottom", 0);
 
 // Should this just be checking for MOZ_WIDGET_GTK?
 #if defined(ANDROID) || defined(XP_UNIX) && !defined(XP_MACOSX)
-  pref("print.print_reversed", false);
   // This is the default. Probably just remove this.
   pref("print.print_in_color", true);
 #endif
