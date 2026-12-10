@@ -159,7 +159,7 @@ fun InfoCardContainer(
 private fun InfoCardContainerPreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
     AcornTheme(theme) {
         Surface {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(AcornTheme.layout.space.static200)) {
                 var isExpanded by remember { mutableStateOf(true) }
 
                 InfoCardContainer(modifier = Modifier.fillMaxWidth()) {
@@ -169,7 +169,7 @@ private fun InfoCardContainerPreview(@PreviewParameter(PreviewThemeProvider::cla
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(AcornTheme.layout.space.static200))
 
                 ExpandableInfoCardContainer(
                     title = "Info Expandable Card",
