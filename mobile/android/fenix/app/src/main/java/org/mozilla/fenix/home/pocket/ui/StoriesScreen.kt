@@ -149,7 +149,7 @@ private fun Stories(
         verticalArrangement = Arrangement.spacedBy(verticalPadding),
         horizontalArrangement =
             Arrangement.spacedBy(
-                16.dp,
+                FirefoxTheme.layout.space.static200,
                 alignment = Alignment.CenterHorizontally,
             ),
     ) {

@@ -127,7 +127,7 @@ fun RecentSyncedTab(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static200))
 
                 Column(
                     verticalArrangement = Arrangement.SpaceBetween,
@@ -160,7 +160,7 @@ fun RecentSyncedTab(
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
 
                         if (tab == null) {
                             TextLinePlaceHolder()
@@ -177,7 +177,7 @@ fun RecentSyncedTab(
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static400))
 
             FilledButton(
                 text =
@@ -223,7 +223,7 @@ private fun RecentTabTitlePlaceholder() {
     Column {
         TextLinePlaceHolder()
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
         TextLinePlaceHolder()
     }

@@ -23,7 +23,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.annotation.FlexibleWindowLightDarkPreview
 import mozilla.components.compose.base.button.TextButton
 import mozilla.components.compose.base.textfield.TextField
@@ -167,7 +166,7 @@ private fun ShortcutDialogContent(
             modifier = Modifier.focusRequester(focusRequester).testTag(TopSitesTestTag.SHORTCUT_DIALOG_URL),
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
         TextField(
             value = shortcutName,

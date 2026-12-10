@@ -85,7 +85,7 @@ fun RecentlyVisited(
                 )
                 .padding(
                     horizontal = contentPadding,
-                    vertical = 8.dp,
+                    vertical = FirefoxTheme.layout.space.static100,
                 )
     ) {
         HomepageCard(

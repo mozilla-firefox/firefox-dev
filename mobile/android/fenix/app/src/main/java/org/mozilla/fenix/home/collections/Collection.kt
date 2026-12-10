@@ -102,8 +102,9 @@ fun Collection(
                 contentDescription = null,
                 modifier =
                     Modifier.padding(
-                        start = 16.dp,
-                        end = 8.dp, // (24.dp - 16.dp) hardcoded in ExpandableListHeader
+                        start = FirefoxTheme.layout.space.static200,
+                        // static300 gap minus the static200 horizontal contentPadding of ExpandableListHeader
+                        end = FirefoxTheme.layout.space.static100,
                     ),
                 tint = collection.iconColor(),
             )
