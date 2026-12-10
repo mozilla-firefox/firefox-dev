@@ -3,6 +3,7 @@
 import os
 import re
 import subprocess
+import time
 import traceback
 
 from mozrunner import FennecEmulatorRunner, get_app_context
@@ -304,8 +305,11 @@ class FirefoxAndroidBrowser(Browser):
             self.marionette_port = get_free_port()
 
         addons = [self.specialpowers_path] if self._settings.get("special_powers") else None
+        _t0 = time.time()
         self.profile = self.profile_creator.create(addons=addons)
         self.profile.set_preferences({"marionette.port": self.marionette_port})
+        self.logger.info(
+            "ISSUE26-TIMING profile_create_s=%.3f" % (time.time() - _t0))
 
         if self.install_fonts:
             self.logger.debug("Copying Ahem font to profile")
@@ -344,12 +348,23 @@ class FirefoxAndroidBrowser(Browser):
 
         self.logger.debug("Starting %s" % self.package_name)
         # connect to a running emulator
+        _t0 = time.time()
         self.runner.device.connect()
+        self.logger.info(
+            "ISSUE26-TIMING device_connect_s=%.3f" % (time.time() - _t0))
 
+        _t0 = time.time()
         self.runner.stop()
+        self.logger.info(
+            "ISSUE26-TIMING runner_stop_s=%.3f" % (time.time() - _t0))
+
+        _t0 = time.time()
         self.runner.start(debug_args=debug_args,
                           interactive=self.debug_info and self.debug_info.interactive)
+        self.logger.info(
+            "ISSUE26-TIMING runner_start_s=%.3f" % (time.time() - _t0))
 
+        _t0 = time.time()
         self.runner.device.device.forward(
             local=f"tcp:{self.marionette_port}",
             remote=f"tcp:{self.marionette_port}")
@@ -359,23 +374,34 @@ class FirefoxAndroidBrowser(Browser):
                 self.runner.device.device.reverse(
                     local=f"tcp:{port}",
                     remote=f"tcp:{port}")
+        self.logger.info(
+            "ISSUE26-TIMING port_forward_reverse_s=%.3f" % (time.time() - _t0))
 
         self.logger.debug("%s Started" % self.package_name)
 
     def stop(self, force=False):
+        _t0 = time.time()
         if self.runner is not None:
             if self.runner.device.connected:
+                _t1 = time.time()
                 try:
                     self.runner.device.device.remove_forwards()
                     self.runner.device.device.remove_reverses()
                 except Exception as e:
                     self.logger.warning("Failed to remove forwarded or reversed ports: %s" % e)
+                self.logger.info(
+                    "ISSUE26-TIMING remove_forwards_s=%.3f" % (time.time() - _t1))
             # We assume that stopping the runner prompts the
             # browser to shut down.
+            _t1 = time.time()
             try:
                 self.runner.cleanup()
             except Exception as e:
                 self.logger.warning(f"Failed to cleanup runner: {e}")
+            self.logger.info(
+                "ISSUE26-TIMING runner_cleanup_s=%.3f" % (time.time() - _t1))
+        self.logger.info(
+            "ISSUE26-TIMING browser_stop_s=%.3f" % (time.time() - _t0))
         self.logger.debug("stopped")
 
     @property

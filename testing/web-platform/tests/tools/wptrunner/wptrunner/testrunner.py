@@ -202,6 +202,7 @@ def start_runner(runner_command_queue, runner_result_queue,
     proc_name = mpcontext.get_context().current_process().name
     logger = structuredlog.StructuredLogger(proc_name)
     logger.add_handler(LogMessageHandler(send_message))
+    logger.info("ISSUE26-TIMING runner_child_process_start")
 
     with capture.CaptureIO(logger, capture_stdio):
         try:
@@ -970,7 +971,10 @@ class TestRunnerManager(threading.Thread):
             # Stop the runner process before the browser process so that the
             # former can gracefully tear down the protocol (e.g., closing an
             # active WebDriver session).
+            _t0 = time.time()
             self._ensure_runner_stopped()
+            self.logger.info(
+                "ISSUE26-TIMING runner_proc_stop_s=%.3f" % (time.time() - _t0))
             # TODO(web-platform-tests/wpt#48030): Consider removing the
             # `stop(force=...)` argument.
             if self.browser:

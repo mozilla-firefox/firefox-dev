@@ -3,6 +3,7 @@
 import json
 import os
 import threading
+import time
 import traceback
 import uuid
 
@@ -886,6 +887,7 @@ class MarionetteProtocol(Protocol):
         self.ccov = ccov
 
     def connect(self):
+        self.logger.info("ISSUE26-TIMING runner_child_connect_start")
         self.logger.debug("Connecting to Marionette on port %i" % self.marionette_port)
         startup_timeout = marionette.Marionette.DEFAULT_STARTUP_TIMEOUT * self.timeout_multiplier
         self.marionette = marionette.Marionette(host='127.0.0.1',
@@ -894,6 +896,7 @@ class MarionetteProtocol(Protocol):
                                                 startup_timeout=startup_timeout)
 
         self.logger.debug("Waiting for Marionette connection")
+        _t0 = time.time()
         while True:
             try:
                 self.marionette.raise_for_port()
@@ -902,9 +905,14 @@ class MarionetteProtocol(Protocol):
                 # When running in a debugger wait indefinitely for Firefox to start
                 if self.executor.debug_info is None:
                     raise
+        self.logger.info(
+            "ISSUE26-TIMING marionette_port_wait_s=%.3f" % (time.time() - _t0))
 
         self.logger.debug("Starting Marionette session")
+        _t0 = time.time()
         self.marionette.start_session(self.capabilities)
+        self.logger.info(
+            "ISSUE26-TIMING marionette_session_s=%.3f" % (time.time() - _t0))
         self.logger.debug("Marionette session started")
 
     def after_connect(self):

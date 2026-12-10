@@ -4354,7 +4354,17 @@ class ADBDevice(ADBCommand):
 
         cmd = self._escape_command_line(acmd)
         self._logger.info("launch_application: %s" % cmd)
+        _t0 = time.time()
         cmd_output = self.shell_output(cmd, timeout=timeout)
+        self._logger.info(
+            "ISSUE26-TIMING am_start_blocking_s=%.3f" % (time.time() - _t0)
+        )
+        # `am start -W` reports how long the activity manager itself spent
+        # bringing the activity up, which is what we are waiting on here.
+        for _key in ("Status", "LaunchState", "ThisTime", "TotalTime", "WaitTime"):
+            _m = re.search(rf"{_key}:\s*(\S+)", cmd_output)
+            if _m:
+                self._logger.info(f"ISSUE26-TIMING am_reported_{_key}={_m.group(1)}")
         if "Error:" in cmd_output:
             for line in cmd_output.split("\n"):
                 self._logger.info(line)

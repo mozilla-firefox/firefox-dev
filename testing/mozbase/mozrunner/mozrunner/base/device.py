@@ -70,7 +70,9 @@ class DeviceRunner(BaseRunner):
         if isinstance(self.device, BaseEmulator) and not self.device.connected:
             self.device.start()
         self.device.connect()
+        _t0 = time.time()
         self.device.setup_profile(self.profile)
+        print("ISSUE26-TIMING setup_profile_s=%.3f" % (time.time() - _t0), flush=True)
 
         app = self.app_ctx.remote_process
         self.device.run_as_package = app
@@ -78,6 +80,7 @@ class DeviceRunner(BaseRunner):
         args.extend(self.cmdargs)
         env = self._device_env
         url = None
+        _t0 = time.time()
         if "geckoview" in app:
             activity = "TestRunnerActivity"
             self.app_ctx.device.launch_activity(
@@ -87,11 +90,19 @@ class DeviceRunner(BaseRunner):
             self.app_ctx.device.launch_fennec(
                 app, moz_env=env, extra_args=args, url=url
             )
+        print("ISSUE26-TIMING launch_s=%.3f" % (time.time() - _t0), flush=True)
 
         timeout = 10  # seconds
+        _t0 = time.time()
+        _polls = 0
         end_time = datetime.datetime.now() + datetime.timedelta(seconds=timeout)
         while not self.is_running() and datetime.datetime.now() < end_time:
             time.sleep(0.5)
+            _polls += 1
+        print(
+            "ISSUE26-TIMING process_poll_s=%.3f polls=%d" % (time.time() - _t0, _polls),
+            flush=True,
+        )
         if not self.is_running():
             print(
                 "timed out waiting for '%s' process to start"
