@@ -1,0 +1,27 @@
+{
+    "parameters": {
+        "base_rev": "5ccb4282c9ba35bb51b99a725823f022963d9d6c",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "build-macosx64-shippable/opt",
+                "source-test-python-fxms-schemas-linux2404-64/opt",
+                "source-test-python-mochitest-harness-linux2404-64/opt",
+                "source-test-python-mozbuild-3.10-linux2404-64/opt",
+                "source-test-python-nimbus-linux2404-64/opt",
+                "source-test-python-reftest-harness-linux2404-64/opt",
+                "test-linux2404-64/opt-cppunittest-1proc",
+                "test-linux2404-64/opt-mochitest-browser-chrome-*",
+                "test-linux2404-64/opt-mochitest-chrome-1proc-*",
+                "test-linux2404-64/opt-xpcshell-*",
+                "test-macosx1500-aarch64/opt-xpcshell-*",
+                "test-windows11-64-25h2/opt-mochitest-browser-chrome-*",
+                "test-windows11-64-25h2/opt-xpcshell-*"
+            ]
+        }
+    },
+    "version": 2
+}
