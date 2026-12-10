@@ -400,6 +400,16 @@ CONFIGS = defaultdict(
                 "OS_TARGET": "Linux",
             },
         },
+        "compiled-test-files": {
+            "defines": {},
+            "substs": {
+                "COMPILE_ENVIRONMENT": "1",
+                "BIN_SUFFIX": ".prog",
+                "LIB_SUFFIX": "a",
+                "DLL_PREFIX": "lib",
+                "DLL_SUFFIX": ".so",
+            },
+        },
         "shared-lib-paths": {
             "defines": {},
             "substs": {

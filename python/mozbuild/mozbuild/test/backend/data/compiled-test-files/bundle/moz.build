@@ -1,0 +1,20 @@
+# Any copyright is dedicated to the Public Domain.
+# http://creativecommons.org/publicdomain/zero/1.0/
+
+MACOS_BUNDLES += [
+    {
+        "bundle": "!/_tests/xpcshell/bar/Test.app",
+        "skeleton": "skeleton",
+        "info_plist": None,
+        "strings": None,
+        "lproj": "English.lproj",
+        "binaries": [["!/_tests/xpcshell/bar/in-tests.prog", "in-tests"]],
+        "extra_files": [],
+        "stage": None,
+        "macos_files": None,
+        "macos_copy_files": None,
+        "moves": [],
+        "pkginfo": None,
+        "copies": ["!/_tests/testing/mochitest/bar/Test.app"],
+    },
+]
