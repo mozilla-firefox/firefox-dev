@@ -3940,9 +3940,6 @@ pref("devtools.theme", "auto", sticky);
 // line arguments.
 pref("devtools.policy.disabled", false);
 
-// Enable deprecation warnings.
-pref("devtools.errorconsole.deprecation_warnings", true);
-
 // Enable the DevTools remote debugging connection prompt.
 // Typically displayed when using the Browser Toolbox or about:debugging's
 // remote debugging.
