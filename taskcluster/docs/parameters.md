@@ -168,6 +168,11 @@ topic.
 `test_manifest_loader`
 
 : The test manifest loader to use as defined in `taskgraph.util.chunking.manifest_loaders`.
+  On code review pushes, `bugbug` also runs the tests bugbug selects, outside the
+  scarce hardware pools, and makes `code-review-build-test-issues` wait for them
+  and every task they need. Pull requests always use it, and the code review bot
+  sets it, along with an `optimize_strategies` value, on the pushes it enables
+  tests for.
 
 ## Target Set
 

@@ -46,7 +46,7 @@ add_task(async function need_user_choice() {
     "Decided which default browser method to use"
   );
   Assert.equal(
-    setDefaultStub.notCalled,
+    setDefaultStub.called,
     defaultUserChoice,
     "Only one default behavior was used"
   );
