@@ -295,6 +295,8 @@ cd ..
 mkdir chromium
 
 mv "$FINAL_BIN_PATH" chromium
+# Raptor links the profiles of this build to the commit it was built from.
+echo "$CHROMIUM_REV" > chromium/chromium_revision.txt
 chmod -R +x chromium
 
 tar -c chromium | python3 $GECKO_PATH/taskcluster/scripts/misc/zstdpy > $ARTIFACT_NAME
