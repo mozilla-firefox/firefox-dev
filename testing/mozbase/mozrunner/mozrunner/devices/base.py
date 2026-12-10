@@ -91,21 +91,27 @@ class Device:
             self.device.rm(self.app_ctx.remote_profile, recursive=True)
 
         self.device.push(profile.profile, self.app_ctx.remote_profile)
+        remote_profiles_ini = self.app_ctx.remote_profiles_ini
 
-        timeout = 5  # seconds
-        starttime = datetime.datetime.now()
-        while datetime.datetime.now() - starttime < datetime.timedelta(seconds=timeout):
-            if self.device.is_file(self.app_ctx.remote_profiles_ini):
-                break
-            time.sleep(1)
+        if not self.device.is_file(remote_profiles_ini) and self.device.process_exist(
+            self.app_ctx.remote_process
+        ):
+            timeout = 5  # seconds
+            starttime = datetime.datetime.now()
+            while datetime.datetime.now() - starttime < datetime.timedelta(
+                seconds=timeout
+            ):
+                if self.device.is_file(self.app_ctx.remote_profiles_ini):
+                    break
+                time.sleep(1)
         local_profiles_ini = tempfile.NamedTemporaryFile()
-        if not self.device.is_file(self.app_ctx.remote_profiles_ini):
+        if not self.device.is_file(remote_profiles_ini):
             # Unless fennec is already running, and/or remote_profiles_ini is
             # not inside the remote_profile (deleted above), this is entirely
             # normal.
-            print("timed out waiting for profiles.ini")
+            print("profiles.ini not found, continuing")
         else:
-            self.device.pull(self.app_ctx.remote_profiles_ini, local_profiles_ini.name)
+            self.device.pull(remote_profiles_ini, local_profiles_ini.name)
 
         config = ProfileConfigParser()
         config.read(local_profiles_ini.name)
@@ -120,8 +126,8 @@ class Device:
         # https://docs.python.org/3/library/tempfile.html#tempfile.NamedTemporaryFile
         with tempfile.NamedTemporaryFile(mode="w", delete=False) as new_profiles_ini:
             config.write(new_profiles_ini)
-            self.backup_file(self.app_ctx.remote_profiles_ini)
-            self.device.push(new_profiles_ini.name, self.app_ctx.remote_profiles_ini)
+            self.backup_file(remote_profiles_ini)
+            self.device.push(new_profiles_ini.name, remote_profiles_ini)
 
         # Ideally all applications would read the profile the same way, but in practice
         # this isn't true. Perform application specific profile-related setup if necessary.
