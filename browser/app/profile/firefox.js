@@ -2331,8 +2331,7 @@ pref("browser.aboutwelcome.experimentsGate.enabled", true);
 // already initialized when the preonboarding modal's screen targeting is
 // evaluated.
 pref("browser.aboutwelcome.experimentsGate.skipSplashIfLoaded", true);
-// Minimum and maximum time (ms) to display the experiment-loading splash screen.
-pref("browser.aboutwelcome.experimentsGate.minDisplayMs", 3000);
+// Maximum time (ms) to display the experiment-loading splash screen.
 pref("browser.aboutwelcome.experimentsGate.maxDisplayMs", 8000);
 
 // Global Nova redesign enabled pref
