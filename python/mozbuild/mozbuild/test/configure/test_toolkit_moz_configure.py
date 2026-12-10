@@ -16,6 +16,42 @@ from mozbuild.configure.util import Version
 
 
 class TestToolkitMozConfigure(BaseConfigureTest):
+    def test_no_compile_test_features(self):
+        features = (
+            "MOZ_MEMORY",
+            "MOZ_REPLACE_MALLOC",
+            "MOZ_PHC",
+            "MOZ_DMD",
+            "MOZ_UNIVERSALCHARDET",
+            "MOZ_ZIPWRITER",
+        )
+        for target in (
+            "x86_64-pc-linux-gnu",
+            "i686-pc-linux-gnu",
+            "x86_64-pc-windows-msvc",
+            "aarch64-apple-darwin",
+        ):
+            for options in (
+                [],
+                ["--as-milestone=release"],
+                ["--enable-address-sanitizer"],
+                ["--enable-thread-sanitizer"],
+                ["--disable-jemalloc"],
+                ["--disable-replace-malloc"],
+                ["--disable-dmd", "--disable-phc"],
+                ["--disable-universalchardet", "--disable-zipwriter"],
+            ):
+                with self.subTest(target=target, options=options):
+                    args = [f"--target={target}", *options]
+                    compiled = self.get_sandbox({}, {}, args)
+                    no_compile = self.get_sandbox(
+                        {}, {}, [*args, "--disable-compile-environment"]
+                    )
+                    self.assertEqual(
+                        [compiled.get_config(f) for f in features],
+                        [no_compile.get_config(f) for f in features],
+                    )
+
     def test_moz_configure_options(self):
         def get_value_for(args=[], environ={}, mozconfig=""):
             sandbox = self.get_sandbox({}, {}, args, environ, mozconfig)

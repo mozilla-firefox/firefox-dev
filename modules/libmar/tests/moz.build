@@ -2,9 +2,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-if CONFIG["OS_TARGET"] != "Android" and CONFIG["COMPILE_ENVIRONMENT"]:
+if CONFIG["OS_TARGET"] != "Android":
     XPCSHELL_TESTS_MANIFESTS += ["unit/xpcshell.toml"]
 
+if CONFIG["OS_TARGET"] != "Android" and CONFIG["COMPILE_ENVIRONMENT"]:
     TEST_HARNESS_FILES.xpcshell.modules.libmar.tests.unit += [
         "!/dist/bin/signmar%s" % CONFIG["BIN_SUFFIX"],
     ]

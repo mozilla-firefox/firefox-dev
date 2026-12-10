@@ -19,13 +19,13 @@ PYTHON_UNITTEST_MANIFESTS += [
 
 DIRS += [
     "/tools",
+    "/security/lockstore",
 ]
 
 if CONFIG["COMPILE_ENVIRONMENT"]:
     DIRS += [
         "/config/external",
         "/security",
-        "/security/lockstore",
         "/security/mls",
     ]
 

@@ -357,8 +357,8 @@ def dmd(value):
 set_config("MOZ_DMD", dmd)
 set_define("MOZ_DMD", dmd)
 imply_option("--enable-profiling", dmd)
-imply_option("--enable-jemalloc", dmd, when=compile_environment)
-imply_option("--enable-replace-malloc", dmd, when=compile_environment)
+imply_option("--enable-jemalloc", dmd)
+imply_option("--enable-replace-malloc", dmd)
 
 
 # midir-based Web MIDI support
@@ -4365,18 +4365,16 @@ set_define("ENABLE_SYSTEM_EXTENSION_DIRS", True, when="--enable-system-extension
 
 # Universalchardet
 # ==============================================================
-with only_when(compile_environment):
-    option("--disable-universalchardet", help="Disable universal encoding detection")
+option("--disable-universalchardet", help="Disable universal encoding detection")
 
-    set_config("MOZ_UNIVERSALCHARDET", True, when="--enable-universalchardet")
+set_config("MOZ_UNIVERSALCHARDET", True, when="--enable-universalchardet")
 
 
 # Disable zipwriter
 # ==============================================================
-with only_when(compile_environment):
-    option("--disable-zipwriter", help="Disable zipwriter component")
+option("--disable-zipwriter", help="Disable zipwriter component")
 
-    set_config("MOZ_ZIPWRITER", True, when="--enable-zipwriter")
+set_config("MOZ_ZIPWRITER", True, when="--enable-zipwriter")
 
 
 # Location of the mozilla user directory
