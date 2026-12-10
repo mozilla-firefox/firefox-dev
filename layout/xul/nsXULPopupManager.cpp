@@ -1226,10 +1226,6 @@ void nsXULPopupManager::ShowPopupCallback(Element* aPopup,
   RefPtr popup = &aPopupFrame->PopupElement();
   popup->PopupOpened(aSelectFirstItem);
 
-  if (isMenu) {
-    UpdateMenuItems(aPopup);
-  }
-
   // Caret visibility may have been affected, ensure that
   // the caret isn't now drawn when it shouldn't be.
   CheckCaretDrawingState();
@@ -1792,6 +1788,11 @@ void nsXULPopupManager::BeginShowingPopup(const PendingPopup& aPendingPopup,
     }
   }
 
+  if (popupType == PopupType::Menu &&
+      status != nsEventStatus_eConsumeNoDefault) {
+    UpdateMenuItems(popup);
+  }
+
   popup->OwnerDoc()->FlushPendingNotifications(FlushType::Frames);
 
   // get the frame again in case it went away
@@ -1808,17 +1809,11 @@ void nsXULPopupManager::BeginShowingPopup(const PendingPopup& aPendingPopup,
     popupFrame->ClearTriggerContent();
     return;
   }
-  // Now check if we need to fire the popuppositioned event. If not, call
-  // ShowPopupCallback directly.
-  // The popuppositioned event only fires on arrow panels for now.
-  if (popup->AttrValueIs(kNameSpaceID_None, nsGkAtoms::type, nsGkAtoms::arrow,
-                         eCaseMatters)) {
-    popupFrame->ShowWithPositionedEvent();
-    presShell->FrameNeedsReflow(popupFrame, IntrinsicDirty::FrameAndAncestors,
-                                NS_FRAME_HAS_DIRTY_CHILDREN);
-  } else {
-    ShowPopupCallback(popup, popupFrame, aIsContextMenu, aSelectFirstItem);
-  }
+
+  // The popup finishes opening from the popuppositioned event.
+  popupFrame->ShowWithPositionedEvent(aIsContextMenu, aSelectFirstItem);
+  presShell->FrameNeedsReflow(popupFrame, IntrinsicDirty::FrameAndAncestors,
+                              NS_FRAME_HAS_DIRTY_CHILDREN);
 }
 
 void nsXULPopupManager::FirePopupHidingEvent(Element* aPopup,
@@ -2238,10 +2233,9 @@ void nsXULPopupManager::UpdateKeyboardListeners() {
 }
 
 void nsXULPopupManager::UpdateMenuItems(Element* aPopup) {
-  // Walk all of the menu's children, checking to see if any of them has a
+  // Walk all of the menupopup's children, checking to see if any of them has a
   // command attribute. If so, then several attributes must potentially be
   // updated.
-
   nsCOMPtr<Document> document = aPopup->GetUncomposedDoc();
   if (!document) {
     return;
@@ -2885,17 +2879,10 @@ nsXULPopupHidingEvent::Run() {
   return NS_OK;
 }
 
-bool nsXULPopupPositionedEvent::DispatchIfNeeded(Element* aPopup) {
-  // The popuppositioned event only fires on arrow panels for now.
-  if (aPopup->AttrValueIs(kNameSpaceID_None, nsGkAtoms::type, nsGkAtoms::arrow,
-                          eCaseMatters)) {
-    nsCOMPtr<nsIRunnable> event =
-        MakeAndAddRef<nsXULPopupPositionedEvent>(aPopup);
-    aPopup->OwnerDoc()->Dispatch(event.forget());
-    return true;
-  }
-
-  return false;
+void nsXULPopupPositionedEvent::Dispatch(Element* aPopup) {
+  nsCOMPtr<nsIRunnable> event =
+      MakeAndAddRef<nsXULPopupPositionedEvent>(aPopup);
+  aPopup->OwnerDoc()->Dispatch(event.forget());
 }
 
 static void AlignmentPositionToString(nsMenuPopupFrame* aFrame,
@@ -2970,7 +2957,8 @@ nsXULPopupPositionedEvent::Run() {
     return NS_OK;
   }
 
-  popupFrame->WillDispatchPopupPositioned();
+  const nsMenuPopupFrame::PendingShowArgs showArgs =
+      popupFrame->WillDispatchPopupPositioned();
 
   // At this point, hidePopup may have been called but it currently has no
   // way to stop this event. However, if hidePopup was called, the popup
@@ -3008,7 +2996,8 @@ nsXULPopupPositionedEvent::Run() {
   // popup rather than opening it. In that case, we are done.
   popupFrame = do_QueryFrame(mPopup->GetPrimaryFrame());
   if (popupFrame && popupFrame->PopupState() == ePopupPositioning) {
-    pm->ShowPopupCallback(mPopup, popupFrame, false, false);
+    pm->ShowPopupCallback(mPopup, popupFrame, showArgs.mIsContextMenu,
+                          showArgs.mSelectFirstItem);
   }
 
   return NS_OK;

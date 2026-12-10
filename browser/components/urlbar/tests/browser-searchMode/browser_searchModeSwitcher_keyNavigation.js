@@ -148,15 +148,12 @@ async function focusOnURLbar(focus) {
  * @param {string} openKey - The keyboard character used to open the popup.
  */
 async function test_open_switcher(openKey) {
-  let popup = UrlbarTestUtils.searchModeSwitcherPopup(window).parentElement;
-  let promiseMenuOpen = BrowserTestUtils.waitForEvent(popup, "popupshown");
-
   info(`Open the urlbar and open the switcher via keyboard (${openKey})`);
-  await focusSearchModeSwitcher();
-  EventUtils.synthesizeKey(openKey);
-  await promiseMenuOpen;
+  await UrlbarTestUtils.openSearchModeSwitcher(window, async () => {
+    await focusSearchModeSwitcher();
+    EventUtils.synthesizeKey(openKey);
+  });
   Assert.ok(true, "Search mode switcher was opened");
-
   EventUtils.synthesizeKey("KEY_Escape");
 }
 
@@ -198,13 +195,12 @@ async function test_navigate_switcher(
   searchMode
 ) {
   let initialValue = gURLBar.value;
-  let popup = UrlbarTestUtils.searchModeSwitcherPopup(window).parentElement;
-  let promiseMenuOpen = BrowserTestUtils.waitForEvent(popup, "popupshown");
 
   info(`Open the urlbar and open the switcher via '${activateKey}'`);
-  await focusSearchModeSwitcher();
-  EventUtils.synthesizeKey(activateKey);
-  await promiseMenuOpen;
+  await UrlbarTestUtils.openSearchModeSwitcher(window, async () => {
+    await focusSearchModeSwitcher();
+    EventUtils.synthesizeKey(activateKey);
+  });
 
   info("Select first result and enter search mode");
   for (let i = 0; i < navTimes; i++) {
