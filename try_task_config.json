@@ -1,0 +1,41 @@
+{
+    "parameters": {
+        "base_rev": "5ccb4282c9ba35bb51b99a725823f022963d9d6c",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "disable-pgo": true,
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "bootstrap-ubuntu2404-browser",
+                "bootstrap-ubuntu2404-mobile_android",
+                "bootstrap-ubuntu2504-browser",
+                "bootstrap-ubuntu2504-mobile_android",
+                "bootstrap-ubuntu2510-mobile_android",
+                "bootstrap-ubuntu2604-browser",
+                "bootstrap-ubuntu2604-mobile_android",
+                "build-android-aarch64-fenix/debug",
+                "build-android-aarch64-non-unified/opt",
+                "build-android-aarch64/opt",
+                "build-android-arm/debug",
+                "build-android-x86_64-reproduced/opt",
+                "build-android-x86_64/opt",
+                "build-apk-fenix-android-test-debug",
+                "build-apk-fenix-debug",
+                "build-apk-focus-android-test-debug",
+                "build-apk-focus-beta-firebase",
+                "build-apk-focus-debug",
+                "build-apk-klar-debug",
+                "build-bundle-fenix-nightly",
+                "build-bundle-focus-nightly",
+                "test-android-em-14-x86_64-lite/opt-geckoview-mochitest-plain-fis-hv-*",
+                "test-linux2404-64/opt-mochitest-plain-*",
+                "test-macosx1500-aarch64/opt-mochitest-plain-xorig-*",
+                "test-windows11-64-25h2/opt-mochitest-plain-*"
+            ],
+            "use-artifact-builds": true
+        }
+    },
+    "version": 2
+}
