@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import mozilla.components.compose.settings.accessibility.FontSizePreference
+import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
  * A custom [ComposePreference] hosting a slider for font size control.
@@ -38,7 +39,13 @@ class ComposeTextSizePreference(
 
         FontSizePreference(
             // The values used to align with the top bar
-            contentPadding = PaddingValues(start = 72.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
+            contentPadding =
+                PaddingValues(
+                    start = 72.dp,
+                    top = FirefoxTheme.layout.space.static200,
+                    end = FirefoxTheme.layout.space.static200,
+                    bottom = FirefoxTheme.layout.space.static200,
+                ),
             isEnabled = isSliderEnabled,
             value = sliderValue,
             onValueChange = { newValue ->
