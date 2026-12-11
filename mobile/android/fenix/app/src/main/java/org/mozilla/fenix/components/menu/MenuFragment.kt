@@ -250,7 +250,7 @@ class MenuFragment : BottomSheetDialogFragment() {
                 MenuDialogBottomSheet(
                     modifier =
                         Modifier.padding(vertical = FirefoxTheme.layout.space.static200)
-                            .width(FirefoxTheme.layout.space.static400),
+                            .width(FirefoxTheme.layout.size.static400),
                     onRequestDismiss = ::dismiss,
                     menuHandleState =
                         MenuHandleState(

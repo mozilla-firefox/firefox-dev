@@ -232,7 +232,7 @@ private fun FolderListItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 when (folder.expansionState) {
                     is SelectFolderExpansionState.None ->
-                        Spacer(modifier = Modifier.size(width = FirefoxTheme.layout.size.static600, height = 0.dp))
+                        Spacer(modifier = Modifier.size(width = FirefoxTheme.layout.space.static600, height = 0.dp))
                     is SelectFolderExpansionState.Open -> {
                         IconButton(
                             onClick = onChevronClick,

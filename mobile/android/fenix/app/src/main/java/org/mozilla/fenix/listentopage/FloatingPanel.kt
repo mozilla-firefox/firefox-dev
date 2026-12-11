@@ -60,7 +60,7 @@ fun FloatingPanel(
 private fun FloatingPanelPreview() {
     FirefoxTheme {
         Surface {
-            FloatingPanel(modifier = Modifier.padding(all = FirefoxTheme.layout.size.static200)) {
+            FloatingPanel(modifier = Modifier.padding(all = FirefoxTheme.layout.space.static200)) {
                 IconButton(onClick = {}, contentDescription = null) {
                     Icon(
                         painter = painterResource(iconsR.drawable.mozac_ic_audio_24),

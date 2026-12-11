@@ -87,7 +87,7 @@ fun ProtectionsDashboardContent(
                 trackersBlocked = trackersBlockedThisWeek,
                 contentPadding =
                     PaddingValues(
-                        top = FirefoxTheme.layout.size.static300 // handle height + its top padding
+                        top = FirefoxTheme.layout.space.static300 // handle height + its top padding
                     ),
             )
 

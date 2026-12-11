@@ -79,7 +79,7 @@ fun HomeSectionHeader(
                     style = FirefoxTheme.typography.subtitle1,
                 )
 
-                Spacer(modifier = Modifier.width(FirefoxTheme.layout.size.static50))
+                Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static50))
 
                 Icon(
                     painter = painterResource(id = iconsR.drawable.mozac_ic_chevron_right_16),
@@ -97,7 +97,7 @@ private fun HomeSectionsHeaderPreview(@PreviewParameter(PreviewThemeProvider::cl
         Surface {
             HomeSectionHeader(
                 headerText = stringResource(R.string.home_bookmarks_title),
-                modifier = Modifier.padding(horizontal = FirefoxTheme.layout.size.static300),
+                modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.static300),
                 description = stringResource(R.string.home_bookmarks_show_all_content_description),
                 onButtonClick = {},
             )
