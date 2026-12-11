@@ -112,7 +112,7 @@ internal fun FullDisplayToolbar(
                                             else TOOLBAR_PADDING_DP
                                     }.dp,
                             )
-                            .height(48.dp)
+                            .height(AcornTheme.layout.size.static600)
                             .background(
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 shape = CircleShape,
