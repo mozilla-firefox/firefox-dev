@@ -23,7 +23,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import mozilla.components.compose.base.modifier.thenConditional
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
@@ -68,7 +67,7 @@ fun TrackersBlockedCard(
         Icon(
             painter = painterResource(iconsR.drawable.mozac_ic_shield_checkmark_20),
             contentDescription = null,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(FirefoxTheme.layout.size.static250),
             tint = MaterialTheme.colorScheme.tertiary,
         )
 
