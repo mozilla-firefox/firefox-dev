@@ -13,12 +13,12 @@ task-defaults:
         script: repack-node.sh
         toolchain-artifact: public/build/node.tar.zst
 
-linux64-node-12:
+linux64-node-14:
     treeherder:
-        symbol: TL(node-12)
+        symbol: TL(node-14)
     fetches:
         fetch:
-            - nodejs-12-linux64
+            - nodejs-14-linux64
 
 linux64-node-24:
     treeherder:

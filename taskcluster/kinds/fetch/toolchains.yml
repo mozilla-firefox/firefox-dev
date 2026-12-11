@@ -548,13 +548,13 @@ samply:
         repo: https://github.com/mstange/samply
         revision: 478d863d35e2917ddc3a555794a061cae13ec546
 
-nodejs-12-linux64:
-    description: nodejs 12 for x64 linux
+nodejs-14-linux64:
+    description: nodejs 14 for x64 linux
     fetch:
         type: static-url
-        url: https://nodejs.org/dist/v12.22.12/node-v12.22.12-linux-x64.tar.xz
-        sha256: e6d052364bfa2c17da92cf31794100cfd709ba147415ddaeed2222eec9ca1469
-        size: 14584388
+        url: https://nodejs.org/dist/v14.21.3/node-v14.21.3-linux-x64.tar.xz
+        sha256: 05c08a107c50572ab39ce9e8663a2a2d696b5d262d5bd6f98d84b997ce932d9a
+        size: 22187736
         artifact-name: nodejs.tar.zst
         strip-components: 1
         add-prefix: node/
