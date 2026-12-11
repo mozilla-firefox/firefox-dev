@@ -1,0 +1,21 @@
+{
+    "parameters": {
+        "base_rev": "5ccb4282c9ba35bb51b99a725823f022963d9d6c",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "MOZHARNESS_TEST_PATHS": "{\"xpcshell\": [\"netwerk/test/unit/test_trr_http3_first.js\"]}",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 5,
+            "tasks": [
+                "test-linux2204-64-wayland/debug-xpcshell-*",
+                "test-linux2204-64-wayland/opt-xpcshell-*",
+                "test-linux2404-64/debug-xpcshell-*",
+                "test-linux2404-64/debug-xpcshell-nofis-*",
+                "test-linux2404-64/opt-xpcshell-*"
+            ]
+        }
+    },
+    "version": 2
+}
