@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "parameters": {
+    "base_rev": "0eee43d30ea5678794e4b5cd92a6eaca3b6e4291",
+    "optimize_target_tasks": false,
+    "existing_tasks": {
+      "fetch-psutil-win-amd64": "VlkS9zJaTwm5Gwi4UkmGSg",
+      "fetch-win64-ffmpeg-7.1": "SVuiBvudSPKYif_cPzk9sQ",
+      "toolchain-win64-node-24": "IZ-9T6AJR5KpcXj_o2CjHw",
+      "toolchain-browsertime": "BAThWVd7Rv26V0ekHCxOhw",
+      "toolchain-profiler-node-tools": "IeEtvLFIQbej-10-8v9VsQ",
+      "toolchain-win64-fix-stacks": "HG4FLIGdTR2bKHihZJdhlA",
+      "toolchain-win64-minidump-stackwalk": "d8Ea-2gbRiaiSnSCoGKwxA",
+      "toolchain-win64-uv": "BVPm6I-6SeCK4EXGhmBvfw",
+      "toolchain-win64-samply": "ACGQ3tR2Qs652vPvOwyuEQ",
+      "toolchain-win64-geckodriver": "I0ntYLcWTwiSfpO4X9Sz6w",
+      "build-win64-shippable/opt": "IaCkBAmjRVqHJF3sv7WaPA"
+    },
+    "try_task_config": {
+      "env": {
+        "TRY_SELECTOR": "fuzzy"
+      },
+      "tasks": [
+        "test-windows11-64-24h2-shippable/opt-browsertime-tp6-firefox-google-search"
+      ],
+      "worker-overrides": {
+        "win11-64-24h2-hw": "releng-hardware/win11-64-24h2-hw-alpha"
+      }
+    }
+  }
+}
