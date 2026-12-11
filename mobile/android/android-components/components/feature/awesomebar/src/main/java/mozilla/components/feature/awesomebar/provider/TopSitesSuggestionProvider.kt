@@ -12,12 +12,13 @@ import mozilla.components.concept.awesomebar.AwesomeBar
 import mozilla.components.concept.engine.Engine
 import mozilla.components.feature.awesomebar.facts.emitTopSiteSuggestionClickedFact
 import mozilla.components.feature.awesomebar.facts.emitTopSiteSuggestionsDisplayedFact
+import mozilla.components.feature.awesomebar.optimizedsuggestions.ShortcutsSuggestion
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.top.sites.DefaultTopSitesStorage
 import mozilla.components.feature.top.sites.TopSite
 
-/** Return 2 top sites by default. */
-const val DEFAULT_TOP_SITE_LIMIT = 2
+/** Return 16 top sites by default. */
+const val DEFAULT_TOP_SITE_LIMIT = 16
 
 /**
  * A [AwesomeBar.SuggestionProvider] implementation that provides suggestions from [DefaultTopSitesStorage].
@@ -48,20 +49,27 @@ class TopSitesSuggestionProvider(
         return suggestionsHeader
     }
 
-    override suspend fun onInputChanged(text: String): List<AwesomeBar.Suggestion> {
+    override suspend fun onInputChanged(text: String): List<AwesomeBar.SuggestionItem> {
         if (text.isNotEmpty()) {
             return emptyList()
         }
 
-        val suggestions = topSitesFilter(topSitesStorage.cachedTopSites).take(maxNumberOfSuggestions)
-
-        suggestions.firstOrNull()?.url?.let { url -> engine?.speculativeConnect(url) }
-
-        if (suggestions.isNotEmpty()) {
-            emitTopSiteSuggestionsDisplayedFact(suggestions.size)
+        val topSites = topSitesFilter(topSitesStorage.cachedTopSites).take(maxNumberOfSuggestions)
+        if (topSites.isEmpty()) {
+            return emptyList()
         }
 
-        return suggestions.toAwesomebarSuggestions(this, icons, loadUrlUseCase)
+        engine?.speculativeConnect(topSites.first().url)
+        emitTopSiteSuggestionsDisplayedFact(topSites.size)
+
+        return listOf(
+            ShortcutsSuggestion(
+                provider = this,
+                id = id,
+                score = MAX_VALUE,
+                shortcuts = topSites.toAwesomebarSuggestions(this, icons, loadUrlUseCase),
+            )
+        )
     }
 }
 
@@ -75,8 +83,8 @@ internal suspend fun Iterable<TopSite>.toAwesomebarSuggestions(
         AwesomeBar.Suggestion(
             provider = provider,
             icon = icon?.await()?.bitmap,
-            flags = setOf(AwesomeBar.Suggestion.Flag.HISTORY),
             title = result.title,
+            description = result.url,
             editSuggestion = null,
             onSuggestionClicked = {
                 loadUrlUseCase(result.url)
