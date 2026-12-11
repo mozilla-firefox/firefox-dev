@@ -242,6 +242,45 @@ class AcornSpacingRuleTest {
 
         assertEquals(0, findings.size)
     }
+
+    @Test
+    fun `WHEN Arrangement spacedBy uses a size token THEN usage is flagged`() {
+        val code = fileContent("Row(horizontalArrangement = Arrangement.spacedBy(AcornTheme.layout.size.static100)) {}")
+
+        val findings = AcornSpacingRule().lint(code)
+
+        assertEquals(1, findings.size)
+        assertEquals(
+            "Size token 'AcornTheme.layout.size.static100' used for spacing",
+            findings.first().message,
+        )
+    }
+
+    @Test
+    fun `WHEN a Spacer uses a size token THEN usage is flagged`() {
+        val code = fileContent("Spacer(Modifier.width(FirefoxTheme.layout.size.static300))")
+
+        val findings = AcornSpacingRule().lint(code)
+
+        assertEquals(1, findings.size)
+        assertEquals(
+            "Size token 'FirefoxTheme.layout.size.static300' used for spacing",
+            findings.first().message,
+        )
+    }
+
+    @Test
+    fun `WHEN a Spacer uses a size token for defaultMinSize THEN usage is flagged`() {
+        val code = fileContent("Spacer(Modifier.defaultMinSize(minHeight = FirefoxTheme.layout.size.static200))")
+
+        val findings = AcornSpacingRule().lint(code)
+
+        assertEquals(1, findings.size)
+        assertEquals(
+            "Size token 'FirefoxTheme.layout.size.static200' used for spacing",
+            findings.first().message,
+        )
+    }
 }
 
 private fun fileContent(injectedComposableString: String) =

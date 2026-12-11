@@ -239,6 +239,41 @@ class AcornPaddingRuleTest {
             findings.first().message,
         )
     }
+
+    @Test
+    fun `WHEN padding uses a size token THEN usage is flagged`() {
+        val code = fileContent("Box(Modifier.padding(horizontal = FirefoxTheme.layout.size.static300))")
+
+        val findings = AcornPaddingRule().lint(code)
+
+        assertEquals(1, findings.size)
+        assertEquals(
+            "Size token 'FirefoxTheme.layout.size.static300' used for padding",
+            findings.first().message,
+        )
+    }
+
+    @Test
+    fun `WHEN PaddingValues uses a size token THEN usage is flagged`() {
+        val code = fileContent("LazyColumn(contentPadding = PaddingValues(AcornTheme.layout.size.static200)) {}")
+
+        val findings = AcornPaddingRule().lint(code)
+
+        assertEquals(1, findings.size)
+        assertEquals(
+            "Size token 'AcornTheme.layout.size.static200' used for padding",
+            findings.first().message,
+        )
+    }
+
+    @Test
+    fun `WHEN padding uses a size token in arithmetic THEN code is not flagged`() {
+        val code = fileContent("Box(Modifier.padding(start = iconSize + FirefoxTheme.layout.size.static100))")
+
+        val findings = AcornPaddingRule().lint(code)
+
+        assertEquals(0, findings.size)
+    }
 }
 
 private fun fileContent(injectedComposableString: String) =

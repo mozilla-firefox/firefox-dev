@@ -48,18 +48,17 @@ class AcornPaddingRule(config: Config = Config.empty) : Rule(config) {
         // Skip import statements
         if (list.getParentOfType<KtImportDirective>(false) != null) return
 
-        // Find a hardcoded Dp padding argument
+        // Find a hardcoded Dp padding argument, or a size token used as padding
         list.arguments.forEach {
-            val value = it.hardcodedDpValue() ?: return@forEach
-            if (it.isPaddingArgument() && value !in allowedValues) {
-                report(
-                    CodeSmell(
-                        issue = issue,
-                        entity = Entity.Companion.from(list),
-                        message = "Hardcoded padding '$value.dp' detected",
-                    )
+            if (!it.isPaddingArgument()) return@forEach
+            val message = it.layoutValueViolation("padding", allowedValues, AcornTokenFamily.SIZE) ?: return@forEach
+            report(
+                CodeSmell(
+                    issue = issue,
+                    entity = Entity.Companion.from(list),
+                    message = message,
                 )
-            }
+            )
         }
     }
 }

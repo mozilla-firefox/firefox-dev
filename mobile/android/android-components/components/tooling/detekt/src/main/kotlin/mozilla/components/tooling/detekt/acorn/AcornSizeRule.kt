@@ -43,16 +43,14 @@ class AcornSizeRule(config: Config = Config.empty) : Rule(config) {
         if (!expression.isSizeModifier()) return
 
         expression.valueArgumentList?.arguments?.forEach {
-            val value = it.hardcodedDpValue() ?: return@forEach
-            if (value !in allowedValues) {
-                report(
-                    CodeSmell(
-                        issue = issue,
-                        entity = Entity.Companion.from(expression),
-                        message = "Hardcoded size '$value.dp' detected",
-                    )
+            val message = it.layoutValueViolation("size", allowedValues, AcornTokenFamily.SPACE) ?: return@forEach
+            report(
+                CodeSmell(
+                    issue = issue,
+                    entity = Entity.Companion.from(expression),
+                    message = message,
                 )
-            }
+            )
         }
     }
 }

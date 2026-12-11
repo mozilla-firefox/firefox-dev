@@ -30,6 +30,10 @@ Section `acorn-detekt-rules`:
   - `HardcodedSizeUsage` - check for usage of Acorn size tokens for size modifiers, other than `Spacer` sizes, in
     Kotlin files.
 
+These rules flag hardcoded Dp values, and tokens of the other family (a size token used for padding, or a spacing
+token used for a size). Static tokens with the same name have the same value in both families, but dynamic tokens
+differ on larger windows, so check the value before swapping a dynamic token.
+
 ## License
 
     This Source Code Form is subject to the terms of the Mozilla Public

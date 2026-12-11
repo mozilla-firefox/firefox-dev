@@ -182,6 +182,37 @@ class AcornSizeRuleTest {
 
         assertEquals(0, findings.size)
     }
+
+    @Test
+    fun `WHEN a size modifier uses a spacing token THEN usage is flagged`() {
+        val code = fileContent("Icon(painter = icon, modifier = Modifier.size(AcornTheme.layout.space.static300))")
+
+        val findings = AcornSizeRule().lint(code)
+
+        assertEquals(1, findings.size)
+        assertEquals(
+            "Spacing token 'AcornTheme.layout.space.static300' used for size",
+            findings.first().message,
+        )
+    }
+
+    @Test
+    fun `WHEN a size modifier uses a spacing token in arithmetic THEN code is not flagged`() {
+        val code = fileContent("Box(Modifier.size(iconSize + (FirefoxTheme.layout.space.static100 * 2)))")
+
+        val findings = AcornSizeRule().lint(code)
+
+        assertEquals(0, findings.size)
+    }
+
+    @Test
+    fun `WHEN a Spacer uses a spacing token THEN code is not flagged`() {
+        val code = fileContent("Spacer(Modifier.height(FirefoxTheme.layout.space.static200))")
+
+        val findings = AcornSizeRule().lint(code)
+
+        assertEquals(0, findings.size)
+    }
 }
 
 private fun fileContent(injectedComposableString: String) =

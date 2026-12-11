@@ -132,11 +132,14 @@
     <ID>HardcodedPaddingUsage:DownloadLanguagesPreference.kt$(horizontal = FirefoxTheme.layout.space.static200, vertical = 6.dp)</ID>
     <ID>HardcodedPaddingUsage:DownloadLanguagesPreference.kt$(start = 56.dp)</ID>
     <ID>HardcodedPaddingUsage:DownloadLanguagesPreference.kt$(start = 72.dp, end = FirefoxTheme.layout.space.static200)</ID>
+    <ID>HardcodedPaddingUsage:FloatingPanel.kt$(all = FirefoxTheme.layout.size.static200)</ID>
+    <ID>HardcodedPaddingUsage:HomeSectionHeader.kt$(horizontal = FirefoxTheme.layout.size.static300)</ID>
     <ID>HardcodedPaddingUsage:InfoScreen.kt$( start = 72.dp, top = 6.dp, end = FirefoxTheme.layout.space.static200, bottom = 6.dp, )</ID>
     <ID>HardcodedPaddingUsage:NeverTranslateSitesPreference.kt$( start = 72.dp, end = FirefoxTheme.layout.space.static200, bottom = FirefoxTheme.layout.space.static200, top = FirefoxTheme.layout.space.static200, )</ID>
     <ID>HardcodedPaddingUsage:NeverTranslateSitesPreference.kt$(start = 56.dp)</ID>
     <ID>HardcodedPaddingUsage:PrivateSuggestionsCard.kt$( top = 20.dp, start = 20.dp, end = 20.dp, bottom = 10.dp, )</ID>
     <ID>HardcodedPaddingUsage:ProtectionPanelHeader.kt$(horizontal = FirefoxTheme.layout.space.static200, vertical = 6.dp)</ID>
+    <ID>HardcodedPaddingUsage:ProtectionsDashboardContent.kt$( top = FirefoxTheme.layout.size.static300 // handle height + its top padding )</ID>
     <ID>HardcodedPaddingUsage:SelectFolderScreen.kt$(start = if (!showPadding) folder.startPadding else 0.dp)</ID>
     <ID>HardcodedPaddingUsage:SettingsSearchScreen.kt$( start = FirefoxTheme.layout.space.static200, top = FirefoxTheme.layout.space.static150, bottom = 6.dp, )</ID>
     <ID>HardcodedPaddingUsage:TermsOfUseBottomSheet.kt$(start = 36.dp, end = 36.dp, bottom = FirefoxTheme.layout.space.static400)</ID>
@@ -182,6 +185,7 @@
     <ID>HardcodedSizeUsage:ImagesPlaceholder.kt$size(200.dp, 100.dp)</ID>
     <ID>HardcodedSizeUsage:ListItemTabSurface.kt$size(IMAGE_SIZE.dp)</ID>
     <ID>HardcodedSizeUsage:ListItemTabSurface.kt$width(ITEM_WIDTH.dp)</ID>
+    <ID>HardcodedSizeUsage:MenuFragment.kt$MenuFragment$width(FirefoxTheme.layout.space.static400)</ID>
     <ID>HardcodedSizeUsage:ModifierTest.kt$ModifierTest$height(50.dp)</ID>
     <ID>HardcodedSizeUsage:NeverTranslateSitesPreference.kt$defaultMinSize(minHeight = 56.dp)</ID>
     <ID>HardcodedSizeUsage:NeverTranslateSitesPreference.kt$defaultMinSize(minHeight = 76.dp)</ID>
@@ -258,6 +262,7 @@
     <ID>HardcodedSpacingUsage:EditAddressScreen.kt$spacedBy(10.dp)</ID>
     <ID>HardcodedSpacingUsage:FileListItem.kt$height(6.dp)</ID>
     <ID>HardcodedSpacingUsage:FirefoxLabsScreen.kt$height(20.dp)</ID>
+    <ID>HardcodedSpacingUsage:HomeSectionHeader.kt$width(FirefoxTheme.layout.size.static50)</ID>
     <ID>HardcodedSpacingUsage:Homepage.kt$height(10.dp)</ID>
     <ID>HardcodedSpacingUsage:Homepage.kt$height(56.dp)</ID>
     <ID>HardcodedSpacingUsage:Homepage.kt$height(bottomPadding.dp)</ID>
@@ -269,6 +274,7 @@
     <ID>HardcodedSpacingUsage:SearchBarWidgets.kt$width(10.dp)</ID>
     <ID>HardcodedSpacingUsage:SearchEngineShortcuts.kt$width(20.dp)</ID>
     <ID>HardcodedSpacingUsage:SearchEngineShortcuts.kt$width(68.dp)</ID>
+    <ID>HardcodedSpacingUsage:SelectFolderScreen.kt$size(width = FirefoxTheme.layout.size.static600, height = 0.dp)</ID>
     <ID>HardcodedSpacingUsage:SelectFolderScreen.kt$width(56.dp)</ID>
     <ID>HardcodedSpacingUsage:SendToDevicesScreen.kt$height(20.dp)</ID>
     <ID>HardcodedSpacingUsage:SendToDevicesScreen.kt$size(20.dp)</ID>
