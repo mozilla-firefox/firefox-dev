@@ -1,0 +1,22 @@
+<!doctype html>
+<link rel="help" href="https://bugzilla.mozilla.org/show_bug.cgi?id=2100192">
+<style>
+#c { columns: 3; column-fill: auto; height: 100px; width: 300px }
+#g { display: grid; grid-template-rows: 10px min-content }
+#a, #z { grid-area: 2 / 1; height: 30px; break-inside: avoid }
+</style>
+<div id="c">
+  <div id="g">
+    <div></div>
+    <div id="z"><div style="height: 200px"></div></div>
+    <div id="a"><span id="q"></span></div>
+  </div>
+</div>
+<script>
+const text = document.createTextNode("XX ".repeat(16));
+q.append(text, "PART");
+document.body.offsetHeight;
+q.append(document.createElement("span"));
+document.body.offsetHeight;
+text.remove();
+</script>
