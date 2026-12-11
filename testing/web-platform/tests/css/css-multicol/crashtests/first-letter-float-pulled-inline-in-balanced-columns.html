@@ -1,0 +1,14 @@
+<!doctype html>
+<link rel="help" href="https://drafts.csswg.org/css-multicol/">
+<link rel="help" href="https://drafts.csswg.org/css-pseudo/#first-letter-pseudo">
+<link rel="help" href="https://bugzilla.mozilla.org/show_bug.cgi?id=TODO">
+<style>
+#target { columns: 2; width: 640px; font: 0px/10px monospace; letter-spacing: 10px; white-space: break-spaces }
+#target::first-letter { float: right; letter-spacing: 6px }
+#float { float: left; width: 275px; height: 90px; break-inside: avoid; line-height: 15px }
+#outer { line-height: 55px }
+#tall { line-height: 95px }
+</style>
+<div id="target">
+<span id="float"></span><span id="outer">              <span id="tall"> </span>A</span>
+</div>
