@@ -163,7 +163,7 @@ internal fun MenuListItemIcon(
                 } else Color.Unspecified,
         )
     } else {
-        Spacer(Modifier.size(AcornTheme.layout.size.static300))
+        Spacer(Modifier.size(AcornTheme.layout.space.static300))
     }
 }
 

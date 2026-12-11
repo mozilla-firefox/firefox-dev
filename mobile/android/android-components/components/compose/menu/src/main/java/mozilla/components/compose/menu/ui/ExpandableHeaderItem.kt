@@ -332,7 +332,7 @@ private fun ChevronBadge(
                     bottom = extraSmallPadding,
                     end = extraSmallPadding,
                 ),
-        horizontalArrangement = Arrangement.spacedBy(AcornTheme.layout.size.static100),
+        horizontalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static100),
         verticalAlignment = CenterVertically,
     ) {
         if (text != null) {

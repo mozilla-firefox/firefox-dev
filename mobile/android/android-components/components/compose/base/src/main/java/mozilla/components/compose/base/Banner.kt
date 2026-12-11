@@ -184,7 +184,7 @@ private fun BannerActions(
     negativeOnClick: () -> Unit = {},
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = AcornTheme.layout.size.static100),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AcornTheme.layout.space.static100),
         horizontalArrangement = Arrangement.End,
     ) {
         if (!negativeButtonText.isNullOrBlank()) {
@@ -195,7 +195,7 @@ private fun BannerActions(
         }
 
         if (!positiveButtonText.isNullOrBlank() && !negativeButtonText.isNullOrBlank()) {
-            Spacer(Modifier.width(AcornTheme.layout.size.static100))
+            Spacer(Modifier.width(AcornTheme.layout.space.static100))
         }
 
         if (!positiveButtonText.isNullOrBlank()) {
@@ -243,9 +243,9 @@ fun Banner(
         border = border,
         colors = CardDefaults.cardColors(containerColor = colors.backgroundColor),
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = AcornTheme.layout.size.static100)) {
-            Row(modifier = Modifier.fillMaxWidth().padding(start = AcornTheme.layout.size.static200)) {
-                Column(modifier = Modifier.padding(top = AcornTheme.layout.size.static150).weight(1f)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(bottom = AcornTheme.layout.space.static100)) {
+            Row(modifier = Modifier.fillMaxWidth().padding(start = AcornTheme.layout.space.static200)) {
+                Column(modifier = Modifier.padding(top = AcornTheme.layout.space.static150).weight(1f)) {
                     CompositionLocalProvider(
                         LocalTextStyle provides AcornTheme.typography.headline8.copy(color = colors.titleTextColor)
                     ) {
@@ -253,7 +253,7 @@ fun Banner(
                     }
 
                     if (title != null && message != null) {
-                        Spacer(Modifier.height(AcornTheme.layout.size.static50))
+                        Spacer(Modifier.height(AcornTheme.layout.space.static50))
                     }
 
                     CompositionLocalProvider(
@@ -271,7 +271,7 @@ fun Banner(
             }
 
             if (actions != null) {
-                Spacer(Modifier.height(AcornTheme.layout.size.static100))
+                Spacer(Modifier.height(AcornTheme.layout.space.static100))
             }
 
             CompositionLocalProvider(

@@ -236,8 +236,8 @@ private fun AnimatedProgressBarPreviewContent(theme: Theme) {
     AcornTheme(theme) {
         Surface {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(AcornTheme.layout.size.static200),
-                verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.size.static200),
+                modifier = Modifier.fillMaxWidth().padding(AcornTheme.layout.space.static200),
+                verticalArrangement = Arrangement.spacedBy(AcornTheme.layout.space.static200),
             ) {
                 for (progress in listOf(25, 50, 75, 99)) {
                     AnimatedProgressBar(
@@ -281,7 +281,7 @@ private fun AnimatedProgressBarAnimatedPreview(@PreviewParameter(PreviewThemePro
 
     AcornTheme(theme) {
         Surface {
-            Column(modifier = Modifier.padding(AcornTheme.layout.size.static200)) {
+            Column(modifier = Modifier.padding(AcornTheme.layout.space.static200)) {
                 AnimatedProgressBar(
                     progress = progress.toInt(),
                     modifier = Modifier.height(AcornTheme.layout.size.static100),

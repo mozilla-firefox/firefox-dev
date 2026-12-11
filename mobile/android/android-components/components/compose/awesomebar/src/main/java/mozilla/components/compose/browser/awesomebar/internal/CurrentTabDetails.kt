@@ -125,7 +125,7 @@ internal fun CurrentTabDetails(
                     },
                 modifier =
                     Modifier.padding(AcornTheme.layout.space.static100)
-                        .size(AcornTheme.layout.space.static400)
+                        .size(AcornTheme.layout.size.static400)
                         .padding(AcornTheme.layout.space.static50),
             )
 
@@ -154,12 +154,12 @@ internal fun CurrentTabDetails(
         IconButton(
             onClick = { onInteraction(ShareClicked) },
             contentDescription = stringResource(R.string.mozac_browser_awesomebar_share_website_details),
-            modifier = Modifier.size(AcornTheme.layout.space.static600).testTag(SHARE_CURRENT_SITE_DETAILS_BUTTON),
+            modifier = Modifier.size(AcornTheme.layout.size.static600).testTag(SHARE_CURRENT_SITE_DETAILS_BUTTON),
         ) {
             Icon(
                 painter = painterResource(iconsR.drawable.mozac_ic_share_android_24),
                 contentDescription = null,
-                modifier = Modifier.size(AcornTheme.layout.space.static300),
+                modifier = Modifier.size(AcornTheme.layout.size.static300),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -167,12 +167,12 @@ internal fun CurrentTabDetails(
         IconButton(
             onClick = { onInteraction(CopyClicked) },
             contentDescription = stringResource(R.string.mozac_browser_awesomebar_copy_website_details),
-            modifier = Modifier.size(AcornTheme.layout.space.static600).testTag(COPY_CURRENT_SITE_DETAILS_BUTTON),
+            modifier = Modifier.size(AcornTheme.layout.size.static600).testTag(COPY_CURRENT_SITE_DETAILS_BUTTON),
         ) {
             Icon(
                 painter = painterResource(iconsR.drawable.mozac_ic_copy_24),
                 contentDescription = null,
-                modifier = Modifier.size(AcornTheme.layout.space.static300),
+                modifier = Modifier.size(AcornTheme.layout.size.static300),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -180,12 +180,12 @@ internal fun CurrentTabDetails(
         IconButton(
             onClick = { onInteraction(EditClicked) },
             contentDescription = stringResource(R.string.mozac_browser_awesomebar_edit_website_details),
-            modifier = Modifier.size(AcornTheme.layout.space.static600).testTag(EDIT_CURRENT_SITE_URL_BUTTON),
+            modifier = Modifier.size(AcornTheme.layout.size.static600).testTag(EDIT_CURRENT_SITE_URL_BUTTON),
         ) {
             Icon(
                 painter = painterResource(iconsR.drawable.mozac_ic_edit_24),
                 contentDescription = null,
-                modifier = Modifier.size(AcornTheme.layout.space.static300),
+                modifier = Modifier.size(AcornTheme.layout.size.static300),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

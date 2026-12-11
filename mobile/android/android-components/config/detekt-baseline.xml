@@ -127,11 +127,6 @@
     <ID>ForbiddenSuppress:WebPush.kt$WebPushSubscription$@Suppress("MagicNumber")</ID>
     <ID>ForbiddenSuppress:WorkManagerSyncManager.kt$WorkManagerSyncWorker$@Suppress("LongMethod", "CyclomaticComplexMethod")</ID>
     <ID>HardcodedPaddingUsage:AcornColorGrid.kt$(all = 12.dp)</ID>
-    <ID>HardcodedPaddingUsage:AnimatedProgressBar.kt$(AcornTheme.layout.size.static200)</ID>
-    <ID>HardcodedPaddingUsage:Banner.kt$(bottom = AcornTheme.layout.size.static100)</ID>
-    <ID>HardcodedPaddingUsage:Banner.kt$(horizontal = AcornTheme.layout.size.static100)</ID>
-    <ID>HardcodedPaddingUsage:Banner.kt$(start = AcornTheme.layout.size.static200)</ID>
-    <ID>HardcodedPaddingUsage:Banner.kt$(top = AcornTheme.layout.size.static150)</ID>
     <ID>HardcodedPaddingUsage:CFRPopupContent.kt$(end = 6.dp)</ID>
     <ID>HardcodedPaddingUsage:FontSizeSlider.kt$(6.dp)</ID>
     <ID>HardcodedPaddingUsage:FontSizeSlider.kt$(vertical = 6.dp)</ID>
@@ -161,13 +156,8 @@
     <ID>HardcodedSizeUsage:CfrPopupShape.kt$width(200.dp)</ID>
     <ID>HardcodedSizeUsage:ColorsScreen.kt$width(120.dp)</ID>
     <ID>HardcodedSizeUsage:CurrentTabDetails.kt$defaultMinSize(minHeight = 56.dp)</ID>
-    <ID>HardcodedSizeUsage:CurrentTabDetails.kt$size(AcornTheme.layout.space.static300)</ID>
-    <ID>HardcodedSizeUsage:CurrentTabDetails.kt$size(AcornTheme.layout.space.static400)</ID>
-    <ID>HardcodedSizeUsage:CurrentTabDetails.kt$size(AcornTheme.layout.space.static600)</ID>
     <ID>HardcodedSizeUsage:CustomPlacementPopupVerticalContent.kt$requiredWidthIn(min = 250.dp)</ID>
-    <ID>HardcodedSizeUsage:CustomizeMenuDragIndicator.kt$size(AcornTheme.layout.space.static600)</ID>
     <ID>HardcodedSizeUsage:CustomizeMenuListParts.kt$defaultMinSize(minHeight = 72.dp)</ID>
-    <ID>HardcodedSizeUsage:CustomizeMenuListParts.kt$defaultMinSize(minHeight = AcornTheme.layout.space.static600)</ID>
     <ID>HardcodedSizeUsage:DragGestureDetectorsTest.kt$DragGestureDetectorsTest$height(48.dp)</ID>
     <ID>HardcodedSizeUsage:DragGestureDetectorsTest.kt$DragGestureDetectorsTest$size(200.dp)</ID>
     <ID>HardcodedSizeUsage:DragSlopParityTest.kt$DragSlopParityTest$size(100.dp)</ID>
@@ -190,7 +180,6 @@
     <ID>HardcodedSizeUsage:MenuBannerTest.kt$MenuBannerTest$width(200.dp)</ID>
     <ID>HardcodedSizeUsage:MenuBannerTest.kt$MenuBannerTest$width(300.dp)</ID>
     <ID>HardcodedSizeUsage:MenuBannerTest.kt$MenuBannerTest$width(60.dp)</ID>
-    <ID>HardcodedSizeUsage:MenuListItem.kt$size(AcornTheme.layout.space.static300)</ID>
     <ID>HardcodedSizeUsage:MenuTest.kt$MenuTest$heightIn(max = 300.dp)</ID>
     <ID>HardcodedSizeUsage:MenuTest.kt$MenuTest$width(320.dp)</ID>
     <ID>HardcodedSizeUsage:NavigationBar.kt$height(if (toolbarGravity == Top) 60.dp else 48.dp)</ID>
@@ -200,7 +189,6 @@
     <ID>HardcodedSizeUsage:SearchSelector.kt$height(40.dp)</ID>
     <ID>HardcodedSizeUsage:SearchSelector.kt$width(52.dp)</ID>
     <ID>HardcodedSizeUsage:Slider.kt$width(300.dp)</ID>
-    <ID>HardcodedSizeUsage:Suggestion.kt$defaultMinSize(minHeight = AcornTheme.layout.space.static600)</ID>
     <ID>HardcodedSizeUsage:Suggestion.kt$height(38.dp)</ID>
     <ID>HardcodedSizeUsage:Suggestion.kt$width(30.dp)</ID>
     <ID>HardcodedSizeUsage:SummarizationScreen.kt$height(252.dp)</ID>
@@ -211,17 +199,8 @@
     <ID>HardcodedSizeUsage:TextButton.kt$width(200.dp)</ID>
     <ID>HardcodedSizeUsage:TrackerProtectionDashboard.kt$size(40.dp)</ID>
     <ID>HardcodedSizeUsage:TrackerProtectionDashboard.kt$size(55.dp)</ID>
-    <ID>HardcodedSizeUsage:TrackerProtectionDashboard.kt$size(AcornTheme.layout.space.static300)</ID>
     <ID>HardcodedSpacingUsage:AcornColorGrid.kt$spacedBy(CONTAINER_GUTTER.dp)</ID>
     <ID>HardcodedSpacingUsage:AddressSaveDialogContent.kt$height(20.dp)</ID>
-    <ID>HardcodedSpacingUsage:AnimatedProgressBar.kt$spacedBy(AcornTheme.layout.size.static200)</ID>
-    <ID>HardcodedSpacingUsage:Banner.kt$height(AcornTheme.layout.size.static100)</ID>
-    <ID>HardcodedSpacingUsage:Banner.kt$height(AcornTheme.layout.size.static50)</ID>
-    <ID>HardcodedSpacingUsage:Banner.kt$width(AcornTheme.layout.size.static100)</ID>
-    <ID>HardcodedSpacingUsage:DropdownMenu.kt$size(AcornTheme.layout.size.static300)</ID>
-    <ID>HardcodedSpacingUsage:ExpandableHeaderItem.kt$spacedBy(AcornTheme.layout.size.static100)</ID>
-    <ID>HardcodedSpacingUsage:IdentityCredentialItem.kt$size(AcornTheme.layout.size.static300)</ID>
-    <ID>HardcodedSpacingUsage:MenuListItemCommon.kt$size(AcornTheme.layout.size.static300)</ID>
     <ID>HardcodedSpacingUsage:PopupToMenuItemsMapper.kt$width(20.dp)</ID>
     <ID>HardcodedSpacingUsage:RightClickable.kt$size(20.dp)</ID>
     <ID>HardcodedSpacingUsage:SummarizingContent.kt$spacedBy(10.dp)</ID>

@@ -104,6 +104,6 @@ private fun ProviderItemPreviewWithSpacer() {
         description = "Description",
         onClick = {},
     ) {
-        Spacer(modifier = Modifier.size(AcornTheme.layout.size.static300))
+        Spacer(modifier = Modifier.size(AcornTheme.layout.space.static300))
     }
 }

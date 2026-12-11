@@ -346,7 +346,7 @@ private fun TrackerCategoryRow(
         Icon(
             painter = painterResource(trackersBlocked.icon),
             contentDescription = null,
-            modifier = Modifier.size(AcornTheme.layout.space.static300),
+            modifier = Modifier.size(AcornTheme.layout.size.static300),
             tint = contentColor,
         )
 

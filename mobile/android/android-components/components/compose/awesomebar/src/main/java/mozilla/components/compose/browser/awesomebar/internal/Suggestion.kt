@@ -59,7 +59,7 @@ internal fun Suggestion(
     Row(
         modifier =
             Modifier.clickable { onSuggestionClicked() }
-                .defaultMinSize(minHeight = AcornTheme.layout.space.static600)
+                .defaultMinSize(minHeight = AcornTheme.layout.size.static600)
                 .testTag(AwesomeBarTestTags.SUGGESTION)
                 .padding(start = AcornTheme.layout.space.dynamic200, end = AcornTheme.layout.space.dynamic50)
     ) {

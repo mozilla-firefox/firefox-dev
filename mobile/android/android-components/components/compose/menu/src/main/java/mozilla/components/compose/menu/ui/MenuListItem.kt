@@ -184,7 +184,7 @@ private fun MenuListItemActionButton(
             Icon(
                 painter = painterResource(actionButton.icon),
                 contentDescription = null,
-                modifier = Modifier.size(AcornTheme.layout.space.static300),
+                modifier = Modifier.size(AcornTheme.layout.size.static300),
             )
         }
     }

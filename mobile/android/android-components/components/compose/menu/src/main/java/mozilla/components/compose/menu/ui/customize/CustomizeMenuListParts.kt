@@ -43,7 +43,7 @@ internal fun CustomizeMenuDragBar(
         modifier =
             modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = AcornTheme.layout.space.static600)
+                .defaultMinSize(minHeight = AcornTheme.layout.size.static600)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(
                     start = AcornTheme.layout.space.static200,
@@ -80,7 +80,7 @@ internal fun CustomizeMenuHiddenTitle(text: String, modifier: Modifier = Modifie
             modifier
                 .semantics { heading() }
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = AcornTheme.layout.space.static600)
+                .defaultMinSize(minHeight = AcornTheme.layout.size.static600)
                 .padding(
                     start = AcornTheme.layout.space.static200,
                     end = AcornTheme.layout.space.static100,

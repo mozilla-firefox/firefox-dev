@@ -20,7 +20,7 @@ import mozilla.components.ui.icons.R as iconsR
 @Composable
 internal fun CustomizeMenuDragIndicator(modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.size(AcornTheme.layout.space.static600),
+        modifier = modifier.size(AcornTheme.layout.size.static600),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
