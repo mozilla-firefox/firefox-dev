@@ -1,0 +1,18 @@
+{
+    "parameters": {
+        "base_rev": "f34e9f315c2c4b0dde1e471d43aea6cbe6136c9b",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "build-linux64-base-toolchains-clang/debug",
+                "build-linux64-base-toolchains-clang/opt",
+                "build-linux64-base-toolchains/debug",
+                "build-linux64-base-toolchains/opt"
+            ]
+        }
+    },
+    "version": 2
+}
