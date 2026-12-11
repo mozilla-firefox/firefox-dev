@@ -1,0 +1,27 @@
+{
+    "parameters": {
+        "base_rev": "98c13f22ed4f055a0e2ab9b80bc7debc1a2d9d68",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "PERF_BASE_REVISION": "9939f59148e87650549005ae51c16596a01afbaf",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 20,
+            "tasks": [
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3-detect",
+                "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y",
+                "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3-detect",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-detect"
+            ]
+        }
+    },
+    "version": 2
+}
