@@ -4,17 +4,15 @@
 
 package org.mozilla.fenix.crashes
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
-import android.view.LayoutInflater
-import android.view.View
 import androidx.annotation.VisibleForTesting
-import androidx.constraintlayout.widget.ConstraintLayout
-import org.mozilla.fenix.R
-import org.mozilla.fenix.crashes.CrashContentView.Companion.TAP_INCREASE_DP
-import org.mozilla.fenix.databinding.ViewCrashReporterBinding
-import org.mozilla.fenix.ext.increaseTapArea
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.AbstractComposeView
+import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
  * View shown when a tab crashes. Intended to entirely overlay an EngineView. This will allow users to close or restore
@@ -26,26 +24,24 @@ constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0,
-) : ConstraintLayout(context, attrs, defStyleAttr) {
-    @VisibleForTesting internal lateinit var binding: ViewCrashReporterBinding
-
-    @VisibleForTesting
-    val isBindingInitialized
-        get() = ::binding.isInitialized
-
+) : AbstractComposeView(context, attrs, defStyleAttr) {
     @VisibleForTesting internal lateinit var controller: CrashReporterController
 
+    @VisibleForTesting internal var showSendReportCheckbox by mutableStateOf(false)
+
+    @VisibleForTesting internal var sendReportChecked by mutableStateOf(false)
+
     /**
-     * Inflate if necessary and show this `View`.
+     * Show this `View`.
      *
      * @param controller [CrashReporterController] delegated for all user interactions with this `View`.
      */
     fun show(controller: CrashReporterController) {
         this.controller = controller
-        inflateViewIfNecessary()
         // Update the checkbox state on every show(), so that the preference does not
         // go stale for multiple crashes in the same session.
-        bindCheckboxState()
+        showSendReportCheckbox = controller.isCrashReportCheckboxVisible()
+        sendReportChecked = controller.isCrashReportCheckboxInitiallyChecked()
         visibility = VISIBLE
     }
 
@@ -55,58 +51,25 @@ constructor(
     }
 
     @VisibleForTesting
-    internal fun inflateViewIfNecessary() {
-        if (isBindingInitialized) {
-            return
-        }
-
-        inflate()
-        bindViews()
-    }
-
-    // Inflating a merge would bind against this view rather than a root of its own, and the tests hand it a
-    // spy of itself with nothing to find. It inflates once, when a tab crashes, so it is not worth that.
-    @SuppressLint("MozConstraintLayoutInflatesConstraintLayout")
-    @VisibleForTesting
-    internal fun inflate() {
-        binding = ViewCrashReporterBinding.inflate(LayoutInflater.from(context), this, true)
+    internal fun onRestoreClick() {
+        controller.handleCloseAndRestore(sendReportChecked)
     }
 
     @VisibleForTesting
-    internal fun bindViews() {
-        binding.title.text = context.getString(R.string.tab_crash_title_2, context.getString(R.string.app_name))
-
-        binding.restoreTabButton.apply {
-            increaseTapArea(this)
-            setOnClickListener {
-                controller.handleCloseAndRestore(binding.sendCrashCheckbox.isChecked)
-            }
-        }
-
-        binding.closeTabButton.apply {
-            increaseTapArea(this)
-            setOnClickListener {
-                controller.handleCloseAndRemove(binding.sendCrashCheckbox.isChecked)
-            }
-        }
+    internal fun onCloseClick() {
+        controller.handleCloseAndRemove(sendReportChecked)
     }
 
-    private fun bindCheckboxState() {
-        binding.sendCrashCheckbox.apply {
-            visibility = if (controller.isCrashReportCheckboxVisible()) VISIBLE else GONE
-            isChecked = controller.isCrashReportCheckboxInitiallyChecked()
+    @Composable
+    override fun Content() {
+        FirefoxTheme {
+            TabCrashedScreen(
+                showSendReportCheckbox = showSendReportCheckbox,
+                sendReportChecked = sendReportChecked,
+                onSendReportCheckedChange = { sendReportChecked = it },
+                onRestoreClick = ::onRestoreClick,
+                onCloseClick = ::onCloseClick,
+            )
         }
-    }
-
-    /**
-     * Increases the tap area of the current view by a predefined amount. This amount is defined by [TAP_INCREASE_DP].
-     */
-    @VisibleForTesting
-    internal fun increaseTapArea(view: View) {
-        view.increaseTapArea(TAP_INCREASE_DP)
-    }
-
-    companion object {
-        @VisibleForTesting internal const val TAP_INCREASE_DP = 12
     }
 }

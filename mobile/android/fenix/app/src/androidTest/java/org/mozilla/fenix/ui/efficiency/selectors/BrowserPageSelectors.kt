@@ -11,6 +11,7 @@ import mozilla.components.feature.summarize.R as summarizeR
 import org.mozilla.fenix.R
 import org.mozilla.fenix.compose.snackbar.SNACKBAR_BUTTON_TEST_TAG
 import org.mozilla.fenix.compose.snackbar.SNACKBAR_TEST_TAG
+import org.mozilla.fenix.crashes.TabCrashedScreenTestTags
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.helpers.TestHelper.shortAppName
 import org.mozilla.fenix.pdf.PdfToolsTestTag
@@ -134,15 +135,15 @@ object BrowserPageSelectors : SelectorContainer {
 
     val TAB_CRASH_REPORTER_IMAGE =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID,
-            value = "crash_tab_image",
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = TabCrashedScreenTestTags.IMAGE,
             description = "Tab crash reporter image",
             groups = setOf(Group.TAB_CRASH_REPORTER),
         )
 
     val TAB_CRASH_REPORTER_TITLE =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT_CONTAINS,
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT_SUBSTRING,
             value = getStringResource(R.string.tab_crash_title_2),
             description = "Tab crash reporter title",
             groups = setOf(Group.TAB_CRASH_REPORTER),
@@ -150,24 +151,24 @@ object BrowserPageSelectors : SelectorContainer {
 
     val TAB_CRASH_REPORTER_MESSAGE =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT_CONTAINS,
-            value = getStringResource(R.string.tab_crash_send_report),
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = TabCrashedScreenTestTags.SEND_REPORT_CHECKBOX,
             description = "Tab crash reporter send crash message",
             groups = setOf(Group.TAB_CRASH_REPORTER),
         )
 
     val TAB_CRASH_REPORTER_RESTORE_BUTTON =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID,
-            value = "restoreTabButton",
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = TabCrashedScreenTestTags.RESTORE_BUTTON,
             description = "Tab crash reporter restore button",
             groups = setOf(Group.TAB_CRASH_REPORTER),
         )
 
     val TAB_CRASH_REPORTER_CLOSE_BUTTON =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID,
-            value = "closeTabButton",
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = TabCrashedScreenTestTags.CLOSE_BUTTON,
             description = "Tab crash reporter close button",
             groups = setOf(Group.TAB_CRASH_REPORTER),
         )

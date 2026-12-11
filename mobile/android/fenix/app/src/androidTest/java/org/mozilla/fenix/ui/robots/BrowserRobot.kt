@@ -14,6 +14,9 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -60,12 +63,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.mozilla.fenix.Config
 import org.mozilla.fenix.R
+import org.mozilla.fenix.crashes.TabCrashedScreenTestTags
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.helpers.AppAndSystemHelper.registerAndCleanupIdlingResources
 import org.mozilla.fenix.helpers.Constants.RETRY_COUNT
 import org.mozilla.fenix.helpers.Constants.TAG
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
-import org.mozilla.fenix.helpers.MatcherHelper.assertItemIsChecked
 import org.mozilla.fenix.helpers.MatcherHelper.assertItemTextEquals
 import org.mozilla.fenix.helpers.MatcherHelper.assertUIObjectExists
 import org.mozilla.fenix.helpers.MatcherHelper.assertUIObjectIsGone
@@ -333,11 +336,11 @@ class BrowserRobot(private val composeTestRule: ComposeTestRule) {
         for (i in 1..RETRY_COUNT) {
             Log.i(TAG, "verifyTabCrashReporterView: Started try #$i")
             try {
-                assertUIObjectExists(itemWithResId("$packageName:id/crash_tab_image"), waitingTime = waitingTimeLong)
-                assertUIObjectExists(itemWithText(getStringResource(R.string.tab_crash_title_2)))
+                waitForTabCrashReporter()
+                composeTestRule.onNodeWithText(getStringResource(R.string.tab_crash_title_2)).assertIsDisplayed()
                 verifyCrashReportOption(crashReportOption)
-                assertUIObjectExists(itemWithResId("$packageName:id/restoreTabButton"))
-                assertUIObjectExists(itemWithResId("$packageName:id/closeTabButton"))
+                composeTestRule.onNodeWithTag(TabCrashedScreenTestTags.RESTORE_BUTTON).assertIsDisplayed()
+                composeTestRule.onNodeWithTag(TabCrashedScreenTestTags.CLOSE_BUTTON).assertIsDisplayed()
 
                 break
             } catch (e: AssertionError) {
@@ -351,37 +354,36 @@ class BrowserRobot(private val composeTestRule: ComposeTestRule) {
         }
     }
 
+    private fun waitForTabCrashReporter() {
+        try {
+            composeTestRule.waitUntilAtLeastOneExists(hasTestTag(TabCrashedScreenTestTags.IMAGE), waitingTimeLong)
+        } catch (e: ComposeTimeoutException) {
+            throw AssertionError("The tab crash reporter was not displayed", e)
+        }
+    }
+
     /**
      * Toggles the "Send to Mozilla" checkbox in the tab crash reporter.
      *
      * @param expectedCheckedState The checkbox state expected after the toggle.
      */
     fun toggleTabCrashReporterCheckbox(expectedCheckedState: Boolean) {
-        clickPageObject(composeTestRule, itemWithResId("$packageName:id/sendCrashCheckbox"))
-        assertItemIsChecked(
-            isChecked = expectedCheckedState,
-            appItems = arrayOf(itemWithResId("$packageName:id/sendCrashCheckbox")),
-        )
+        val checkbox = composeTestRule.onNodeWithTag(TabCrashedScreenTestTags.SEND_REPORT_CHECKBOX)
+        checkbox.performClick()
+        if (expectedCheckedState) checkbox.assertIsOn() else checkbox.assertIsOff()
     }
 
     private fun verifyCrashReportOption(crashReportOption: CrashReportOption) {
         when (crashReportOption) {
-            CrashReportOption.Auto -> {
-                assertUIObjectExists(itemWithText(getStringResource(R.string.tab_crash_send_report)))
-                assertItemIsChecked(
-                    isChecked = true,
-                    appItems = arrayOf(itemWithText(getStringResource(R.string.tab_crash_send_report))),
-                )
+            CrashReportOption.Auto,
+            CrashReportOption.Ask -> {
+                composeTestRule
+                    .onNodeWithTag(TabCrashedScreenTestTags.SEND_REPORT_CHECKBOX)
+                    .assertTextContains(getStringResource(R.string.tab_crash_send_report))
+                    .assertIsOn()
             }
             CrashReportOption.Never -> {
-                assertUIObjectIsGone(itemWithText(getStringResource(R.string.tab_crash_send_report)))
-            }
-            CrashReportOption.Ask -> {
-                assertUIObjectExists(itemWithText(getStringResource(R.string.tab_crash_send_report)))
-                assertItemIsChecked(
-                    isChecked = true,
-                    appItems = arrayOf(itemWithText(getStringResource(R.string.tab_crash_send_report))),
-                )
+                composeTestRule.onNodeWithTag(TabCrashedScreenTestTags.SEND_REPORT_CHECKBOX).assertDoesNotExist()
             }
         }
     }
@@ -1751,7 +1753,7 @@ class BrowserRobot(private val composeTestRule: ComposeTestRule) {
         }
 
         fun clickTabCrashedCloseButton(interact: HomeScreenRobot.() -> Unit): HomeScreenRobot.Transition {
-            clickPageObject(composeTestRule, itemWithText("Close tab"))
+            composeTestRule.onNodeWithTag(TabCrashedScreenTestTags.CLOSE_BUTTON).performClick()
             Log.i(TAG, "clickTabCrashedCloseButton: Waiting for device to be idle")
             mDevice.waitForIdle()
             Log.i(TAG, "clickTabCrashedCloseButton: Waited for device to be idle")
@@ -1761,7 +1763,7 @@ class BrowserRobot(private val composeTestRule: ComposeTestRule) {
         }
 
         fun clickTabCrashedRestoreButton(interact: BrowserRobot.() -> Unit): Transition {
-            clickPageObject(composeTestRule, itemWithResId("$packageName:id/restoreTabButton"))
+            composeTestRule.onNodeWithTag(TabCrashedScreenTestTags.RESTORE_BUTTON).performClick()
             Log.i(TAG, "clickTabCrashedRestoreButton: Waiting for device to be idle")
             mDevice.waitForIdle()
             Log.i(TAG, "clickTabCrashedRestoreButton: Waited for device to be idle")

@@ -4,12 +4,10 @@
 
 package org.mozilla.fenix.crashes
 
-import android.view.View
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.spyk
 import io.mockk.verify
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
@@ -17,108 +15,81 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mozilla.fenix.R
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class CrashContentViewTest {
+
     @Test
-    fun `WHEN show is called THEN remember the controller, inflate and display the View`() {
-        val view = spyk(CrashContentView(testContext))
-        val controller: CrashReporterController = mockk(relaxed = true)
+    fun `WHEN show is called THEN remember the controller, bind the checkbox state and display the View`() {
+        val view = CrashContentView(testContext)
+        val controller = createController(isCheckboxVisible = true, isCheckboxInitiallyChecked = true)
 
         view.show(controller)
 
         assertTrue(view.controller === controller)
-        verify {
-            view.inflateViewIfNecessary()
-            view.visibility = VISIBLE
-        }
+        assertTrue(view.showSendReportCheckbox)
+        assertTrue(view.sendReportChecked)
+        assertEquals(VISIBLE, view.visibility)
     }
 
     @Test
     fun `WHEN hide is called THEN remove the View from layout`() {
-        val view = spyk(CrashContentView(testContext))
+        val view = CrashContentView(testContext)
+        view.show(createController())
 
         view.hide()
 
-        verify { view.visibility = GONE }
-    }
-
-    @Test
-    fun `GIVEN the View is not shown WHEN needing to be shown THEN inflate the layout and bind all widgets`() {
-        val controller: CrashReporterController = mockk(relaxed = true)
-        val view = spyk(CrashContentView(testContext))
-
-        val viewArgumentCaptor = mutableListOf<View>()
-
-        view.controller = controller
-        assertFalse(view.isBindingInitialized)
-
-        view.inflateViewIfNecessary()
-
-        assertTrue(view.isBindingInitialized)
-        assertEquals(
-            testContext.getString(
-                R.string.tab_crash_title_2,
-                testContext.getString(R.string.app_name),
-            ),
-            view.binding.title.text,
-        )
-
-        verify {
-            view.increaseTapArea(capture(viewArgumentCaptor))
-            view.increaseTapArea(capture(viewArgumentCaptor))
-        }
-
-        assertEquals(view.binding.restoreTabButton, viewArgumentCaptor[0])
-        assertEquals(view.binding.closeTabButton, viewArgumentCaptor[1])
-
-        view.binding.sendCrashCheckbox.isChecked = true
-        view.binding.restoreTabButton.callOnClick()
-        verify { controller.handleCloseAndRestore(true) }
-
-        view.binding.sendCrashCheckbox.isChecked = false
-        view.binding.closeTabButton.callOnClick()
-        verify { controller.handleCloseAndRemove(false) }
-    }
-
-    @Test
-    fun `GIVEN the View is not shown WHEN needing to be shown THEN delegate the process to helper methods`() {
-        val view = spyk(CrashContentView(testContext))
-
-        view.inflateViewIfNecessary()
-
-        verify {
-            view.inflate()
-            view.bindViews()
-        }
-    }
-
-    @Test
-    fun `GIVEN the View is to already shown WHEN needing to be shown again THEN return early and avoid duplicating the widgets setup`() {
-        val view = spyk(CrashContentView(testContext))
-        view.inflate() // mock that the View is already inflated
-
-        view.inflateViewIfNecessary() // try inflating it again
-
-        verify(exactly = 1) { view.inflate() }
-        verify(exactly = 0) { view.bindViews() }
+        assertEquals(GONE, view.visibility)
     }
 
     @Test
     fun `GIVEN Auto Setting WHEN show is called again THEN the checkbox is re-checked`() {
-        val controller: CrashReporterController =
-            mockk(relaxed = true) {
-                every { isCrashReportCheckboxVisible() } returns true
-                every { isCrashReportCheckboxInitiallyChecked() } returns true
-            }
+        val view = CrashContentView(testContext)
+        val controller = createController(isCheckboxVisible = true, isCheckboxInitiallyChecked = true)
+
+        view.show(controller)
+        view.sendReportChecked = false
+        view.show(controller)
+
+        assertTrue(view.sendReportChecked)
+    }
+
+    @Test
+    fun `GIVEN Never Setting WHEN show is called THEN the checkbox is hidden`() {
         val view = CrashContentView(testContext)
 
-        view.show(controller)
-        view.binding.sendCrashCheckbox.isChecked = false
+        view.show(createController(isCheckboxVisible = false, isCheckboxInitiallyChecked = false))
+
+        assertFalse(view.showSendReportCheckbox)
+    }
+
+    @Test
+    fun `GIVEN the checkbox is checked WHEN restore is clicked THEN close and restore the tab while sending the report`() {
+        val view = CrashContentView(testContext)
+        val controller = createController(isCheckboxVisible = true, isCheckboxInitiallyChecked = true)
         view.show(controller)
 
-        assertTrue(view.binding.sendCrashCheckbox.isChecked)
+        view.onRestoreClick()
+
+        verify { controller.handleCloseAndRestore(true) }
     }
+
+    @Test
+    fun `GIVEN the checkbox is unchecked WHEN close is clicked THEN close the tab without sending the report`() {
+        val view = CrashContentView(testContext)
+        val controller = createController(isCheckboxVisible = true, isCheckboxInitiallyChecked = true)
+        view.show(controller)
+        view.sendReportChecked = false
+
+        view.onCloseClick()
+
+        verify { controller.handleCloseAndRemove(false) }
+    }
+
+    private fun createController(isCheckboxVisible: Boolean = true, isCheckboxInitiallyChecked: Boolean = true) =
+        mockk<CrashReporterController>(relaxed = true) {
+            every { isCrashReportCheckboxVisible() } returns isCheckboxVisible
+            every { isCrashReportCheckboxInitiallyChecked() } returns isCheckboxInitiallyChecked
+        }
 }
