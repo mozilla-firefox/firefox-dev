@@ -56,10 +56,6 @@ class nsInlineFrame : public nsContainerFrame {
       PeekOffsetCharacterOptions aOptions =
           PeekOffsetCharacterOptions()) override;
 
-  void Destroy(DestroyContext&) override;
-
-  void StealFrame(nsIFrame* aChild) override;
-
   void AddInlineMinISize(const mozilla::IntrinsicSizeInput& aInput,
                          InlineMinISizeData* aData) override;
   void AddInlinePrefISize(const mozilla::IntrinsicSizeInput& aInput,
@@ -117,11 +113,6 @@ class nsInlineFrame : public nsContainerFrame {
       mozilla::ServoRestyleState& aRestyleState);
 
  protected:
-  // Used to defer setting the parent pointer of child frames pulled from a
-  // prev-in-flow's overflow list until they are reflowed. See
-  // InlineReflowInput::mSetParentDuringReflow.
-  enum class SetParentDuringReflow : bool { No, Yes };
-
   // Additional reflow input used during our reflow methods
   struct InlineReflowInput {
     nsIFrame* mPrevFrame = nullptr;
@@ -129,13 +120,7 @@ class nsInlineFrame : public nsContainerFrame {
     nsIFrame* mLineContainer = nullptr;
     nsLineLayout* mLineLayout = nullptr;
 
-    // Yes if we should set each child frame's parent pointer when reflowing it,
-    // having deferred that when we pulled the frames from our prev-in-flow's
-    // overflow list. See nsInlineFrame::Reflow().
-    SetParentDuringReflow mSetParentDuringReflow = SetParentDuringReflow::No;
-
-    InlineReflowInput(const ReflowInput& aReflowInput,
-                      SetParentDuringReflow aSetParentDuringReflow);
+    explicit InlineReflowInput(const ReflowInput& aReflowInput);
   };
 
   nsInlineFrame(ComputedStyle* aStyle, nsPresContext* aPresContext, ClassID aID)

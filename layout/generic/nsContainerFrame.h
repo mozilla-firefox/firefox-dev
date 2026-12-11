@@ -154,11 +154,6 @@ class nsContainerFrame : public nsSplittableFrame {
 
   /**
    * Reparent all the frames in aFrameList from aOldParent to aNewParent.
-   *
-   * Note: Reparenting a large frame list can be have huge performance impact.
-   * For example, instead of using this method, nsInlineFrame uses a "lazy
-   * reparenting" technique that it reparents a child frame just before
-   * reflowing the child. (See InlineReflowInput::mSetParentDuringReflow.)
    */
   static void ReparentFrames(nsFrameList& aFrameList,
                              nsContainerFrame* aOldParent,
@@ -806,13 +801,11 @@ class nsContainerFrame : public nsSplittableFrame {
 
   /**
    * Reparent floats whose placeholders are inline descendants of aFrame from
-   * whatever block they're currently parented by to aOurBlock.
-   * @param aReparentSiblings if this is true, we follow aFrame's
-   * GetNextSibling chain reparenting them all
+   * whatever block they're currently parented by to aOurLineContainer. aFrame's
+   * next siblings are handled too.
    */
-  static void ReparentFloatsForInlineChild(nsIFrame* aOurBlock,
-                                           nsIFrame* aFrame,
-                                           bool aReparentSiblings);
+  static void ReparentFloatsForInlineChild(nsIFrame* aOurLineContainer,
+                                           nsIFrame* aFrame);
 
   /**
    * Try to remove aChildToRemove from the frame list stored in aProp.

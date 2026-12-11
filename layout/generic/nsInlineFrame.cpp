@@ -52,13 +52,11 @@ nsresult nsInlineFrame::GetFrameName(nsAString& aResult) const {
 #endif
 
 nsInlineFrame::InlineReflowInput::InlineReflowInput(
-    const ReflowInput& aReflowInput,
-    SetParentDuringReflow aSetParentDuringReflow)
+    const ReflowInput& aReflowInput)
     : mNextInFlow(
           static_cast<nsInlineFrame*>(aReflowInput.mFrame->GetNextInFlow())),
       mLineContainer(aReflowInput.mLineLayout->LineContainerFrame()),
-      mLineLayout(aReflowInput.mLineLayout),
-      mSetParentDuringReflow(aSetParentDuringReflow) {}
+      mLineLayout(aReflowInput.mLineLayout) {}
 
 void nsInlineFrame::InvalidateFrame(uint32_t aDisplayItemKey,
                                     bool aRebuildDisplayItems) {
@@ -198,46 +196,6 @@ nsIFrame::FrameSearchResult nsInlineFrame::PeekOffsetCharacter(
   return CONTINUE;
 }
 
-void nsInlineFrame::Destroy(DestroyContext& aContext) {
-  nsFrameList* overflowFrames = GetOverflowFrames();
-  if (overflowFrames) {
-    // Fixup the parent pointers for any child frames on the OverflowList.
-    // nsIFrame::DestroyFrom depends on that to find the sticky scroll
-    // container (an ancestor).
-    overflowFrames->ApplySetParent(this);
-  }
-  nsContainerFrame::Destroy(aContext);
-}
-
-void nsInlineFrame::StealFrame(nsIFrame* aChild) {
-  if (MaybeStealOverflowContainerFrame(aChild)) {
-    return;
-  }
-
-  nsInlineFrame* parent = this;
-  do {
-    if (parent->mFrames.StartRemoveFrame(aChild)) {
-      return;
-    }
-
-    // We didn't find the child in our principal child list.
-    // Maybe it's on the overflow list?
-    nsFrameList* frameList = parent->GetOverflowFrames();
-    if (frameList && frameList->ContinueRemoveFrame(aChild)) {
-      if (frameList->IsEmpty()) {
-        parent->DestroyOverflowList();
-      }
-      return;
-    }
-
-    // Due to our "lazy reparenting" optimization 'aChild' might not actually
-    // be on any of our child lists, but instead in one of our next-in-flows.
-    parent = static_cast<nsInlineFrame*>(parent->GetNextInFlow());
-  } while (parent);
-
-  MOZ_ASSERT_UNREACHABLE("nsInlineFrame::StealFrame: can't find aChild");
-}
-
 void nsInlineFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
                                      const nsDisplayListSet& aLists) {
   BuildDisplayListForInline(aBuilder, aLists);
@@ -309,40 +267,20 @@ void nsInlineFrame::Reflow(nsPresContext* aPresContext,
     return;
   }
 
-  SetParentDuringReflow setParentDuringReflow = SetParentDuringReflow::No;
-
   // Check for an overflow list with our prev-in-flow
   nsInlineFrame* prevInFlow = (nsInlineFrame*)GetPrevInFlow();
   if (prevInFlow) {
     AutoFrameListPtr prevOverflowFrames(prevInFlow->StealOverflowFrames());
     if (prevOverflowFrames) {
-      // Check if we can defer setting the parent until reflow (optimization).
-      // Only do it in simple cases where we're being reflowed for the
-      // first time, nothing (e.g. bidi resolution) has already given
-      // us children, and there's no next-in-flow, so all our frames
-      // will be taken from prevOverflowFrames.
-      if (HasAnyStateBits(NS_FRAME_FIRST_REFLOW) && mFrames.IsEmpty() &&
-          !GetNextInFlow()) {
-        // If our child list is empty, just put the new frames into it.
-        // Note that we don't set the parent pointer for the new frames. Instead
-        // wait to do this until we actually reflow the frame. If the overflow
-        // list contains thousands of frames this is a big performance issue
-        // (see bug #5588)
-        mFrames = std::move(*prevOverflowFrames);
-        setParentDuringReflow = SetParentDuringReflow::Yes;
-      } else {
-        // Insert the new frames at the beginning of the child list
-        // and set their parent pointer
-        const nsFrameList::Slice& newFrames =
-            mFrames.InsertFrames(this, nullptr, std::move(*prevOverflowFrames));
-        // If our prev in flow was under the first continuation of a first-line
-        // frame then we need to reparent the ComputedStyles to remove the
-        // special first-line styling. In the deferred case, we reparent
-        // the ComputedStyles when we set their parents in
-        // nsInlineFrame::ReflowFrames and nsInlineFrame::ReflowInlineFrame.
-        if (aReflowInput.mLineLayout->GetInFirstLine()) {
-          ReparentChildListStyle(aPresContext, newFrames, this);
-        }
+      // Insert the new frames at the beginning of the child list
+      // and set their parent pointer
+      const nsFrameList::Slice& newFrames =
+          mFrames.InsertFrames(this, nullptr, std::move(*prevOverflowFrames));
+      // If our prev in flow was under the first continuation of a first-line
+      // frame then we need to reparent the ComputedStyles to remove the
+      // special first-line styling.
+      if (aReflowInput.mLineLayout->GetInFirstLine()) {
+        ReparentChildListStyle(aPresContext, newFrames, this);
       }
     }
   }
@@ -363,7 +301,7 @@ void nsInlineFrame::Reflow(nsPresContext* aPresContext,
   }
 
   // Set our own reflow input (additional state above and beyond aReflowInput).
-  InlineReflowInput irs(aReflowInput, setParentDuringReflow);
+  InlineReflowInput irs(aReflowInput);
 
   if (mFrames.IsEmpty()) {
     // Try to pull over one frame before starting so that we know
@@ -425,19 +363,11 @@ bool nsInlineFrame::DrainSelfOverflowListInternal(bool aInFirstLine) {
     return false;
   }
 
-  // The frames on our own overflowlist may have been pushed by a previous
-  // reflow that deferred setting their parent, so we need to ensure the
-  // correct parent pointer.  This is sometimes skipped by Reflow.
-  nsIFrame* firstChild = overflowFrames->FirstChild();
-  RestyleManager* restyleManager = PresContext()->RestyleManager();
-  for (nsIFrame* f = firstChild; f; f = f->GetNextSibling()) {
-    f->SetParent(this);
-    if (MOZ_UNLIKELY(aInFirstLine)) {
-      restyleManager->ReparentComputedStyleForFirstLine(f);
-      nsLayoutUtils::MarkDescendantsDirty(f);
-    }
+  const nsFrameList::Slice& newFrames =
+      mFrames.AppendFrames(nullptr, std::move(*overflowFrames));
+  if (MOZ_UNLIKELY(aInFirstLine)) {
+    ReparentChildListStyle(PresContext(), newFrames, this);
   }
-  mFrames.AppendFrames(nullptr, std::move(*overflowFrames));
   return true;
 }
 
@@ -481,8 +411,6 @@ void nsInlineFrame::ReflowFrames(nsPresContext* aPresContext,
   MOZ_ASSERT(aStatus.IsEmpty(), "Caller should pass a fresh reflow status!");
 
   nsLineLayout* lineLayout = aReflowInput.mLineLayout;
-  bool inFirstLine = aReflowInput.mLineLayout->GetInFirstLine();
-  RestyleManager* restyleManager = aPresContext->RestyleManager();
   WritingMode frameWM = aReflowInput.GetWritingMode();
   WritingMode lineWM = aReflowInput.mLineLayout->GetWritingMode();
   LogicalMargin framePadding =
@@ -524,85 +452,15 @@ void nsInlineFrame::ReflowFrames(nsPresContext* aPresContext,
   nsIFrame* frame = mFrames.FirstChild();
   bool done = false;
   while (frame) {
-    // Set the child frame's parent pointer if we've deferred setting it until
-    // now.
-    if (irs.mSetParentDuringReflow == SetParentDuringReflow::Yes) {
-      nsIFrame* child = frame;
-      do {
-        child->SetParent(this);
-        if (inFirstLine) {
-          restyleManager->ReparentComputedStyleForFirstLine(child);
-          nsLayoutUtils::MarkDescendantsDirty(child);
-        }
-        // We also need to do the same for |frame|'s next-in-flows that are in
-        // the sibling list. Otherwise, if we reflow |frame| and it's complete
-        // we'll crash when trying to delete its next-in-flow.
-        // This scenario doesn't happen often, but it can happen.
-        nsIFrame* nextSibling = child->GetNextSibling();
-        child = child->GetNextInFlow();
-        if (MOZ_UNLIKELY(child)) {
-          while (child != nextSibling && nextSibling) {
-            nextSibling = nextSibling->GetNextSibling();
-          }
-          if (!nextSibling) {
-            child = nullptr;
-          }
-        }
-        MOZ_ASSERT(!child || mFrames.ContainsFrame(child));
-      } while (child);
-
-      // Fix the parent pointer for ::first-letter child frame next-in-flows,
-      // so nsFirstLetterFrame::Reflow can destroy them safely (bug 401042).
-      nsIFrame* realFrame = nsPlaceholderFrame::GetRealFrameFor(frame);
-      if (realFrame->IsLetterFrame()) {
-        nsIFrame* child = realFrame->PrincipalChildList().FirstChild();
-        if (child) {
-          NS_ASSERTION(child->IsTextFrame(), "unexpected frame type");
-          nsIFrame* nextInFlow = child->GetNextInFlow();
-          for (; nextInFlow; nextInFlow = nextInFlow->GetNextInFlow()) {
-            NS_ASSERTION(nextInFlow->IsTextFrame(), "unexpected frame type");
-            if (mFrames.ContainsFrame(nextInFlow)) {
-              nextInFlow->SetParent(this);
-              if (inFirstLine) {
-                restyleManager->ReparentComputedStyleForFirstLine(nextInFlow);
-                nsLayoutUtils::MarkDescendantsDirty(nextInFlow);
-              }
-            } else {
-#ifdef DEBUG
-              // Once we find a next-in-flow that isn't ours none of the
-              // remaining next-in-flows should be either.
-              for (; nextInFlow; nextInFlow = nextInFlow->GetNextInFlow()) {
-                NS_ASSERTION(!mFrames.ContainsFrame(nextInFlow),
-                             "unexpected letter frame flow");
-              }
-#endif
-              break;
-            }
-          }
-        }
-      }
-    }
     MOZ_ASSERT(frame->GetParent() == this);
-
-    if (!done) {
-      bool reflowingFirstLetter = lineLayout->GetFirstLetterStyleOK();
-      ReflowInlineFrame(aPresContext, aReflowInput, irs, frame, aStatus);
-      done = aStatus.IsInlineBreak() ||
-             (!reflowingFirstLetter && aStatus.IsIncomplete());
-      if (done) {
-        if (irs.mSetParentDuringReflow == SetParentDuringReflow::No) {
-          break;
-        }
-        // Keep reparenting the remaining siblings, but don't reflow them.
-        nsFrameList* pushedFrames = GetOverflowFrames();
-        if (pushedFrames && pushedFrames->FirstChild() == frame) {
-          // Don't bother if |frame| was pushed to our overflow list.
-          break;
-        }
-      } else {
-        irs.mPrevFrame = frame;
-      }
+    bool reflowingFirstLetter = lineLayout->GetFirstLetterStyleOK();
+    ReflowInlineFrame(aPresContext, aReflowInput, irs, frame, aStatus);
+    done = aStatus.IsInlineBreak() ||
+           (!reflowingFirstLetter && aStatus.IsIncomplete());
+    if (done) {
+      break;
     }
+    irs.mPrevFrame = frame;
     frame = frame->GetNextSibling();
   }
 
@@ -775,23 +633,14 @@ nsIFrame* nsInlineFrame::PullOneFrame(nsPresContext* aPresContext,
 #endif
 
   while (nextInFlow) {
-    frame = nextInFlow->mFrames.FirstChild();
+    frame = nextInFlow->mFrames.RemoveFirstChild();
     if (!frame) {
       // The nextInFlow's principal list has no frames, try its overflow list.
-      nsFrameList* overflowFrames = nextInFlow->GetOverflowFrames();
-      if (overflowFrames) {
+      if (nsFrameList* overflowFrames = nextInFlow->GetOverflowFrames()) {
         frame = overflowFrames->RemoveFirstChild();
         if (overflowFrames->IsEmpty()) {
-          // We're stealing the only frame - delete the overflow list.
           nextInFlow->DestroyOverflowList();
-        } else {
-          // We leave the remaining frames on the overflow list (rather than
-          // putting them on nextInFlow's principal list) so we don't have to
-          // set up the parent for them.
         }
-        // ReparentFloatsForInlineChild needs it to be on a child list -
-        // we remove it again below.
-        nextInFlow->mFrames = nsFrameList(frame, frame);
       }
     }
 
@@ -800,12 +649,8 @@ nsIFrame* nsInlineFrame::PullOneFrame(nsPresContext* aPresContext,
       // the pulled frame must belong to our block already. This check ensures
       // we do no extra work in the common non-vertical-breaking case.
       if (irs.mLineContainer && irs.mLineContainer->GetNextContinuation()) {
-        // The blockChildren.ContainsFrame check performed by
-        // ReparentFloatsForInlineChild will be fast because frame's ancestor
-        // will be the first child of its containing block.
-        ReparentFloatsForInlineChild(irs.mLineContainer, frame, false);
+        ReparentFloatsForInlineChild(irs.mLineContainer, frame);
       }
-      nextInFlow->mFrames.RemoveFirstChild();
       // nsFirstLineFrame::PullOneFrame calls ReparentComputedStyle.
 
       mFrames.InsertFrame(this, irs.mPrevFrame, frame);
@@ -1065,7 +910,7 @@ void nsFirstLineFrame::Reflow(nsPresContext* aPresContext,
   DrainSelfOverflowList();
 
   // Set our own reflow input (additional state above and beyond aReflowInput).
-  InlineReflowInput irs(aReflowInput, SetParentDuringReflow::No);
+  InlineReflowInput irs(aReflowInput);
 
   bool wasEmpty = mFrames.IsEmpty();
   if (wasEmpty) {

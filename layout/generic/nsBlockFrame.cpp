@@ -9548,7 +9548,6 @@ void nsBlockFrame::DoCollectFloats(nsIFrame* aFrame, nsFrameList& aList,
         // FIXME: By not pulling floats whose parent is one of our
         // later siblings, are we risking the pushed floats getting
         // out-of-order?
-        // XXXmats nsInlineFrame's lazy reparenting depends on NOT doing that.
       }
 
       DoCollectFloats(aFrame->PrincipalChildList().FirstChild(), aList, true);
