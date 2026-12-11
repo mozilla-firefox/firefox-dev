@@ -98,7 +98,7 @@ private fun ProgressBarSegmentation(numberOfTasks: Int) {
                 Row(
                     modifier =
                         Modifier.height(heightProgressBarChecklist)
-                            .width(4.dp)
+                            .width(FirefoxTheme.layout.size.static50)
                             .background(MaterialTheme.colorScheme.surface)
                 ) {}
             }
