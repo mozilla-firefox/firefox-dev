@@ -6,6 +6,9 @@ package mozilla.components.compose.browser.toolbar.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +34,12 @@ import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteractio
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarMenu
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.CombinedEventAndMenu
 import mozilla.components.ui.tabcounter.TabCounter
+
+/** Layout size of the icon button, matching the minimum touch target used by the other toolbar actions. */
+private val TabCounterButtonSize = 48.dp
+
+/** Size that keeps the [TabCounter] privacy badge from clipping in the icon button. */
+private val TabCounterButtonClipSize = 56.dp
 
 /**
  * Composable that delegates to an AndroidView to display a tab counter button and optionally a menu.
@@ -100,6 +109,10 @@ fun TabCounter(
             IconButton(
                 onClick = { onInteraction(onClick) },
                 contentDescription = "", // Set internally by the TabCounter View for every count change.
+                modifier =
+                    Modifier.size(TabCounterButtonSize)
+                        .wrapContentSize(unbounded = true)
+                        .requiredSize(TabCounterButtonClipSize),
             ) {
                 TabCounter(count, showPrivacyMask)
             }

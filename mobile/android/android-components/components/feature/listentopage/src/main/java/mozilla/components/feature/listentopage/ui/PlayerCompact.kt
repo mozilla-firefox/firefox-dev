@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -58,7 +57,6 @@ internal fun PlayerCompact(
         ) {
             IconButton(
                 onClick = { onAction(ListenAction.User.Session.StopRequested()) },
-                colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surface),
                 contentDescription = stringResource(R.string.mozac_feature_listentopage_close),
                 modifier = Modifier.testTag(PlayerControl.Close.testTag),
             ) {

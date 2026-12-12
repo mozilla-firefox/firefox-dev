@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -76,9 +78,14 @@ import mozilla.components.ui.icons.R as iconsR
 private val LIST_ITEM_HEIGHT = 56.dp
 private val ICON_SIZE = 24.dp
 
+/** Size of an [IconButton] drawn over an [ICON_SIZE] slot, matching the default Material 3 icon button size. */
+private val ICON_BUTTON_SIZE = 40.dp
+
 private const val TOAST_LENGTH = Toast.LENGTH_SHORT
 
 private val EmptyListItemSlot: @Composable RowScope.() -> Unit = {}
+
+private fun Modifier.iconButtonSize() = size(ICON_SIZE).wrapContentSize(unbounded = true).requiredSize(ICON_BUTTON_SIZE)
 
 /**
  * List item used to display a label with an optional description text and an optional [IconButton] or [Icon] at the
@@ -140,7 +147,7 @@ fun TextListItem(
             IconButton(
                 onClick = onIconClick,
                 contentDescription = null,
-                modifier = Modifier.size(ICON_SIZE).clearAndSetSemantics {},
+                modifier = Modifier.iconButtonSize().clearAndSetSemantics {},
             ) {
                 Icon(
                     painter = iconPainter,
@@ -403,7 +410,7 @@ private fun TrailingIcon(
         IconButton(
             onClick = onClick,
             contentDescription = description,
-            modifier = modifier.then(Modifier.size(ICON_SIZE)),
+            modifier = modifier.iconButtonSize(),
             enabled = enabled,
         ) {
             Icon(
@@ -1439,7 +1446,7 @@ private fun SelectableListItemPreview() {
                     IconButton(
                         onClick = {},
                         contentDescription = null,
-                        modifier = Modifier.size(ICON_SIZE),
+                        modifier = Modifier.iconButtonSize(),
                     ) {
                         Icon(
                             painter = painterResource(iconsR.drawable.mozac_ic_more_vertical_round_24),
@@ -1458,7 +1465,7 @@ private fun SelectableListItemPreview() {
                     IconButton(
                         onClick = {},
                         contentDescription = null,
-                        modifier = Modifier.size(ICON_SIZE),
+                        modifier = Modifier.iconButtonSize(),
                     ) {
                         Icon(
                             painter = painterResource(iconsR.drawable.mozac_ic_more_vertical_round_24),
