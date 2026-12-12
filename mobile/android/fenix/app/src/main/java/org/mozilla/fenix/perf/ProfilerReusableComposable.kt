@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -93,6 +94,7 @@ fun WaitForProfilerDialog(@StringRes message: Int) {
                 text = stringResource(message),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.padding(8.dp),
             )
 
@@ -179,6 +181,7 @@ fun ProfilerErrorDialog(
                 text = errorMessage,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.padding(bottom = 16.dp),
             )
 
