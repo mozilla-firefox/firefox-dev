@@ -406,6 +406,14 @@ def add_extra_options(config, tests):
         elif test_platform.startswith("android-hw-s24"):
             extra_options.append("--device-name=s24_aarch64")
 
+        # Bug 2104457: isolate this Windows gsearch Try experiment.
+        if (
+            test_platform == "windows11-64-24h2-shippable/opt"
+            and test.get("app") == "firefox"
+            and test["raptor"].get("test") == "google-search"
+        ):
+            extra_options[:] = [opt for opt in extra_options if opt != "--extra-profiler-run"]
+
         if test["raptor"].pop("run-visual-metrics", False):
             extra_options.append("--browsertime-video")
             extra_options.append("--browsertime-visualmetrics")
