@@ -5,18 +5,9 @@
 package org.mozilla.fenix.ui.efficiency.pageObjects
 
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isChecked
-import androidx.test.espresso.matcher.ViewMatchers.isNotChecked
-import androidx.test.espresso.matcher.ViewMatchers.withClassName
-import androidx.test.espresso.matcher.ViewMatchers.withText
-import org.hamcrest.CoreMatchers.allOf
-import org.hamcrest.CoreMatchers.endsWith
-import org.mozilla.fenix.R
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
-import org.mozilla.fenix.helpers.TestHelper.hasCousin
 import org.mozilla.fenix.ui.efficiency.helpers.BasePage
+import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.navigation.NavigationGraph
 import org.mozilla.fenix.ui.efficiency.navigation.NavigationOptions
 import org.mozilla.fenix.ui.efficiency.navigation.NavigationStep
@@ -47,11 +38,9 @@ class SettingsAccessibilityPage(composeRule: AndroidComposeTestRule<HomeActivity
     }
 
     /**
-     * Assert the full font-sizing section against a given state, mirroring the legacy
-     * SettingsSubMenuAccessibilityRobot.verifyFontSizingMenuItems: titles/summaries present, both switch toggles in the
-     * expected checked state, the slider present at 100% and enabled or not. The toggle checks stay on Espresso's
-     * hasCousin(Switch) matcher because each toggle is a SwitchPreferenceCompat whose Switch is a cousin of the title
-     * text, not the title itself.
+     * Assert the full font-sizing section against a given state: titles/summaries present, both switch toggles in the
+     * expected checked state, the slider present at 100% and enabled or not. Each toggle is a SwitchListItem, which
+     * exposes its state as `selected` on the merged row rather than as a ToggleableState.
      */
     fun verifyFontSizingMenuItems(
         isTheAutomaticFontSizingToggleChecked: Boolean,
@@ -60,7 +49,10 @@ class SettingsAccessibilityPage(composeRule: AndroidComposeTestRule<HomeActivity
     ): SettingsAccessibilityPage {
         mozVerify(SettingsAccessibilitySelectors.AUTOMATIC_FONT_SIZING_TITLE)
         mozVerify(SettingsAccessibilitySelectors.AUTOMATIC_FONT_SIZING_SUMMARY)
-        verifyToggleChecked(R.string.preference_accessibility_auto_size_2, isTheAutomaticFontSizingToggleChecked)
+        verifyToggleChecked(
+            SettingsAccessibilitySelectors.AUTOMATIC_FONT_SIZING_TITLE,
+            isTheAutomaticFontSizingToggleChecked,
+        )
 
         mozVerify(SettingsAccessibilitySelectors.FONT_SIZE_TITLE)
         mozVerify(SettingsAccessibilitySelectors.FONT_SIZE_SUBTITLE)
@@ -74,7 +66,10 @@ class SettingsAccessibilityPage(composeRule: AndroidComposeTestRule<HomeActivity
 
         mozVerify(SettingsAccessibilitySelectors.ZOOM_ON_ALL_WEBSITES_TITLE)
         mozVerify(SettingsAccessibilitySelectors.ZOOM_ON_ALL_WEBSITES_SUMMARY)
-        verifyToggleChecked(R.string.preference_accessibility_force_enable_zoom, isTheZoomOnAllWebsitesToggleChecked)
+        verifyToggleChecked(
+            SettingsAccessibilitySelectors.ZOOM_ON_ALL_WEBSITES_TITLE,
+            isTheZoomOnAllWebsitesToggleChecked,
+        )
         return this
     }
 
@@ -93,17 +88,11 @@ class SettingsAccessibilityPage(composeRule: AndroidComposeTestRule<HomeActivity
         return this
     }
 
-    private fun verifyToggleChecked(titleResId: Int, isChecked: Boolean) {
-        onView(withText(titleResId))
-            .check(
-                matches(
-                    hasCousin(
-                        allOf(
-                            withClassName(endsWith("Switch")),
-                            if (isChecked) isChecked() else isNotChecked(),
-                        )
-                    )
-                )
-            )
+    private fun verifyToggleChecked(toggleSelector: Selector, isChecked: Boolean) {
+        if (isChecked) {
+            mozVerifyElementIsSelected(toggleSelector)
+        } else {
+            mozVerifyElementIsNotSelected(toggleSelector)
+        }
     }
 }
