@@ -15,22 +15,26 @@ import mozilla.components.lib.state.State
  * @property creditCards The list of [CreditCard]s to display in the credit card list.
  * @property saveFillAddresses True if the option of saving and filling addresses info is enabled.
  * @property saveFillCards True if the option of saving and filling cards info is enabled.
+ * @property saveSecurityCodes True if the option of saving card security codes is enabled.
  * @property accountAuthState The account authentication state.
  * @property syncAddresses True if the option of syncing addresses across devices is enabled.
  * @property syncCreditCards True if the option of syncing credit cards across devices is enabled.
  * @property isAddressFeatureEnabled True if the addresses section is shown.
  * @property isAddressSyncEnabled True if the option of syncing addresses is shown.
+ * @property isCreditCardSecurityCodeEnabled True if the option of saving card security codes is shown.
  */
 internal data class AutofillSettingsState(
     val addresses: List<Address>,
     val creditCards: List<CreditCard>,
     val saveFillAddresses: Boolean,
     val saveFillCards: Boolean,
+    val saveSecurityCodes: Boolean,
     val accountAuthState: AccountAuthState,
     val syncAddresses: Boolean,
     val syncCreditCards: Boolean,
     val isAddressFeatureEnabled: Boolean,
     val isAddressSyncEnabled: Boolean,
+    val isCreditCardSecurityCodeEnabled: Boolean,
 ) : State {
     companion object {
         val default: AutofillSettingsState =
@@ -39,11 +43,13 @@ internal data class AutofillSettingsState(
                 creditCards = listOf(),
                 saveFillAddresses = false,
                 saveFillCards = false,
+                saveSecurityCodes = false,
                 accountAuthState = AccountAuthState.LoggedOut,
                 syncAddresses = false,
                 syncCreditCards = false,
                 isAddressFeatureEnabled = false,
                 isAddressSyncEnabled = false,
+                isCreditCardSecurityCodeEnabled = false,
             )
     }
 }
