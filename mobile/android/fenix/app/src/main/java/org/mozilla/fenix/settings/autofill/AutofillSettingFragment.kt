@@ -57,6 +57,7 @@ import org.mozilla.fenix.settings.autofill.ui.AutofillSettingsMiddleware
 import org.mozilla.fenix.settings.autofill.ui.AutofillSettingsScreen
 import org.mozilla.fenix.settings.autofill.ui.AutofillSettingsState
 import org.mozilla.fenix.settings.autofill.ui.AutofillSettingsStore
+import org.mozilla.fenix.settings.autofill.ui.AutofillSettingsTelemetryMiddleware
 import org.mozilla.fenix.settings.biometric.BiometricPromptPreferenceFragment
 import org.mozilla.fenix.settings.requirePreference
 import org.mozilla.fenix.theme.FirefoxTheme
@@ -190,6 +191,7 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
                         AutofillSettingsState.default.copy(
                             saveFillAddresses = requireComponents.settings.shouldAutofillAddressDetails,
                             saveFillCards = requireComponents.settings.shouldAutofillCreditCardDetails,
+                            saveSecurityCodes = requireComponents.settings.shouldSaveCreditCardSecurityCode,
                             syncAddresses = syncEnginesStatus.getOrElse(SyncEngine.Addresses) { false },
                             syncCreditCards = syncEnginesStatus.getOrElse(SyncEngine.CreditCards) { false },
                             accountAuthState =
@@ -209,6 +211,7 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
                                         shouldIncludeDetailedData = { Config.channel.isDebug },
                                     ),
                                     createAutofillSettingsMiddleware(),
+                                    AutofillSettingsTelemetryMiddleware(),
                                 ),
                         )
                     }
@@ -222,6 +225,7 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
                         accountManager = requireComponents.backgroundServices.accountManager,
                         isAddressFeatureEnabled = requireComponents.settings.addressFeature,
                         isAddressSyncEnabled = requireComponents.settings.isAddressSyncEnabled,
+                        isCreditCardSecurityCodeEnabled = requireComponents.settings.isCreditCardSecurityCodeEnabled,
                     )
                 }
             }
@@ -233,6 +237,9 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
             accountManager = requireComponents.backgroundServices.accountManager,
             updateSaveFillStatus = { destination, newValue ->
                 updateSaveFillStatus(destination, newValue)
+            },
+            updateSaveSecurityCodesStatus = { newValue ->
+                requireComponents.settings.shouldSaveCreditCardSecurityCode = newValue
             },
             updateSyncStatusAcrossDevices = { destination, newValue ->
                 updateSyncStatusAcrossDevices(destination, newValue)

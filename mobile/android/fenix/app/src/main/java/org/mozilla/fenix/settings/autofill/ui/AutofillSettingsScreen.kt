@@ -53,6 +53,7 @@ internal fun AutofillSettingsScreen(
     accountManager: FxaAccountManager?,
     isAddressFeatureEnabled: Boolean,
     isAddressSyncEnabled: Boolean,
+    isCreditCardSecurityCodeEnabled: Boolean,
 ) {
     val navController = rememberNavController()
     val store = buildStore(navController)
@@ -97,7 +98,11 @@ internal fun AutofillSettingsScreen(
                 Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
             }
 
-            AutofillSettingsCreditCardSection(store = store, showHeader = isAddressFeatureEnabled)
+            AutofillSettingsCreditCardSection(
+                store = store,
+                showHeader = isAddressFeatureEnabled,
+                isCreditCardSecurityCodeEnabled = isCreditCardSecurityCodeEnabled,
+            )
         }
     }
 }
@@ -198,7 +203,11 @@ private fun AutofillSettingsAddressSection(
 }
 
 @Composable
-private fun AutofillSettingsCreditCardSection(store: AutofillSettingsStore, showHeader: Boolean) {
+private fun AutofillSettingsCreditCardSection(
+    store: AutofillSettingsStore,
+    showHeader: Boolean,
+    isCreditCardSecurityCodeEnabled: Boolean,
+) {
     val state by store.stateFlow.collectAsState()
 
     if (showHeader) {
@@ -222,6 +231,10 @@ private fun AutofillSettingsCreditCardSection(store: AutofillSettingsStore, show
         showSwitchAfter = true,
     ) {
         store.dispatch(ChangeCardSaveFillPreference(!state.saveFillCards))
+    }
+
+    if (isCreditCardSecurityCodeEnabled) {
+        SaveSecurityCodesSwitch(store = store, state = state)
     }
 
     Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
@@ -254,6 +267,29 @@ private fun AutofillSettingsCreditCardSection(store: AutofillSettingsStore, show
             label = stringResource(id = R.string.preferences_credit_cards_manage_saved_cards_2),
             onClick = { store.dispatch(ManageCreditCardsClicked) },
         )
+    }
+}
+
+@Composable
+private fun SaveSecurityCodesSwitch(
+    store: AutofillSettingsStore,
+    state: AutofillSettingsState,
+) {
+    val saveSecurityCodes = state.saveFillCards && state.saveSecurityCodes
+
+    SwitchListItem(
+        label = stringResource(id = R.string.preferences_credit_cards_save_security_codes),
+        checked = saveSecurityCodes,
+        description =
+            stringResource(
+                id = R.string.preferences_credit_cards_save_security_codes_summary,
+                stringResource(id = R.string.app_name),
+            ),
+        maxDescriptionLines = Int.MAX_VALUE,
+        enabled = state.saveFillCards,
+        showSwitchAfter = true,
+    ) {
+        store.dispatch(ChangeSaveSecurityCodesPreference(!saveSecurityCodes))
     }
 }
 
@@ -304,6 +340,7 @@ private fun AutofillSettingsScreenPreview(
             accountManager = null,
             isAddressFeatureEnabled = state.value.isAddressFeatureEnabled,
             isAddressSyncEnabled = true,
+            isCreditCardSecurityCodeEnabled = true,
         )
     }
 }

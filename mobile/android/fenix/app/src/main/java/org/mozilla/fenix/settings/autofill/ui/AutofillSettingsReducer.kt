@@ -29,6 +29,9 @@ internal fun autofillSettingsReducer(state: AutofillSettingsState, action: Autof
         is ChangeCardSaveFillPreference -> {
             state.copy(saveFillCards = action.isChecked)
         }
+        is ChangeSaveSecurityCodesPreference -> {
+            state.copy(saveSecurityCodes = action.isChecked)
+        }
 
         is AccountAuthenticationAction.Authenticated -> {
             state.copy(accountAuthState = AccountAuthState.Authenticated)
