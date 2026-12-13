@@ -156,6 +156,14 @@ class AutofillSettingsReducerTest {
     }
 
     @Test
+    fun `WHEN save security codes option is changed THEN this is reflected in the state`() {
+        val state = AutofillSettingsState.default.copy(saveSecurityCodes = true)
+        val result = autofillSettingsReducer(state, ChangeSaveSecurityCodesPreference(false))
+
+        assertEquals(state.copy(saveSecurityCodes = false), result)
+    }
+
+    @Test
     fun `WHEN sync addresses option is changed THEN this is reflected in the state`() {
         val state = AutofillSettingsState.default.copy(syncAddresses = true)
         val result = autofillSettingsReducer(state, UpdateAddressesSyncStatus(false))

@@ -24,6 +24,7 @@ import org.mozilla.fenix.settings.logins.ui.LoginsAction
  * @param autofillSettingsStorage Storage layer for reading and writing addresses/cards.
  * @param accountManager The account manager that offers information on account auth state.
  * @param updateSaveFillStatus Invoked when changing the save fill status option for addresses or cards.
+ * @param updateSaveSecurityCodesStatus Invoked when changing the save security codes option for cards.
  * @param updateSyncStatusAcrossDevices Invoked when changing the sync status option for addresses or cards.
  * @param goToScreen Invoked when navigating to another screen.
  * @param exitAutofillSettings Invoked when back is clicked while the navController's backstack is empty.
@@ -33,6 +34,7 @@ internal class AutofillSettingsMiddleware(
     private val autofillSettingsStorage: AutofillCreditCardsAddressesStorage,
     private val accountManager: FxaAccountManager,
     private val updateSaveFillStatus: (String, Boolean) -> Unit,
+    private val updateSaveSecurityCodesStatus: (Boolean) -> Unit,
     private val updateSyncStatusAcrossDevices: (String, Boolean) -> Unit,
     private val goToScreen: (String) -> Unit,
     private val exitAutofillSettings: () -> Unit,
@@ -68,6 +70,9 @@ internal class AutofillSettingsMiddleware(
             }
             is ChangeCardSaveFillPreference -> {
                 updateSaveFillStatus(AutofillScreenDestination.CREDIT_CARD, action.isChecked)
+            }
+            is ChangeSaveSecurityCodesPreference -> {
+                updateSaveSecurityCodesStatus(action.isChecked)
             }
             is SyncAddressesAcrossDevicesClicked -> {
                 goToScreen(AutofillScreenDestination.SYNC_SIGN_IN)

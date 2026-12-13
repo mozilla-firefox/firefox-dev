@@ -27,6 +27,7 @@ class AutofillSettingsMiddlewareTest {
     private lateinit var autofillSettingsStorage: AutofillCreditCardsAddressesStorage
     private lateinit var accountManager: FxaAccountManager
     private lateinit var updateSaveFillStatus: (String, Boolean) -> Unit
+    private lateinit var updateSaveSecurityCodesStatus: (Boolean) -> Unit
     private lateinit var updateSyncStatusAcrossDevices: (String, Boolean) -> Unit
     private lateinit var goToScreen: (String) -> Unit
     private lateinit var exitAutofillSettings: () -> Unit
@@ -43,6 +44,7 @@ class AutofillSettingsMiddlewareTest {
         }
         accountManager = mockk(relaxUnitFun = true)
         updateSaveFillStatus = { _, _ -> }
+        updateSaveSecurityCodesStatus = {}
         updateSyncStatusAcrossDevices = { _, _ -> }
         goToScreen = {}
         exitAutofillSettings = {}
@@ -111,6 +113,19 @@ class AutofillSettingsMiddlewareTest {
         }
 
     @Test
+    fun `WHEN save security codes option is changed THEN save the new value`() =
+        runTest(testDispatcher) {
+            var savedValue: Boolean? = null
+            updateSaveSecurityCodesStatus = { savedValue = it }
+            val store = buildMiddleware().makeStore()
+
+            store.dispatch(ChangeSaveSecurityCodesPreference(false))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(false, savedValue)
+        }
+
+    @Test
     fun `GIVEN an autofill settings store WHEN sync addresses option is changed THEN save the new value`() =
         runTest(testDispatcher) {
             var newSyncAddressesOption = false
@@ -156,6 +171,7 @@ class AutofillSettingsMiddlewareTest {
             autofillSettingsStorage = autofillSettingsStorage,
             accountManager = accountManager,
             updateSaveFillStatus = updateSaveFillStatus,
+            updateSaveSecurityCodesStatus = updateSaveSecurityCodesStatus,
             updateSyncStatusAcrossDevices = updateSyncStatusAcrossDevices,
             goToScreen = goToScreen,
             exitAutofillSettings = exitAutofillSettings,
