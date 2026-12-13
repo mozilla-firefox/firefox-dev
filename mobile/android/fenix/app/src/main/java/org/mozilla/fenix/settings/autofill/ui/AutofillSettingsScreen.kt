@@ -149,6 +149,7 @@ private fun AutofillSettingsAddressSection(store: AutofillSettingsStore) {
 
     SwitchListItem(
         label = stringResource(id = R.string.preferences_addresses_save_and_autofill_addresses_2),
+        maxLabelLines = Int.MAX_VALUE,
         checked = state.shouldAutofillAddressDetails,
         description = stringResource(id = R.string.preferences_addresses_save_and_autofill_addresses_summary_2),
         maxDescriptionLines = Int.MAX_VALUE,
@@ -156,12 +157,11 @@ private fun AutofillSettingsAddressSection(store: AutofillSettingsStore) {
         onClick = { store.dispatch(ChangeAddressSaveFillPreference(!state.shouldAutofillAddressDetails)) },
     )
 
-    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
-
     if (state.isAddressSyncEnabled) {
         if (state.accountAuthState == AccountAuthState.Authenticated) {
             SwitchListItem(
                 label = stringResource(id = R.string.preferences_addresses_sync_addresses),
+                maxLabelLines = Int.MAX_VALUE,
                 checked = state.syncAddresses,
                 showSwitchAfter = true,
             ) {
@@ -170,6 +170,7 @@ private fun AutofillSettingsAddressSection(store: AutofillSettingsStore) {
         } else {
             TextListItem(
                 label = stringResource(id = R.string.preferences_addresses_sync_addresses_across_devices),
+                maxLabelLines = Int.MAX_VALUE,
                 onClick = {
                     store.dispatch(
                         if (state.accountAuthState == AccountAuthState.NeedsReauthentication) {
@@ -183,17 +184,17 @@ private fun AutofillSettingsAddressSection(store: AutofillSettingsStore) {
         }
     }
 
-    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
-
     if (state.addresses.isEmpty()) {
         IconListItem(
             label = stringResource(R.string.preferences_addresses_add_address),
+            maxLabelLines = Int.MAX_VALUE,
             beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
             onClick = { store.dispatch(AddAddressClicked) },
         )
     } else {
         TextListItem(
             label = stringResource(id = R.string.preferences_addresses_manage_addresses),
+            maxLabelLines = Int.MAX_VALUE,
             onClick = { store.dispatch(ManageAddressesClicked) },
         )
     }
@@ -217,6 +218,7 @@ private fun AutofillSettingsCreditCardSection(
 
     SwitchListItem(
         label = stringResource(id = R.string.preferences_credit_cards_save_and_autofill_cards_2),
+        maxLabelLines = Int.MAX_VALUE,
         checked = state.shouldAutofillCreditCardDetails,
         description =
             stringResource(
@@ -236,11 +238,10 @@ private fun AutofillSettingsCreditCardSection(
         }
     }
 
-    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
-
     if (state.accountAuthState == AccountAuthState.Authenticated) {
         SwitchListItem(
             label = stringResource(id = R.string.preferences_credit_cards_sync_cards),
+            maxLabelLines = Int.MAX_VALUE,
             checked = state.syncCreditCards,
             showSwitchAfter = true,
         ) {
@@ -249,6 +250,7 @@ private fun AutofillSettingsCreditCardSection(
     } else {
         TextListItem(
             label = stringResource(id = R.string.preferences_credit_cards_sync_cards_across_devices),
+            maxLabelLines = Int.MAX_VALUE,
             onClick = {
                 store.dispatch(
                     if (state.accountAuthState == AccountAuthState.NeedsReauthentication) {
@@ -261,17 +263,17 @@ private fun AutofillSettingsCreditCardSection(
         )
     }
 
-    Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
-
     if (state.creditCards.isEmpty()) {
         IconListItem(
             label = stringResource(R.string.credit_cards_add_card),
+            maxLabelLines = Int.MAX_VALUE,
             beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
             onClick = { store.dispatch(AddCardClicked) },
         )
     } else {
         TextListItem(
             label = stringResource(id = R.string.preferences_credit_cards_manage_saved_cards_2),
+            maxLabelLines = Int.MAX_VALUE,
             onClick = { store.dispatch(ManageCreditCardsClicked) },
         )
     }
@@ -281,6 +283,7 @@ private fun AutofillSettingsCreditCardSection(
 private fun SaveSecurityCodesSwitch(checked: Boolean, enabled: Boolean, onClick: () -> Unit) {
     SwitchListItem(
         label = stringResource(id = R.string.preferences_credit_cards_save_security_codes),
+        maxLabelLines = Int.MAX_VALUE,
         checked = checked,
         description =
             stringResource(
