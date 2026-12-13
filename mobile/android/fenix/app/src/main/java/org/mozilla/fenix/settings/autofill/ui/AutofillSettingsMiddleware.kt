@@ -73,11 +73,12 @@ internal class AutofillSettingsMiddleware(
             is ChangeSaveSecurityCodesPreference -> {
                 settings.shouldSaveCreditCardSecurityCode = action.isChecked
             }
-            is SyncAddressesAcrossDevicesClicked -> {
-                goToScreen(AutofillScreenDestination.SYNC_SIGN_IN)
-            }
+            is SyncAddressesAcrossDevicesClicked,
             is SyncCardsAcrossDevicesClicked -> {
                 goToScreen(AutofillScreenDestination.SYNC_SIGN_IN)
+            }
+            is SyncReconnectClicked -> {
+                goToScreen(AutofillScreenDestination.ACCOUNT_PROBLEM)
             }
             is UpdateAddressesSyncStatus -> {
                 updateSyncStatusAcrossDevices(AutofillScreenDestination.ADDRESS, action.newStatus)
