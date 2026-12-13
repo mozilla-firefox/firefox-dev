@@ -172,7 +172,15 @@ private fun AutofillSettingsAddressSection(store: AutofillSettingsStore) {
         } else {
             TextListItem(
                 label = stringResource(id = R.string.preferences_addresses_sync_addresses_across_devices),
-                onClick = { store.dispatch(SyncAddressesAcrossDevicesClicked) },
+                onClick = {
+                    store.dispatch(
+                        if (state.accountAuthState == AccountAuthState.NeedsReauthentication) {
+                            SyncReconnectClicked
+                        } else {
+                            SyncAddressesAcrossDevicesClicked
+                        }
+                    )
+                },
             )
         }
     }
@@ -243,7 +251,15 @@ private fun AutofillSettingsCreditCardSection(
     } else {
         TextListItem(
             label = stringResource(id = R.string.preferences_credit_cards_sync_cards_across_devices),
-            onClick = { store.dispatch(SyncCardsAcrossDevicesClicked) },
+            onClick = {
+                store.dispatch(
+                    if (state.accountAuthState == AccountAuthState.NeedsReauthentication) {
+                        SyncReconnectClicked
+                    } else {
+                        SyncCardsAcrossDevicesClicked
+                    }
+                )
+            },
         )
     }
 
@@ -298,12 +314,20 @@ private class AutofillSettingsScreenPreviewProvider :
                     creditCards = listOf(generateCreditCard().toCreditCard()),
                 ),
                 AutofillSettingsScreenPreviewState(accountAuthState = AccountAuthState.Authenticated),
+                AutofillSettingsScreenPreviewState(accountAuthState = AccountAuthState.NeedsReauthentication),
                 AutofillSettingsScreenPreviewState(
                     creditCards = listOf(generateCreditCard().toCreditCard()),
                     isAddressFeatureEnabled = false,
                 ),
             ),
-        displayNames = listOf("No saved data", "Saved address and card", "Signed in", "Payment methods only"),
+        displayNames =
+            listOf(
+                "No saved data",
+                "Saved address and card",
+                "Signed in",
+                "Needs reauthentication",
+                "Payment methods only",
+            ),
     )
 
 @Composable

@@ -7,6 +7,7 @@ package org.mozilla.fenix.settings.autofill
 /** Defines destinations used when navigating to other fragments */
 object AutofillScreenDestination {
     const val SYNC_SIGN_IN = "sync sign in"
+    const val ACCOUNT_PROBLEM = "account problem"
     const val ADD_ADDRESS = "add address"
     const val MANAGE_ADDRESSES = "manage addresses"
     const val ADD_CREDIT_CARD = "add credit card"

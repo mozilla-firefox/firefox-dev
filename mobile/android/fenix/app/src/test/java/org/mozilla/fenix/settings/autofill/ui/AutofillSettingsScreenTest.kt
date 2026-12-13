@@ -293,6 +293,43 @@ class AutofillSettingsScreenTest {
         assertFalse(settings.shouldSaveCreditCardSecurityCode)
     }
 
+    @Test
+    fun `GIVEN the account is logged out WHEN sync across devices is clicked THEN the sync sign in actions are dispatched`() {
+        setContent()
+
+        composeTestRule.onNodeWithText(syncAddressesLabel).performScrollTo().performClick()
+        composeTestRule.onNodeWithText(syncCardsLabel).performScrollTo().performClick()
+
+        assertTrue(dispatchedActions.contains(SyncAddressesAcrossDevicesClicked))
+        assertTrue(dispatchedActions.contains(SyncCardsAcrossDevicesClicked))
+        assertTrue(SyncReconnectClicked !in dispatchedActions)
+    }
+
+    @Test
+    fun `GIVEN the account needs reauthentication WHEN sync across devices is clicked THEN the reconnect action is dispatched`() {
+        val accountManager: FxaAccountManager = mockk {
+            every { authenticatedAccount() } returns mockk()
+            every { accountNeedsReauth() } returns true
+        }
+        setContent(accountManager = accountManager)
+
+        composeTestRule.onNodeWithText(syncAddressesLabel).performScrollTo().performClick()
+        composeTestRule.onNodeWithText(syncCardsLabel).performScrollTo().performClick()
+
+        assertEquals(listOf(SyncReconnectClicked, SyncReconnectClicked), dispatchedActions.filter { it.isSyncClick() })
+    }
+
+    private fun AutofillSettingsAction.isSyncClick() =
+        this is SyncReconnectClicked ||
+            this is SyncAddressesAcrossDevicesClicked ||
+            this is SyncCardsAcrossDevicesClicked
+
+    private val syncAddressesLabel: String
+        get() = testContext.getString(R.string.preferences_addresses_sync_addresses_across_devices)
+
+    private val syncCardsLabel: String
+        get() = testContext.getString(R.string.preferences_credit_cards_sync_cards_across_devices)
+
     private val saveSecurityCodesLabel: String
         get() = testContext.getString(R.string.preferences_credit_cards_save_security_codes)
 

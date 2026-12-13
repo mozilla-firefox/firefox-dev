@@ -159,6 +159,19 @@ class AutofillSettingsMiddlewareTest {
             assertEquals(listOf(AutofillScreenDestination.MANAGE_ADDRESSES), destinations)
         }
 
+    @Test
+    fun `WHEN reconnect sync is clicked THEN go to the account problem screen`() =
+        runTest(testDispatcher) {
+            val destinations = mutableListOf<String>()
+            goToScreen = { destinations.add(it) }
+            val store = buildMiddleware().makeStore()
+
+            store.dispatch(SyncReconnectClicked)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(listOf(AutofillScreenDestination.ACCOUNT_PROBLEM), destinations)
+        }
+
     private fun buildMiddleware() =
         AutofillSettingsMiddleware(
             autofillSettingsStorage = autofillSettingsStorage,

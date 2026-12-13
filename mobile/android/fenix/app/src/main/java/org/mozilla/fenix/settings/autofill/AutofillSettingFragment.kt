@@ -519,6 +519,9 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
                 SYNC_SIGN_IN -> {
                     syncSignIn()
                 }
+                ACCOUNT_PROBLEM -> {
+                    navigateToAccountProblemFragment()
+                }
             }
         }
     }
@@ -547,6 +550,15 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
     private fun syncSignIn() {
         findNavController()
             .navigate(NavGraphDirections.actionGlobalTurnOnSync(entrypoint = FenixFxAEntryPoint.AutofillSetting))
+    }
+
+    private fun navigateToAccountProblemFragment() {
+        findNavController()
+            .navigate(
+                AutofillSettingFragmentDirections.actionGlobalAccountProblemFragment(
+                    entrypoint = FenixFxAEntryPoint.AutofillSetting
+                )
+            )
     }
 
     private fun updateSyncStatusAcrossDevices(destination: String, newValue: Boolean) {
