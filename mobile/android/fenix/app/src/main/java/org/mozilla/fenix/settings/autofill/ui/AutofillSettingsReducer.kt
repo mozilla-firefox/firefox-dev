@@ -59,6 +59,7 @@ internal fun autofillSettingsReducer(state: AutofillSettingsState, action: Autof
         AddCardClicked,
         SyncAddressesAcrossDevicesClicked,
         SyncCardsAcrossDevicesClicked,
+        SyncReconnectClicked,
         ManageAddressesClicked,
         ManageCreditCardsClicked -> state
     }
