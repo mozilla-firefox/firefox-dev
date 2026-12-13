@@ -21,13 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
 import mozilla.components.compose.base.annotation.FlexibleWindowPreview
 import mozilla.components.compose.base.button.IconButton
 import mozilla.components.compose.base.list.IconListItem
@@ -49,11 +48,10 @@ import org.mozilla.fenix.theme.FirefoxTheme
 
 @Composable
 internal fun AutofillSettingsScreen(
-    buildStore: (NavHostController) -> AutofillSettingsStore,
+    buildStore: () -> AutofillSettingsStore,
     accountManager: FxaAccountManager?,
 ) {
-    val navController = rememberNavController()
-    val store = buildStore(navController)
+    val store = remember { buildStore() }
     val state by store.stateFlow.collectAsState()
 
     DisposableEffect(Unit) {
@@ -336,7 +334,7 @@ private fun AutofillSettingsScreenPreview(
     @PreviewParameter(AutofillSettingsScreenPreviewProvider::class)
     state: ThemedValue<AutofillSettingsScreenPreviewState>
 ) {
-    val store = { _: NavHostController ->
+    val store = {
         AutofillSettingsStore(
             initialState =
                 AutofillSettingsState.default.copy(
