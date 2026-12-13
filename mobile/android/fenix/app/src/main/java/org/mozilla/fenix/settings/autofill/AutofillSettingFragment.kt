@@ -193,6 +193,15 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
                         syncEnginesStatus.getOrElse(engine) { false }
                     }
                 }
+                val syncAddresses = isSyncEngineEnabled(SyncEngine.Addresses)
+                val syncCreditCards = isSyncEngineEnabled(SyncEngine.CreditCards)
+                val accountManager = requireComponents.backgroundServices.accountManager
+                val accountAuthState =
+                    when {
+                        accountManager.accountNeedsReauth() -> AccountAuthState.NeedsReauthentication
+                        accountManager.authenticatedAccount() != null -> AccountAuthState.Authenticated
+                        else -> AccountAuthState.LoggedOut
+                    }
                 val isAddressFeatureEnabled = requireComponents.settings.addressFeature
                 val isAddressSyncEnabled = requireComponents.settings.isAddressSyncEnabled
                 val isCreditCardSecurityCodeEnabled = requireComponents.settings.isCreditCardSecurityCodeEnabled
@@ -204,14 +213,9 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
                                 requireComponents.settings.shouldAutofillCreditCardDetails,
                             shouldSaveCreditCardSecurityCode =
                                 requireComponents.settings.shouldSaveCreditCardSecurityCode,
-                            syncAddresses = isSyncEngineEnabled(SyncEngine.Addresses),
-                            syncCreditCards = isSyncEngineEnabled(SyncEngine.CreditCards),
-                            accountAuthState =
-                                if (requireComponents.settings.signedInFxaAccount) {
-                                    AccountAuthState.Authenticated
-                                } else {
-                                    AccountAuthState.LoggedOut
-                                },
+                            syncAddresses = syncAddresses,
+                            syncCreditCards = syncCreditCards,
+                            accountAuthState = accountAuthState,
                             isAddressFeatureEnabled = isAddressFeatureEnabled,
                             isAddressSyncEnabled = isAddressSyncEnabled,
                             isCreditCardSecurityCodeEnabled = isCreditCardSecurityCodeEnabled,
@@ -220,6 +224,9 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
                         AutofillSettingsStore(
                             initialState =
                                 it.copy(
+                                    syncAddresses = syncAddresses,
+                                    syncCreditCards = syncCreditCards,
+                                    accountAuthState = accountAuthState,
                                     isAddressFeatureEnabled = isAddressFeatureEnabled,
                                     isAddressSyncEnabled = isAddressSyncEnabled,
                                     isCreditCardSecurityCodeEnabled = isCreditCardSecurityCodeEnabled,
