@@ -13,6 +13,7 @@ permalink: /changelog/
   * `error_style.css` no longer offsets `#errorPageContainer` with `translateY(var(--moz-background-height))` or the extra `padding-top` on tall tablets. The container now fills the viewport (`min-height: 100%` with `box-sizing: border-box`) and centers its content vertically, and the illustration shrinks to at most 96px tall when the viewport is 480px tall or less. [Bug 2067810](https://bugzilla.mozilla.org/show_bug.cgi?id=2067810)
   * ⚠️ **Breaking change**: `error_page_js.html` now shows the illustration in an `<img id="errorImage">` instead of an `<iframe>`. Apps that ship their own `error_style.css` for this page should check their `#errorImage` rules, which now apply to an `<img>`. [Bug 2067810](https://bugzilla.mozilla.org/show_bug.cgi?id=2067810)
 * **compose-base**
+  * 🆕 Added `TopAppBar`, a top app bar with an up navigation button, a single line heading title, trailing actions, window insets that default to none and a multi-select mode that shows a selection title in the primary colors, and `TopAppBarIconButton` for its actions. [Bug 2104766](https://bugzilla.mozilla.org/show_bug.cgi?id=2104766)
   * 🆕 Added an `AcornTheme` overload that takes a `Theme` and applies its colors, color scheme and gradients. [Bug 2101359](https://bugzilla.mozilla.org/show_bug.cgi?id=2101359)
   * ⚠️ **Behavior change**: `StatusBadge(status: String, ...)` no longer uppercases `status`. Pass a string that is already cased for display. [Bug 2092187](https://bugzilla.mozilla.org/show_bug.cgi?id=2092187)
 * **feature-prompts**
