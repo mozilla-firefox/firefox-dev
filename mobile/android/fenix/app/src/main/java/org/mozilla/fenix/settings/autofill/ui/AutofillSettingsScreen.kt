@@ -51,6 +51,7 @@ import org.mozilla.fenix.theme.FirefoxTheme
 internal fun AutofillSettingsScreen(
     buildStore: (NavHostController) -> AutofillSettingsStore,
     accountManager: FxaAccountManager?,
+    isAddressFeatureEnabled: Boolean,
     isAddressSyncEnabled: Boolean,
 ) {
     val navController = rememberNavController()
@@ -79,20 +80,22 @@ internal fun AutofillSettingsScreen(
 
     Scaffold(
         topBar = {
-            AutofillSettingsTopBar(store)
+            AutofillSettingsTopBar(store, isAddressFeatureEnabled)
         },
         contentWindowInsets = WindowInsets(0.dp),
     ) { paddingValues ->
         Column(modifier = Modifier.padding(paddingValues).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static100))
 
-            AutofillSettingsAddressSection(store, isAddressSyncEnabled)
+            if (isAddressFeatureEnabled) {
+                AutofillSettingsAddressSection(store, isAddressSyncEnabled)
 
-            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 
-            HorizontalDivider()
+                HorizontalDivider()
 
-            Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
+                Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static300))
+            }
 
             AutofillSettingsCreditCardSection(store)
         }
@@ -100,7 +103,10 @@ internal fun AutofillSettingsScreen(
 }
 
 @Composable
-private fun AutofillSettingsTopBar(store: AutofillSettingsStore) {
+private fun AutofillSettingsTopBar(
+    store: AutofillSettingsStore,
+    isAddressFeatureEnabled: Boolean,
+) {
     TopAppBar(
         windowInsets =
             WindowInsets(
@@ -109,7 +115,12 @@ private fun AutofillSettingsTopBar(store: AutofillSettingsStore) {
             ),
         title = {
             Text(
-                text = stringResource(R.string.preferences_autofill),
+                text =
+                    if (isAddressFeatureEnabled) {
+                        stringResource(R.string.preferences_autofill)
+                    } else {
+                        stringResource(R.string.preferences_credit_cards_2)
+                    },
                 style = FirefoxTheme.typography.headline5,
             )
         },
@@ -282,6 +293,7 @@ private fun AutofillSettingsScreenPreview(
         AutofillSettingsScreen(
             buildStore = store,
             accountManager = null,
+            isAddressFeatureEnabled = true,
             isAddressSyncEnabled = true,
         )
     }

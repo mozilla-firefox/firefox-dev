@@ -4,7 +4,10 @@
 
 package org.mozilla.fenix.settings.autofill.ui
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -46,7 +49,38 @@ class AutofillSettingsScreenTest {
         assertEquals(listOf(ManageAddressesClicked), dispatchedActions)
     }
 
-    private fun setContent(initialState: AutofillSettingsState = AutofillSettingsState.default) {
+    @Test
+    fun `GIVEN the address feature is enabled WHEN the screen is displayed THEN the autofill title and addresses section are shown`() {
+        setContent(isAddressFeatureEnabled = true)
+
+        composeTestRule.onNodeWithText(testContext.getString(R.string.preferences_autofill)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(testContext.getString(R.string.preferences_addresses)).assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText(testContext.getString(R.string.preferences_addresses_save_and_autofill_addresses_2))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `GIVEN the address feature is disabled WHEN the screen is displayed THEN only the payment methods settings are shown`() {
+        setContent(isAddressFeatureEnabled = false)
+
+        composeTestRule.onNodeWithText(testContext.getString(R.string.preferences_autofill)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(testContext.getString(R.string.preferences_addresses)).assertDoesNotExist()
+        composeTestRule
+            .onNodeWithText(testContext.getString(R.string.preferences_addresses_save_and_autofill_addresses_2))
+            .assertDoesNotExist()
+        composeTestRule
+            .onAllNodesWithText(testContext.getString(R.string.preferences_credit_cards_2))
+            .assertCountEquals(2)
+        composeTestRule
+            .onNodeWithText(testContext.getString(R.string.preferences_credit_cards_save_and_autofill_cards_2))
+            .assertIsDisplayed()
+    }
+
+    private fun setContent(
+        initialState: AutofillSettingsState = AutofillSettingsState.default,
+        isAddressFeatureEnabled: Boolean = true,
+    ) {
         val store =
             AutofillSettingsStore(
                 initialState = initialState,
@@ -61,6 +95,7 @@ class AutofillSettingsScreenTest {
             AutofillSettingsScreen(
                 buildStore = { store },
                 accountManager = null,
+                isAddressFeatureEnabled = isAddressFeatureEnabled,
                 isAddressSyncEnabled = true,
             )
         }
