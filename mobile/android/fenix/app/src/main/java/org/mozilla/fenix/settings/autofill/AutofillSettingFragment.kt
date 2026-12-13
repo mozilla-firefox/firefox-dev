@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
-import androidx.navigation.NavHostController
 import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
@@ -184,7 +183,7 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
     private fun autofillSettingsComposeView(): View =
         ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            val buildStore = { _: NavHostController ->
+            val buildStore = {
                 val syncEnginesStorage = SyncEnginesStorage(requireContext())
                 val syncEnginesStatus = syncEnginesStorage.getStatus()
                 val isSyncEngineEnabled = { engine: SyncEngine ->

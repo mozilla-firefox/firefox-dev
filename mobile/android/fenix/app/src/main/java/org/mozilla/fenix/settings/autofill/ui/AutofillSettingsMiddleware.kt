@@ -16,11 +16,10 @@ import mozilla.components.lib.state.Store
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import mozilla.components.service.sync.autofill.AutofillCreditCardsAddressesStorage
 import org.mozilla.fenix.settings.autofill.AutofillScreenDestination
-import org.mozilla.fenix.settings.logins.ui.LoginsAction
 import org.mozilla.fenix.utils.Settings
 
 /**
- * A middleware for handling side-effects in response to [LoginsAction]s.
+ * A middleware for handling side-effects in response to [AutofillSettingsAction]s.
  *
  * @param autofillSettingsStorage Storage layer for reading and writing addresses/cards.
  * @param accountManager The account manager that offers information on account auth state.
@@ -41,7 +40,7 @@ internal class AutofillSettingsMiddleware(
 ) : Middleware<AutofillSettingsState, AutofillSettingsAction> {
 
     private val scope = CoroutineScope(ioDispatcher)
-    private lateinit var observer: AccountObserver
+    private var observer: AccountObserver? = null
 
     override fun invoke(
         store: Store<AutofillSettingsState, AutofillSettingsAction>,
@@ -52,7 +51,7 @@ internal class AutofillSettingsMiddleware(
 
         when (action) {
             is InitializeAddressesAndCreditCards -> {
-                store.registerObserverForAccountChanges(accountManager)
+                store.registerObserverForAccountChanges()
                 store.loadAddressesAndCreditCards()
             }
             is AddAddressClicked -> {
@@ -96,7 +95,8 @@ internal class AutofillSettingsMiddleware(
                 goToScreen(AutofillScreenDestination.MANAGE_CREDIT_CARDS)
             }
             is ViewDisposed -> {
-                accountManager.unregister(observer)
+                observer?.let { accountManager.unregister(it) }
+                observer = null
             }
             is UpdateAddresses,
             is UpdateCreditCards,
@@ -114,10 +114,12 @@ internal class AutofillSettingsMiddleware(
         dispatch(UpdateCreditCards(creditCards = creditCards))
     }
 
-    private fun Store<AutofillSettingsState, AutofillSettingsAction>.registerObserverForAccountChanges(
-        accountManager: FxaAccountManager
-    ) = scope.launch {
-        observer =
+    private fun Store<AutofillSettingsState, AutofillSettingsAction>.registerObserverForAccountChanges() {
+        if (observer != null) {
+            return
+        }
+
+        val accountObserver =
             object : AccountObserver {
                 override fun onAuthenticated(account: OAuthAccount, authType: AuthType) {
                     dispatch(AccountAuthenticationAction.Authenticated)
@@ -132,6 +134,7 @@ internal class AutofillSettingsMiddleware(
                 }
             }
 
-        accountManager.register(observer)
+        observer = accountObserver
+        accountManager.register(accountObserver)
     }
 }

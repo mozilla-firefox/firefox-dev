@@ -5,12 +5,17 @@
 package org.mozilla.fenix.settings.autofill.ui
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import mozilla.components.concept.storage.Address
 import mozilla.components.concept.storage.CreditCard
+import mozilla.components.concept.sync.AccountObserver
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import mozilla.components.service.sync.autofill.AutofillCreditCardsAddressesStorage
 import mozilla.components.support.test.robolectric.testContext
@@ -170,6 +175,21 @@ class AutofillSettingsMiddlewareTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             assertEquals(listOf(AutofillScreenDestination.ACCOUNT_PROBLEM), destinations)
+        }
+
+    @Test
+    fun `WHEN the view is disposed before any coroutine runs THEN the registered account observer is unregistered`() =
+        runTest(testDispatcher) {
+            val registered = slot<AccountObserver>()
+            val unregistered = slot<AccountObserver>()
+            every { accountManager.register(capture(registered)) } just Runs
+            every { accountManager.unregister(capture(unregistered)) } just Runs
+            val store = buildMiddleware().makeStore()
+
+            store.dispatch(ViewDisposed)
+
+            assertTrue(registered.isCaptured)
+            assertEquals(registered.captured, unregistered.captured)
         }
 
     private fun buildMiddleware() =
