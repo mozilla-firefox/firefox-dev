@@ -220,6 +220,7 @@ class AutofillSettingFragment : BiometricPromptPreferenceFragment(), SystemInset
                     AutofillSettingsScreen(
                         buildStore = buildStore,
                         accountManager = requireComponents.backgroundServices.accountManager,
+                        isAddressFeatureEnabled = requireComponents.settings.addressFeature,
                         isAddressSyncEnabled = requireComponents.settings.isAddressSyncEnabled,
                     )
                 }
