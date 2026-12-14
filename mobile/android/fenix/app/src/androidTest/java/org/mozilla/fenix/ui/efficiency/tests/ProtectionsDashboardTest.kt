@@ -5,6 +5,7 @@
 package org.mozilla.fenix.ui.efficiency.tests
 
 import org.junit.Test
+import org.mozilla.fenix.components.appstate.AppAction.BlockedTrackersAction
 import org.mozilla.fenix.customannotations.Critical
 import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.helpers.AppAndSystemHelper.bringAppToForeground
@@ -12,6 +13,7 @@ import org.mozilla.fenix.helpers.AppAndSystemHelper.putAppToBackground
 import org.mozilla.fenix.helpers.TestAssetHelper.enhancedTrackingProtectionAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.getGenericAsset
 import org.mozilla.fenix.helpers.TestAssetHelper.pinnedTrackersAsset
+import org.mozilla.fenix.helpers.TestAssetHelper.waitingTime
 import org.mozilla.fenix.helpers.TestHelper.appContext
 import org.mozilla.fenix.helpers.TestHelper.closeApp
 import org.mozilla.fenix.helpers.TestHelper.restartApp
@@ -104,5 +106,18 @@ class ProtectionsDashboardTest : BaseTest() {
                     ProtectionsDashboardSelectors.FINGERPRINTERS_CATEGORY,
                 )
         }
+    }
+
+    @Test
+    fun verifyBlockedTrackersDashboardZeroStateTest() {
+        clearTrackingProtectionData()
+
+        appContext.components.appStore.dispatch(BlockedTrackersAction.ClearTrackerCategoryHosts)
+
+        on.tabDrawer.navigateToPage()
+        on.tabDrawer.mozVerify(TabDrawerSelectors.TRACKERS_BLOCKED_DASHBOARD_EMPTY_PILL, timeout = waitingTime)
+        on.tabDrawer.openTrackersBlockedDashboard()
+
+        protectionsDashboard.verifyZeroStateElements()
     }
 }
