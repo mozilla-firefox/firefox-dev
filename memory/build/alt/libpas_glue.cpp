@@ -1,0 +1,447 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+// mozmemory API (malloc_decls.h) implemented on top of WebKit's libpas, built
+// as WebKit builds it for bmalloc (PAS_BMALLOC=1). This file stands in for the
+// parts of WebKit's bmalloc that libpas expects (g_config, the SystemHeap
+// hooks) and drives libpas the way bmalloc/bmalloc.cpp does.
+//
+// Every moz arena gets its own libpas auxiliary (primitive) heap, the same
+// mechanism bmalloc uses for its Gigacage heaps. libpas cannot destroy a heap,
+// so a disposed arena's heap is reused by the next arena; the scavenger
+// returns its free pages like any other.
+
+#include <atomic>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#ifdef XP_WIN
+#  include <intrin.h>
+#  include <process.h>
+#else
+#  include <pthread.h>
+#  include <unistd.h>
+#endif
+
+#include "AltCommon.h"
+#include "mozilla/Attributes.h"
+#include "mozilla/Likely.h"
+
+// libpas headers include <stdatomic.h> and the system headers above, which
+// must not end up inside the extern "C" blocks below.
+#include <stdatomic.h>
+
+extern "C" {
+#include "bmalloc_heap.h"
+#include "bmalloc_heap_inlines.h"
+#include "bmalloc_heap_innards.h"
+#include "bmalloc_heap_ref.h"
+#include "bmalloc_heap_utils.h"
+#include "bmalloc_type.h"
+#include "pas_all_heaps.h"
+#include "pas_epoch.h"
+#include "pas_heap_lock.h"
+#include "pas_heap_summary.h"
+#include "pas_page_sharing_pool.h"
+#include "pas_runtime_config.h"
+#include "pas_scavenger.h"
+#include "pas_segregated_heap.h"
+#include "pas_system_heap.h"
+#include "pas_thread_local_cache.h"
+#include "pas_utility_heap.h"
+}
+
+using namespace mozilla::alt;
+
+// WebKit keeps libpas' runtime configuration in WTF's g_config.
+extern "C" {
+alignas(16) Slot g_config[PAS_RUNTIME_CONFIG_RESERVED_SLOTS];
+}
+
+// WebKit's SystemHeap, which diverts bmalloc to system malloc when requested
+// through the environment. Like WebKit by default, it is never enabled here.
+extern "C" {
+bool pas_system_heap_is_enabled(pas_heap_config_kind) { return false; }
+bool pas_system_heap_should_supplant_bmalloc(pas_heap_config_kind) {
+  return false;
+}
+void* pas_system_heap_malloc(size_t) { MOZ_CRASH("no system heap"); }
+void* pas_system_heap_memalign(size_t, size_t) { MOZ_CRASH("no system heap"); }
+void* pas_system_heap_realloc(void*, size_t) { MOZ_CRASH("no system heap"); }
+void* pas_system_heap_malloc_untagged(size_t) { MOZ_CRASH("no system heap"); }
+void* pas_system_heap_memalign_untagged(size_t, size_t) {
+  MOZ_CRASH("no system heap");
+}
+void* pas_system_heap_realloc_untagged(void*, size_t) {
+  MOZ_CRASH("no system heap");
+}
+void pas_system_heap_free(void*) { MOZ_CRASH("no system heap"); }
+}
+
+namespace {
+
+inline size_t OwnedSize(const void* aPtr) {
+  return aPtr ? bmalloc_get_allocation_size(const_cast<void*>(aPtr)) : 0;
+}
+
+constexpr size_t kMaxArenas = 1024;
+
+// libpas keeps pointers to the type and heap ref, so slots never move.
+struct Arena {
+  bmalloc_type mType;
+  pas_primitive_heap_ref mRef;
+  char mLabel[128];
+};
+
+Arena gArenas[kMaxArenas];
+StaticMutex gArenaLock;
+size_t gArenaCount = 1;  // Id 0 is the common heap.
+arena_id_t gFreeArenas[kMaxArenas];
+size_t gFreeArenaCount = 0;
+std::atomic<size_t> gLiveArenas{0};
+
+inline pas_primitive_heap_ref* RefForArena(arena_id_t aId) {
+  return aId && aId < kMaxArenas ? &gArenas[aId].mRef : nullptr;
+}
+
+void ScavengeThisThread() {
+  pas_thread_local_cache_shrink(pas_thread_local_cache_try_get(),
+                                pas_lock_is_not_held);
+}
+
+#if !defined(XP_DARWIN) && !defined(XP_WIN)
+// libpas starts its scavenger thread from within an allocation, e.g. while it
+// creates a thread's local cache. Firefox's pthread_create interposer
+// allocates, which would reenter libpas there, so start the thread from
+// outside libpas before the first allocation, and again after fork.
+std::atomic<bool> gScavengerNeedsStart{true};
+
+MOZ_NEVER_INLINE void StartScavenger() {
+  gScavengerNeedsStart.store(false, std::memory_order_relaxed);
+  if (pas_scavenger_did_create_eligible()) {
+    pas_scavenger_notify_eligibility_if_needed();
+  }
+}
+
+inline void EnsureScavenger() {
+  if (MOZ_UNLIKELY(gScavengerNeedsStart.load(std::memory_order_relaxed))) {
+    StartScavenger();
+  }
+}
+#elif defined(XP_DARWIN)
+// libpas would start its scavenger thread during the first allocations. Once a
+// process has had a second thread, the objc runtime aborts on +initialize in
+// its fork() children, which breaks crashhelper's daemonize(). Hold the thread
+// back until XPCOM starts, see jemalloc_set_main_thread.
+std::atomic<bool> gScavengerNeedsSuspend{true};
+std::atomic<bool> gScavengerSuspended{false};
+
+MOZ_NEVER_INLINE void SuspendScavenger() {
+  if (gScavengerNeedsSuspend.exchange(false)) {
+    pas_scavenger_suspend();
+    gScavengerSuspended.store(true);
+  }
+}
+
+inline void EnsureScavenger() {
+  if (MOZ_UNLIKELY(gScavengerNeedsSuspend.load(std::memory_order_relaxed))) {
+    SuspendScavenger();
+  }
+}
+#else
+inline void EnsureScavenger() {}
+#endif
+
+// libpas' inline paths round sizes close to SIZE_MAX into the smallest size
+// class instead of failing.
+inline bool TooLarge(size_t aSize) { return MOZ_UNLIKELY(aSize > PTRDIFF_MAX); }
+
+}  // namespace
+
+MOZ_MEMORY_API void* malloc_impl(size_t aSize) {
+  EnsureScavenger();
+  if (TooLarge(aSize)) {
+    return nullptr;
+  }
+  return bmalloc_try_allocate_inline(aSize);
+}
+
+MOZ_MEMORY_API void* calloc_impl(size_t aNum, size_t aSize) {
+  EnsureScavenger();
+  size_t total;
+  if (__builtin_mul_overflow(aNum, aSize, &total) || TooLarge(total)) {
+    return nullptr;
+  }
+  return bmalloc_try_allocate_zeroed_inline(total);
+}
+
+MOZ_MEMORY_API void free_impl(void* aPtr) {
+  if (!aPtr || bmalloc_try_deallocate_inline_only(aPtr) ||
+      bmalloc_try_deallocate_casual(aPtr)) {
+    return;
+  }
+  ForeignFree(aPtr);
+}
+
+MOZ_MEMORY_API void* realloc_impl(void* aPtr, size_t aSize) {
+  EnsureScavenger();
+  if (TooLarge(aSize)) {
+    return nullptr;
+  }
+  if (!aPtr || OwnedSize(aPtr)) {
+    return bmalloc_try_reallocate_inline(aPtr, aSize,
+                                         pas_reallocate_free_if_successful);
+  }
+  return ForeignRealloc(aPtr, aSize, malloc_impl);
+}
+
+MOZ_MEMORY_API void* memalign_impl(size_t aAlignment, size_t aSize) {
+  EnsureScavenger();
+  if (TooLarge(aSize)) {
+    return nullptr;
+  }
+  if (aAlignment < sizeof(void*)) {
+    aAlignment = sizeof(void*);
+  }
+  return bmalloc_try_allocate_with_alignment_inline(aSize, aAlignment);
+}
+
+ALT_DEFINE_MEMALIGN_VARIANTS()
+
+MOZ_MEMORY_API size_t malloc_usable_size_impl(usable_ptr_t aPtr) {
+  return OwnedSize(aPtr);
+}
+
+// libpas has no public size-class rounding.
+MOZ_MEMORY_API size_t malloc_good_size_impl(size_t aSize) { return aSize; }
+
+MOZ_JEMALLOC_API arena_id_t
+moz_create_arena_with_params(arena_params_t* aParams) {
+  gLiveArenas.fetch_add(1, std::memory_order_relaxed);
+  gArenaLock.Lock();
+  arena_id_t id = 0;
+  if (gFreeArenaCount) {
+    id = gFreeArenas[--gFreeArenaCount];
+  } else if (gArenaCount < kMaxArenas) {
+    id = gArenaCount++;
+    Arena& arena = gArenas[id];
+    snprintf(arena.mLabel, sizeof(arena.mLabel), "%s",
+             aParams && aParams->mLabel ? aParams->mLabel : "moz_arena");
+    arena.mType = BMALLOC_TYPE_INITIALIZER(1, 1, arena.mLabel);
+    arena.mRef = BMALLOC_AUXILIARY_HEAP_REF_INITIALIZER(&arena.mType);
+  }
+  gArenaLock.Unlock();
+  return id;
+}
+
+MOZ_JEMALLOC_API void moz_dispose_arena(arena_id_t aId) {
+  gLiveArenas.fetch_sub(1, std::memory_order_relaxed);
+  if (!RefForArena(aId)) {
+    return;
+  }
+  gArenaLock.Lock();
+  gFreeArenas[gFreeArenaCount++] = aId;
+  gArenaLock.Unlock();
+}
+
+MOZ_JEMALLOC_API void* moz_arena_malloc(arena_id_t aId, size_t aSize) {
+  EnsureScavenger();
+  if (TooLarge(aSize)) {
+    return nullptr;
+  }
+  if (pas_primitive_heap_ref* ref = RefForArena(aId)) {
+    return bmalloc_try_allocate_auxiliary_inline(ref, aSize);
+  }
+  return malloc_impl(aSize);
+}
+
+MOZ_JEMALLOC_API void* moz_arena_calloc(arena_id_t aId, size_t aNum,
+                                        size_t aSize) {
+  EnsureScavenger();
+  pas_primitive_heap_ref* ref = RefForArena(aId);
+  if (!ref) {
+    return calloc_impl(aNum, aSize);
+  }
+  size_t total;
+  if (__builtin_mul_overflow(aNum, aSize, &total) || TooLarge(total)) {
+    return nullptr;
+  }
+  return bmalloc_try_allocate_auxiliary_zeroed_inline(ref, total);
+}
+
+MOZ_JEMALLOC_API void* moz_arena_realloc(arena_id_t aId, void* aPtr,
+                                         size_t aSize) {
+  EnsureScavenger();
+  pas_primitive_heap_ref* ref = RefForArena(aId);
+  if (!ref) {
+    return realloc_impl(aPtr, aSize);
+  }
+  if (TooLarge(aSize)) {
+    return nullptr;
+  }
+  if (!aPtr || OwnedSize(aPtr)) {
+    return bmalloc_try_reallocate_auxiliary_inline(
+        aPtr, ref, aSize, pas_reallocate_free_if_successful);
+  }
+  return ForeignRealloc(aPtr, aSize, [ref](size_t aN) {
+    return bmalloc_try_allocate_auxiliary_inline(ref, aN);
+  });
+}
+
+MOZ_JEMALLOC_API void moz_arena_free(arena_id_t, void* aPtr) {
+  free_impl(aPtr);
+}
+
+MOZ_JEMALLOC_API void* moz_arena_memalign(arena_id_t aId, size_t aAlignment,
+                                          size_t aSize) {
+  EnsureScavenger();
+  pas_primitive_heap_ref* ref = RefForArena(aId);
+  if (!ref) {
+    return memalign_impl(aAlignment, aSize);
+  }
+  if (TooLarge(aSize)) {
+    return nullptr;
+  }
+  if (aAlignment < sizeof(void*)) {
+    aAlignment = sizeof(void*);
+  }
+  return bmalloc_try_allocate_auxiliary_with_alignment_inline(ref, aSize,
+                                                              aAlignment);
+}
+
+namespace {
+
+// Includes libpas' own utility heap so that heap-allocated covers everything
+// libpas has handed out.
+pas_heap_summary HeapSummary() {
+  pas_heap_lock_lock();
+  pas_heap_summary summary = pas_heap_summary_add(
+      pas_all_heaps_compute_total_non_utility_summary(),
+      pas_segregated_heap_compute_summary(&pas_utility_segregated_heap));
+  pas_heap_lock_unlock();
+  return summary;
+}
+
+}  // namespace
+
+MOZ_JEMALLOC_API void jemalloc_stats_internal(jemalloc_stats_t* aStats,
+                                              jemalloc_bin_stats_t*) {
+  if (!aStats) {
+    return;
+  }
+  memset(aStats, 0, sizeof(*aStats));
+  pas_heap_summary s = HeapSummary();
+  aStats->narenas = 1 + gLiveArenas.load(std::memory_order_relaxed);
+  aStats->page_size = PageSize();
+  aStats->real_page_size = PageSize();
+  aStats->mapped = s.committed + s.decommitted;
+  aStats->allocated = s.allocated;
+  aStats->waste = s.free_ineligible_for_decommit;
+  aStats->pages_dirty = s.free_eligible_for_decommit;
+  aStats->pages_madvised = s.decommitted;
+  aStats->bookkeeping = s.meta;
+  aStats->bin_unused = s.cached;
+}
+
+MOZ_JEMALLOC_API size_t jemalloc_stats_num_bins() { return 0; }
+
+MOZ_JEMALLOC_API void jemalloc_stats_lite(jemalloc_stats_lite_t* aStats) {
+  if (!aStats) {
+    return;
+  }
+  aStats->allocated_bytes = HeapSummary().allocated;
+  aStats->num_operations = 0;
+}
+
+MOZ_JEMALLOC_API void jemalloc_set_main_thread() {
+#ifdef XP_DARWIN
+  EnsureScavenger();
+  if (gScavengerSuspended.exchange(false)) {
+    pas_scavenger_resume();
+  }
+#endif
+}
+
+// Same as bmalloc::api::scavenge().
+MOZ_JEMALLOC_API void jemalloc_purge_freed_pages() {
+  pas_scavenger_run_synchronously_now();
+  ScavengeThisThread();
+}
+
+MOZ_JEMALLOC_API void jemalloc_free_dirty_pages() {
+  jemalloc_purge_freed_pages();
+}
+
+// Only what the scavenger's own age policy would decommit on its next tick.
+MOZ_JEMALLOC_API void jemalloc_free_excess_dirty_pages() {
+  uint64_t epoch = pas_get_epoch();
+  pas_physical_page_sharing_pool_scavenge(
+      epoch > pas_scavenger_max_epoch_delta
+          ? epoch - pas_scavenger_max_epoch_delta
+          : PAS_EPOCH_MIN);
+}
+
+MOZ_JEMALLOC_API void moz_set_max_dirty_page_modifier(int32_t) {}
+
+MOZ_JEMALLOC_API bool moz_enable_deferred_purge(bool) { return false; }
+
+MOZ_JEMALLOC_API may_purge_now_result_t moz_may_purge_now(bool, uint32_t,
+                                                          uint32_t,
+                                                          purge_keep_going_t,
+                                                          void*) {
+  return Done;
+}
+
+MOZ_JEMALLOC_API void jemalloc_reset_small_alloc_randomization(bool) {}
+
+MOZ_JEMALLOC_API void jemalloc_thread_local_arena(bool) {}
+
+MOZ_JEMALLOC_API void jemalloc_ptr_info(const void* aPtr,
+                                        jemalloc_ptr_info_t* aInfo) {
+  if (size_t size = OwnedSize(aPtr)) {
+    SetPtrInfo(aInfo, TagLiveAlloc, const_cast<void*>(aPtr), size);
+  } else {
+    SetPtrInfo(aInfo, TagUnknown, nullptr, 0);
+  }
+}
+
+ALT_DEFINE_PROFILER_CALLBACKS_STUB()
+
+#ifndef XP_WIN
+// libpas registers no fork handlers. Hold the heap lock across fork; the child
+// may not unlock a lock taken by the parent, so it reinitializes it, and as it
+// has no scavenger thread, lets the next allocation start one.
+namespace {
+pid_t gForkPid = -1;
+}
+
+extern "C" void _malloc_prefork(void) {
+  pas_heap_lock_lock();
+  gForkPid = getpid();
+}
+
+extern "C" void _malloc_postfork(void) {
+  if (getpid() == gForkPid) {
+    pas_heap_lock_unlock();
+  } else {
+    pas_lock_construct(&pas_heap_lock);
+    if (pas_scavenger_data* data = pas_scavenger_data_instance) {
+      pthread_mutex_init(&data->lock, nullptr);
+      pthread_cond_init(&data->cond, nullptr);
+    }
+    pas_scavenger_current_state = pas_scavenger_state_no_thread;
+#  ifndef XP_DARWIN
+    gScavengerNeedsStart.store(true, std::memory_order_relaxed);
+#  endif
+  }
+  gForkPid = -1;
+}
+
+#  ifndef XP_DARWIN
+// Zone.c calls the hooks above on macOS; elsewhere register them as
+// mozjemalloc does.
+[[maybe_unused]] static const int sAtFork =
+    pthread_atfork(_malloc_prefork, _malloc_postfork, _malloc_postfork);
+#  endif
+#endif
