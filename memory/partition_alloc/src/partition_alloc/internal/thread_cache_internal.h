@@ -349,7 +349,7 @@ class PA_COMPONENT_EXPORT(PARTITION_ALLOC) ThreadCache {
 
   static_assert(sizeof(Bucket) <= 2 * sizeof(void*), "Keep Bucket small.");
 
-  explicit ThreadCache(PartitionRoot* root);
+  ThreadCache(PartitionRoot* root, size_t index);
 
   static void* operator new(size_t count);
   static void operator delete(void* ptr);
@@ -374,9 +374,12 @@ class PA_COMPONENT_EXPORT(PARTITION_ALLOC) ThreadCache {
           reinterpret_cast<uintptr_t>(this) -
           offsetof(PartitionTls, thread_cache_storage));
     } else {
-      // With multiple slots, `this` is `&tls->thread_cache_storage[i]` for an
-      // `i` not stored in `ThreadCache`, so fall back to the TLS lookup.
-      return internal::GetTls();
+      // With multiple slots, `this` is `&tls->thread_cache_storage[index_]`.
+      // `GetTls()` would return the tombstone while `TlsDestructor()` runs.
+      return reinterpret_cast<PartitionTls*>(
+          reinterpret_cast<uintptr_t>(this) -
+          offsetof(PartitionTls, thread_cache_storage) -
+          index_ * internal::kThreadCacheStorageSize);
     }
   }
 
@@ -412,6 +415,8 @@ class PA_COMPONENT_EXPORT(PARTITION_ALLOC) ThreadCache {
   // concurrent updates from `SetLargestCachedSize()`.
   std::atomic<uint16_t> active_bucket_count_{0};
   std::atomic<bool> should_purge_;
+  // Index of this cache in `PartitionTls::thread_cache_storage`.
+  const uint8_t index_;
 #if PA_BUILDFLAG(HAS_64_BIT_POINTERS)
   const internal::PoolOffsetLookup offset_lookup_;
 #endif  // PA_BUILDFLAG(HAS_64_BIT_POINTERS)

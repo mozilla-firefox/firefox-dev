@@ -68,3 +68,17 @@ and x64 as in Chromium, but `PA_CONFIG(CAN_USE_ANDROID_FAST_TLS)` also needs
 
 This is Chromium's configuration for PartitionAlloc as malloc, except
 BackupRefPtr, which only protects Chromium's raw_ptr<T>.
+
+`ENABLE_AUTO_PARTITIONING` is set to 1 by hand in every
+`gen/*/partition_alloc/buildflags.h`, only for the four thread cache slots it
+allows per thread (`kMaxThreadCacheIndex`; Chromium ships with 1).
+The alloc-token partitioning it drives lives in the shim, which is not built;
+the glue gives slots 2 and 3 to SpiderMonkey's "JS malloc" arenas instead.
+
+With more than one thread cache slot, `ThreadCache::GetEnclosingTls()`
+upstream falls back to `GetTls()`, which returns the tombstone while
+`TlsDestructor()` tears the caches down, so thread exit crashes.
+`internal/thread_cache_internal.h` and `thread_cache.cc` are patched so each
+`ThreadCache` records its slot (`index_`, in existing padding) and computes
+its `PartitionTls` from it, as the single-slot case does. This is the only
+change to the vendored sources.
