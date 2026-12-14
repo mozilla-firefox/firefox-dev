@@ -159,6 +159,232 @@ if CONFIG["MOZ_ALT_ALLOCATOR"] == "jemalloc5":
     ]
     if CONFIG["OS_TARGET"] == "WINNT":
         LOCAL_INCLUDES += ["/memory/jemalloc5/include/msvc_compat"]
+elif CONFIG["MOZ_ALT_ALLOCATOR"] == "libpas":
+    libpas_flags = [
+        "-D_GNU_SOURCE",
+        "-DPAS_BMALLOC=1",
+        "-DPAS_BMALLOC_HIDDEN=1",
+        "-DNDEBUG",
+        "-Wno-unused-parameter",
+        "-Wno-unused-function",
+        "-Wno-sign-compare",
+        "-Wno-missing-field-initializers",
+        "-Wno-cast-align",
+        # PAS_ASSERT(!"...") in libpas headers.
+        "-Wno-string-conversion",
+        # As WebKit's CMake ports define it, so that BEXPORT does not become
+        # dllimport on Windows.
+        "-DBUILDING_bmalloc",
+    ]
+    if CONFIG["OS_TARGET"] == "Darwin":
+        # pas_lock.h uses os_unfair_lock_lock_with_flags (macOS 15+) as WebKit
+        # does with the public SDK, so this build needs macOS 15 to run. It also
+        # defines the OS_UNFAIR_LOCK_* flags that newer SDKs define too.
+        libpas_flags += [
+            "-Wno-error=unguarded-availability-new",
+            "-Wno-macro-redefined",
+        ]
+    if CONFIG["TARGET_CPU"] == "x86_64":
+        # Inline CMPXCHG16B for libpas' pair atomics, as WebKit's Windows build
+        # does; elsewhere WebKit would link libatomic.
+        libpas_flags += ["-mcx16"]
+    if CONFIG["CC_TYPE"] == "clang-cl":
+        # Overrides the compiler's own -Xclang -std=gnu17 for C.
+        libpas_cxx_std = ["-Xclang", "-std=c++23"]
+        libpas_c_as_cxx = ["-TP"]
+    else:
+        libpas_cxx_std = ["-std=gnu++23"]
+        libpas_c_as_cxx = ["-x", "c++"]
+    # Compiled as C++, as WebKit's bmalloc CMakeLists does: they use
+    # compound-literal field access in file-scope initializers.
+    libpas_cxx_sources = [
+        "/memory/libpas/src/libpas/bmalloc_heap.c",
+        "/memory/libpas/src/libpas/bmalloc_heap_config.c",
+        "/memory/libpas/src/libpas/bmalloc_heap_flex.c",
+        "/memory/libpas/src/libpas/bmalloc_heap_iso.c",
+        "/memory/libpas/src/libpas/bmalloc_heap_utils.c",
+        "/memory/libpas/src/libpas/jit_heap.c",
+        "/memory/libpas/src/libpas/marked_block_heap.c",
+        "/memory/libpas/src/libpas/marked_block_heap_config.c",
+        "/memory/libpas/src/libpas/pas_bitfit_page_config_kind.c",
+        "/memory/libpas/src/libpas/pas_heap_config_kind.c",
+        "/memory/libpas/src/libpas/pas_prefault_supply.c",
+        "/memory/libpas/src/libpas/pas_segregated_page_config_kind.c",
+        "/memory/libpas/src/libpas/tagged_bmalloc_heap.c",
+        "/memory/libpas/src/libpas/tagged_bmalloc_heap_config.c",
+        "/memory/libpas/src/libpas/tagged_bmalloc_heap_utils.c",
+    ]
+    libpas_c_sources = [
+        "/memory/libpas/src/libpas/bmalloc_type.c",
+        "/memory/libpas/src/libpas/hotbit_heap.c",
+        "/memory/libpas/src/libpas/hotbit_heap_config.c",
+        "/memory/libpas/src/libpas/iso_heap.c",
+        "/memory/libpas/src/libpas/iso_heap_config.c",
+        "/memory/libpas/src/libpas/iso_test_heap.c",
+        "/memory/libpas/src/libpas/iso_test_heap_config.c",
+        "/memory/libpas/src/libpas/jit_heap_config.c",
+        "/memory/libpas/src/libpas/minalign32_heap.c",
+        "/memory/libpas/src/libpas/minalign32_heap_config.c",
+        "/memory/libpas/src/libpas/pagesize64k_heap.c",
+        "/memory/libpas/src/libpas/pagesize64k_heap_config.c",
+        "/memory/libpas/src/libpas/pas_alignment.c",
+        "/memory/libpas/src/libpas/pas_all_heaps.c",
+        "/memory/libpas/src/libpas/pas_allocation_callbacks.c",
+        "/memory/libpas/src/libpas/pas_allocation_result.c",
+        "/memory/libpas/src/libpas/pas_baseline_allocator.c",
+        "/memory/libpas/src/libpas/pas_baseline_allocator_table.c",
+        "/memory/libpas/src/libpas/pas_basic_heap_config_enumerator_data.c",
+        "/memory/libpas/src/libpas/pas_bitfit_allocator.c",
+        "/memory/libpas/src/libpas/pas_bitfit_directory.c",
+        "/memory/libpas/src/libpas/pas_bitfit_heap.c",
+        "/memory/libpas/src/libpas/pas_bitfit_page.c",
+        "/memory/libpas/src/libpas/pas_bitfit_size_class.c",
+        "/memory/libpas/src/libpas/pas_bitfit_view.c",
+        "/memory/libpas/src/libpas/pas_bootstrap_free_heap.c",
+        "/memory/libpas/src/libpas/pas_bootstrap_heap_page_provider.c",
+        "/memory/libpas/src/libpas/pas_coalign.c",
+        "/memory/libpas/src/libpas/pas_commit_span.c",
+        "/memory/libpas/src/libpas/pas_committed_pages_vector.c",
+        "/memory/libpas/src/libpas/pas_compact_bootstrap_free_heap.c",
+        "/memory/libpas/src/libpas/pas_compact_expendable_memory.c",
+        "/memory/libpas/src/libpas/pas_compact_heap_reservation.c",
+        "/memory/libpas/src/libpas/pas_compact_large_utility_free_heap.c",
+        "/memory/libpas/src/libpas/pas_compute_summary_object_callbacks.c",
+        "/memory/libpas/src/libpas/pas_condition.c",
+        "/memory/libpas/src/libpas/pas_create_basic_heap_page_caches_with_reserved_memory.c",
+        "/memory/libpas/src/libpas/pas_deallocate.c",
+        "/memory/libpas/src/libpas/pas_debug_spectrum.c",
+        "/memory/libpas/src/libpas/pas_deferred_decommit_log.c",
+        "/memory/libpas/src/libpas/pas_designated_intrinsic_heap.c",
+        "/memory/libpas/src/libpas/pas_dyld_state.c",
+        "/memory/libpas/src/libpas/pas_dynamic_primitive_heap_map.c",
+        "/memory/libpas/src/libpas/pas_ensure_heap_forced_into_reserved_memory.c",
+        "/memory/libpas/src/libpas/pas_ensure_heap_with_page_caches.c",
+        "/memory/libpas/src/libpas/pas_enumerable_page_malloc.c",
+        "/memory/libpas/src/libpas/pas_enumerable_range_list.c",
+        "/memory/libpas/src/libpas/pas_enumerate_bitfit_heaps.c",
+        "/memory/libpas/src/libpas/pas_enumerate_initially_unaccounted_pages.c",
+        "/memory/libpas/src/libpas/pas_enumerate_large_heaps.c",
+        "/memory/libpas/src/libpas/pas_enumerate_segregated_heaps.c",
+        "/memory/libpas/src/libpas/pas_enumerate_unaccounted_pages_as_meta.c",
+        "/memory/libpas/src/libpas/pas_enumerator.c",
+        "/memory/libpas/src/libpas/pas_enumerator_region.c",
+        "/memory/libpas/src/libpas/pas_epoch.c",
+        "/memory/libpas/src/libpas/pas_exclusive_view_template_memo_table.c",
+        "/memory/libpas/src/libpas/pas_expendable_memory.c",
+        "/memory/libpas/src/libpas/pas_extended_gcd.c",
+        "/memory/libpas/src/libpas/pas_fast_large_free_heap.c",
+        "/memory/libpas/src/libpas/pas_fast_megapage_cache.c",
+        "/memory/libpas/src/libpas/pas_fast_megapage_table.c",
+        "/memory/libpas/src/libpas/pas_fd_stream.c",
+        "/memory/libpas/src/libpas/pas_free_granules.c",
+        "/memory/libpas/src/libpas/pas_futex.c",
+        "/memory/libpas/src/libpas/pas_heap.c",
+        "/memory/libpas/src/libpas/pas_heap_config.c",
+        "/memory/libpas/src/libpas/pas_heap_config_utils.c",
+        "/memory/libpas/src/libpas/pas_heap_for_config.c",
+        "/memory/libpas/src/libpas/pas_heap_lock.c",
+        "/memory/libpas/src/libpas/pas_heap_ref.c",
+        "/memory/libpas/src/libpas/pas_heap_runtime_config.c",
+        "/memory/libpas/src/libpas/pas_heap_summary.c",
+        "/memory/libpas/src/libpas/pas_heap_table.c",
+        "/memory/libpas/src/libpas/pas_immortal_heap.c",
+        "/memory/libpas/src/libpas/pas_large_expendable_memory.c",
+        "/memory/libpas/src/libpas/pas_large_free_heap_deferred_commit_log.c",
+        "/memory/libpas/src/libpas/pas_large_free_heap_helpers.c",
+        "/memory/libpas/src/libpas/pas_large_heap.c",
+        "/memory/libpas/src/libpas/pas_large_heap_physical_page_sharing_cache.c",
+        "/memory/libpas/src/libpas/pas_large_map.c",
+        "/memory/libpas/src/libpas/pas_large_sharing_pool.c",
+        "/memory/libpas/src/libpas/pas_large_utility_free_heap.c",
+        "/memory/libpas/src/libpas/pas_lenient_compact_unsigned_ptr.c",
+        "/memory/libpas/src/libpas/pas_local_allocator.c",
+        "/memory/libpas/src/libpas/pas_local_allocator_scavenger_data.c",
+        "/memory/libpas/src/libpas/pas_local_view_cache.c",
+        "/memory/libpas/src/libpas/pas_lock.c",
+        "/memory/libpas/src/libpas/pas_lock_free_read_ptr_ptr_hashtable.c",
+        "/memory/libpas/src/libpas/pas_log.c",
+        "/memory/libpas/src/libpas/pas_malloc_stack_logging.c",
+        "/memory/libpas/src/libpas/pas_mar_registry.c",
+        "/memory/libpas/src/libpas/pas_mar_report_crash.c",
+        "/memory/libpas/src/libpas/pas_medium_megapage_cache.c",
+        "/memory/libpas/src/libpas/pas_megapage_cache.c",
+        "/memory/libpas/src/libpas/pas_monotonic_time.c",
+        "/memory/libpas/src/libpas/pas_mte.c",
+        "/memory/libpas/src/libpas/pas_mte_config.c",
+        "/memory/libpas/src/libpas/pas_page_base.c",
+        "/memory/libpas/src/libpas/pas_page_base_config.c",
+        "/memory/libpas/src/libpas/pas_page_header_table.c",
+        "/memory/libpas/src/libpas/pas_page_malloc.c",
+        "/memory/libpas/src/libpas/pas_page_sharing_participant.c",
+        "/memory/libpas/src/libpas/pas_page_sharing_pool.c",
+        "/memory/libpas/src/libpas/pas_payload_reservation_page_list.c",
+        "/memory/libpas/src/libpas/pas_physical_memory_transaction.c",
+        "/memory/libpas/src/libpas/pas_primitive_heap_ref.c",
+        "/memory/libpas/src/libpas/pas_probabilistic_guard_malloc_allocator.c",
+        "/memory/libpas/src/libpas/pas_process.c",
+        "/memory/libpas/src/libpas/pas_ptr_worklist.c",
+        "/memory/libpas/src/libpas/pas_race_test_hooks.c",
+        "/memory/libpas/src/libpas/pas_random.c",
+        "/memory/libpas/src/libpas/pas_red_black_tree.c",
+        "/memory/libpas/src/libpas/pas_redundant_local_allocator_node.c",
+        "/memory/libpas/src/libpas/pas_report_crash.c",
+        "/memory/libpas/src/libpas/pas_reserved_memory_provider.c",
+        "/memory/libpas/src/libpas/pas_root.c",
+        "/memory/libpas/src/libpas/pas_runtime_config.c",
+        "/memory/libpas/src/libpas/pas_scavenger.c",
+        "/memory/libpas/src/libpas/pas_segregated_directory.c",
+        "/memory/libpas/src/libpas/pas_segregated_exclusive_view.c",
+        "/memory/libpas/src/libpas/pas_segregated_heap.c",
+        "/memory/libpas/src/libpas/pas_segregated_page.c",
+        "/memory/libpas/src/libpas/pas_segregated_page_config.c",
+        "/memory/libpas/src/libpas/pas_segregated_size_directory.c",
+        "/memory/libpas/src/libpas/pas_segregated_view.c",
+        "/memory/libpas/src/libpas/pas_simple_free_heap_helpers.c",
+        "/memory/libpas/src/libpas/pas_simple_large_free_heap.c",
+        "/memory/libpas/src/libpas/pas_simple_type.c",
+        "/memory/libpas/src/libpas/pas_stats.c",
+        "/memory/libpas/src/libpas/pas_status_reporter.c",
+        "/memory/libpas/src/libpas/pas_stream.c",
+        "/memory/libpas/src/libpas/pas_string_stream.c",
+        "/memory/libpas/src/libpas/pas_thread.c",
+        "/memory/libpas/src/libpas/pas_thread_local_cache.c",
+        "/memory/libpas/src/libpas/pas_thread_local_cache_layout.c",
+        "/memory/libpas/src/libpas/pas_thread_local_cache_layout_node.c",
+        "/memory/libpas/src/libpas/pas_thread_local_cache_node.c",
+        "/memory/libpas/src/libpas/pas_thread_suspend_lock.c",
+        "/memory/libpas/src/libpas/pas_utility_heap.c",
+        "/memory/libpas/src/libpas/pas_utility_heap_config.c",
+        "/memory/libpas/src/libpas/pas_utils.c",
+        "/memory/libpas/src/libpas/pas_versioned_field.c",
+        "/memory/libpas/src/libpas/pas_virtual_range.c",
+        "/memory/libpas/src/libpas/thingy_heap.c",
+        "/memory/libpas/src/libpas/thingy_heap_config.c",
+    ]
+    SOURCES += libpas_c_sources
+    SOURCES += libpas_cxx_sources
+    # Upstream code: warnings stay warnings.
+    for f in libpas_c_sources:
+        SOURCES[f].flags += libpas_flags + ["-Wno-error"]
+    for f in libpas_cxx_sources:
+        SOURCES[f].flags += (
+            libpas_flags + ["-Wno-error"] + libpas_c_as_cxx + libpas_cxx_std
+        )
+    # libpas headers include <stdatomic.h>, which libc++ and MSVC's STL only
+    # allow alongside <atomic> from C++23.
+    SOURCES["alt/libpas_glue.cpp"].flags += libpas_flags + libpas_cxx_std
+    if CONFIG["OS_TARGET"] == "Linux":
+        # The sysroot's glibc predates MADV_FREE (Linux 4.5).
+        SOURCES[
+            "/memory/libpas/src/libpas/pas_probabilistic_guard_malloc_allocator.c"
+        ].flags += ["-DMADV_FREE=8"]
+    if CONFIG["OS_TARGET"] == "WINNT":
+        # pas_lock.c's WaitOnAddress.
+        OS_LIBS += ["synchronization"]
+    LOCAL_INCLUDES += [
+        "/memory/libpas/src/bmalloc",
+        "/memory/libpas/src/libpas",
+    ]
 elif CONFIG["MOZ_MEMORY"] and not CONFIG["MOZ_ALT_ALLOCATOR"]:
     UNIFIED_SOURCES += [
         "BaseAlloc.cpp",

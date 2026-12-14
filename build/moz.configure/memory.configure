@@ -35,17 +35,25 @@ option(
     nargs=1,
     choices=(
         "jemalloc5",
+        "libpas",
     ),
     when="--enable-jemalloc",
     help="Use the given allocator instead of mozjemalloc (experimental). "
-    "jemalloc5 is upstream jemalloc",
+    "jemalloc5 is upstream jemalloc, libpas is WebKit's bmalloc/libpas",
 )
 
 
-@depends("--enable-alt-allocator", when="--enable-jemalloc")
-def alt_allocator(value):
-    if value:
-        return value[0]
+@depends("--enable-alt-allocator", target, android_version, when="--enable-jemalloc")
+def alt_allocator(value, target, android_version):
+    if not value:
+        return
+    if value[0] == "libpas" and target.cpu not in ("x86_64", "aarch64"):
+        die("--enable-alt-allocator=libpas requires an x86_64 or aarch64 target")
+    # libpas keeps its thread-local cache in a __thread variable, which below
+    # API 29 is emulated TLS that calls malloc on first use in each thread.
+    if value[0] == "libpas" and android_version and android_version < 29:
+        die("--enable-alt-allocator=libpas requires --with-android-version=29 or later")
+    return value[0]
 
 
 set_config("MOZ_ALT_ALLOCATOR", alt_allocator)

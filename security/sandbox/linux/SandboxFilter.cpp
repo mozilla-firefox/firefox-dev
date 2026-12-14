@@ -68,6 +68,9 @@ using namespace sandbox::bpf_dsl;
 #ifndef MADV_DONTDUMP
 #  define MADV_DONTDUMP 16
 #endif
+#ifndef MADV_DODUMP
+#  define MADV_DODUMP 17
+#endif
 
 // Added in Linux 4.5; see bug 1303813.
 #ifndef MADV_FREE
@@ -1209,8 +1212,13 @@ class SandboxPolicyCommon : public SandboxPolicyBase {
             // Formerly used by mozjemalloc; unclear if current use:
             .ElseIf(advice == MADV_HUGEPAGE, Allow())
             .ElseIf(advice == MADV_NOHUGEPAGE, Allow())
-#ifdef MOZ_ASAN
+#if defined(MOZ_ASAN) || defined(MOZ_ALT_ALLOCATOR_LIBPAS)
             .ElseIf(advice == MADV_DONTDUMP, Allow())
+#endif
+#ifdef MOZ_ALT_ALLOCATOR_LIBPAS
+            // libpas excludes decommitted pages from core dumps and includes
+            // them again on commit.
+            .ElseIf(advice == MADV_DODUMP, Allow())
 #endif
             .ElseIf(advice == MADV_MERGEABLE, Error(EPERM))  // bug 1705045
             .Else(InvalidSyscall());
