@@ -36,7 +36,25 @@ if CONFIG["MOZ_PHC"]:
         "FdPrintf.h",
     ]
 
-if CONFIG["MOZ_MEMORY"]:
+if CONFIG["MOZ_ALT_ALLOCATOR"]:
+    SOURCES += [
+        "alt/%s_glue.cpp" % CONFIG["MOZ_ALT_ALLOCATOR"],
+    ]
+    UNIFIED_SOURCES += [
+        "mozmemory_wrap.cpp",
+        "Mutex.cpp",
+    ]
+    SOURCE_HEADERS += [
+        "alt/AltCommon.h",
+        "Mutex.h",
+    ]
+    if CONFIG["OS_TARGET"] == "WINNT":
+        SOURCES += [
+            "alt/AltStall.cpp",
+            "alt/AltWinCrt.cpp",
+        ]
+
+if CONFIG["MOZ_MEMORY"] and not CONFIG["MOZ_ALT_ALLOCATOR"]:
     UNIFIED_SOURCES += [
         "BaseAlloc.cpp",
         "Chunk.cpp",
