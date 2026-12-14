@@ -54,7 +54,112 @@ if CONFIG["MOZ_ALT_ALLOCATOR"]:
             "alt/AltWinCrt.cpp",
         ]
 
-if CONFIG["MOZ_MEMORY"] and not CONFIG["MOZ_ALT_ALLOCATOR"]:
+if CONFIG["MOZ_ALT_ALLOCATOR"] == "jemalloc5":
+    jemalloc5_sources = [
+        "/memory/jemalloc5/src/arena.c",
+        "/memory/jemalloc5/src/arenas_management.c",
+        "/memory/jemalloc5/src/background_thread.c",
+        "/memory/jemalloc5/src/base.c",
+        "/memory/jemalloc5/src/bin.c",
+        "/memory/jemalloc5/src/bin_info.c",
+        "/memory/jemalloc5/src/bitmap.c",
+        "/memory/jemalloc5/src/buf_writer.c",
+        "/memory/jemalloc5/src/cache_bin.c",
+        "/memory/jemalloc5/src/ckh.c",
+        "/memory/jemalloc5/src/conf.c",
+        "/memory/jemalloc5/src/counter.c",
+        "/memory/jemalloc5/src/ctl.c",
+        "/memory/jemalloc5/src/decay.c",
+        "/memory/jemalloc5/src/div.c",
+        "/memory/jemalloc5/src/ecache.c",
+        "/memory/jemalloc5/src/edata.c",
+        "/memory/jemalloc5/src/edata_cache.c",
+        "/memory/jemalloc5/src/ehooks.c",
+        "/memory/jemalloc5/src/emap.c",
+        "/memory/jemalloc5/src/eset.c",
+        "/memory/jemalloc5/src/exp_grow.c",
+        "/memory/jemalloc5/src/extent.c",
+        "/memory/jemalloc5/src/extent_dss.c",
+        "/memory/jemalloc5/src/extent_mmap.c",
+        "/memory/jemalloc5/src/fxp.c",
+        "/memory/jemalloc5/src/hpa.c",
+        "/memory/jemalloc5/src/hpa_central.c",
+        "/memory/jemalloc5/src/hpa_hooks.c",
+        "/memory/jemalloc5/src/hpa_shard_set.c",
+        "/memory/jemalloc5/src/hpa_utils.c",
+        "/memory/jemalloc5/src/hpdata.c",
+        "/memory/jemalloc5/src/inspect.c",
+        "/memory/jemalloc5/src/jemalloc.c",
+        "/memory/jemalloc5/src/jemalloc_fork.c",
+        "/memory/jemalloc5/src/jemalloc_init.c",
+        "/memory/jemalloc5/src/large.c",
+        "/memory/jemalloc5/src/log.c",
+        "/memory/jemalloc5/src/malloc_dispatch.c",
+        "/memory/jemalloc5/src/malloc_io.c",
+        "/memory/jemalloc5/src/mutex.c",
+        "/memory/jemalloc5/src/nstime.c",
+        "/memory/jemalloc5/src/pa.c",
+        "/memory/jemalloc5/src/pa_extra.c",
+        "/memory/jemalloc5/src/pac.c",
+        "/memory/jemalloc5/src/pages.c",
+        "/memory/jemalloc5/src/peak_event.c",
+        "/memory/jemalloc5/src/percpu_arena.c",
+        "/memory/jemalloc5/src/prof.c",
+        "/memory/jemalloc5/src/prof_data.c",
+        "/memory/jemalloc5/src/prof_log.c",
+        "/memory/jemalloc5/src/prof_recent.c",
+        "/memory/jemalloc5/src/prof_stats.c",
+        "/memory/jemalloc5/src/prof_sys.c",
+        "/memory/jemalloc5/src/psset.c",
+        "/memory/jemalloc5/src/rtree.c",
+        "/memory/jemalloc5/src/safety_check.c",
+        "/memory/jemalloc5/src/san.c",
+        "/memory/jemalloc5/src/san_bump.c",
+        "/memory/jemalloc5/src/sc.c",
+        "/memory/jemalloc5/src/sec.c",
+        "/memory/jemalloc5/src/stats.c",
+        "/memory/jemalloc5/src/sz.c",
+        "/memory/jemalloc5/src/tcache.c",
+        "/memory/jemalloc5/src/test_hooks.c",
+        "/memory/jemalloc5/src/thread_event.c",
+        "/memory/jemalloc5/src/thread_event_registry.c",
+        "/memory/jemalloc5/src/ticker.c",
+        "/memory/jemalloc5/src/tsd.c",
+        "/memory/jemalloc5/src/util.c",
+        "/memory/jemalloc5/src/witness.c",
+        "alt/jemalloc5_helpers.c",
+    ]
+    SOURCES += jemalloc5_sources
+    # The CPPFLAGS upstream's configure uses for each target.
+    jemalloc5_flags = ["-D_REENTRANT"]
+    if CONFIG["OS_TARGET"] in ("Linux", "Android"):
+        jemalloc5_flags += ["-D_GNU_SOURCE"]
+    if CONFIG["OS_TARGET"] == "WINNT":
+        # Static library: no dllimport/dllexport, as in upstream's msvc
+        # projects.
+        jemalloc5_flags += ["-DJEMALLOC_EXPORT="]
+        SOURCES["alt/jemalloc5_glue.cpp"].flags += ["-DJEMALLOC_EXPORT="]
+    for f in jemalloc5_sources:
+        SOURCES[f].flags += jemalloc5_flags + [
+            "-Wno-unused-parameter",
+            "-Wno-unused-function",
+            "-Wno-sign-compare",
+            "-Wno-missing-field-initializers",
+            "-Wno-implicit-fallthrough",
+            # assert(PAGE >= ...) in ehooks.h.
+            "-Wno-tautological-value-range-compare",
+            # Upstream code: CI builds with warnings as errors.
+            "-Wno-error",
+        ]
+    # Configure-generated headers for this target (see
+    # memory/jemalloc5/README-vendoring.md).
+    LOCAL_INCLUDES += [
+        "/memory/jemalloc5/gen/%s-%s" % (CONFIG["OS_TARGET"], CONFIG["TARGET_CPU"]),
+        "/memory/jemalloc5/include",
+    ]
+    if CONFIG["OS_TARGET"] == "WINNT":
+        LOCAL_INCLUDES += ["/memory/jemalloc5/include/msvc_compat"]
+elif CONFIG["MOZ_MEMORY"] and not CONFIG["MOZ_ALT_ALLOCATOR"]:
     UNIFIED_SOURCES += [
         "BaseAlloc.cpp",
         "Chunk.cpp",
