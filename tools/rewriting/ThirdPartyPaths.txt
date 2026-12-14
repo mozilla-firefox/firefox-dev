@@ -132,6 +132,7 @@ media/openmax_il/
 media/webrtc/signaling/gtest/MockCall.h
 memory/jemalloc5/
 memory/libpas/
+memory/partition_alloc/
 mfbt/double-conversion/double-conversion/
 mfbt/zmij/
 mobile/android/android-components/components/feature/readerview/src/main/assets/extensions/readerview/readability/JSDOMParser-0.4.2.js
