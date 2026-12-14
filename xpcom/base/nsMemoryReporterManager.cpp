@@ -408,6 +408,10 @@ static void XMappingIter(int64_t& aVsize, int64_t& aResident,
 #  include <mach/task.h>
 #  include <sys/sysctl.h>
 
+#  include <algorithm>
+
+#  include "nsTHashMap.h"
+
 [[nodiscard]] static bool GetTaskBasicInfo(struct task_basic_info* aTi) {
   mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
   kern_return_t kr =
@@ -505,6 +509,16 @@ static bool InSharedRegion(mach_vm_address_t aAddr, cpu_type_t aType) {
   // Roughly based on libtop_update_vm_regions in
   // http://www.opensource.apple.com/source/top/top-100.1.2/libtop.c
   size_t privatePages = 0;
+
+  // Map entries that share a VM object, keyed by the object's id.
+  struct SharedObject {
+    uint32_t mRefCount = 0;
+    uint32_t mEntries = 0;
+    size_t mPages = 0;
+    bool mAliased = false;
+  };
+  nsTHashMap<uint32_t, SharedObject> sharedObjects;
+
   mach_vm_size_t topSize = 0;
   for (mach_vm_address_t addr = MACH_VM_MIN_ADDRESS;; addr += topSize) {
     vm_region_top_info_data_t topInfo;
@@ -543,9 +557,12 @@ static bool InSharedRegion(mach_vm_address_t aAddr, cpu_type_t aType) {
         break;
       case SM_SHARED: {
         // Using mprotect() or similar to protect a page in the middle of a
-        // mapping can create aliased mappings. They look like shared mappings
-        // to the VM_REGION_TOP_INFO interface, so re-check with
-        // VM_REGION_EXTENDED_INFO.
+        // mapping splits it into several map entries referencing the same VM
+        // object. They look like shared mappings to the VM_REGION_TOP_INFO
+        // interface, and VM_REGION_EXTENDED_INFO only recognizes the aliasing
+        // in some cases (SM_PRIVATE_ALIASED), reporting SM_TRUESHARED in
+        // others. So group the entries by VM object, and count an object as
+        // private once all of its references come from our own map entries.
 
         mach_vm_size_t exSize = 0;
         vm_region_extended_info_data_t exInfo;
@@ -562,13 +579,27 @@ static bool InSharedRegion(mach_vm_address_t aAddr, cpu_type_t aType) {
           return NS_ERROR_FAILURE;
         }
 
+        SharedObject& object = sharedObjects.LookupOrInsert(topInfo.obj_id);
+        object.mRefCount = std::max(object.mRefCount, topInfo.ref_count);
+        object.mEntries++;
+        // Unlike VM_REGION_TOP_INFO, pages_resident includes pages marked
+        // reusable (MADV_FREE_REUSABLE), which are not in use.
+        if (exInfo.pages_resident > exInfo.pages_reusable) {
+          object.mPages += exInfo.pages_resident - exInfo.pages_reusable;
+        }
         if (exInfo.share_mode == SM_PRIVATE_ALIASED) {
-          privatePages += exInfo.pages_resident;
+          object.mAliased = true;
         }
         break;
       }
       default:
         break;
+    }
+  }
+
+  for (const auto& object : sharedObjects.Values()) {
+    if (object.mAliased || object.mEntries >= object.mRefCount) {
+      privatePages += object.mPages;
     }
   }
 
