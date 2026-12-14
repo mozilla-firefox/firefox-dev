@@ -495,13 +495,14 @@ ThreadCache* ThreadCache::Create(PartitionRoot* root, size_t index) {
 #endif
 
   auto* tcache = tls->GetThreadCache(index);
-  ::new (tcache) ThreadCache(root);
+  ::new (tcache) ThreadCache(root, index);
 
   return tcache;
 }
 
-ThreadCache::ThreadCache(PartitionRoot* root)
+ThreadCache::ThreadCache(PartitionRoot* root, size_t index)
     : should_purge_(false),
+      index_(static_cast<uint8_t>(index)),
 #if PA_BUILDFLAG(HAS_64_BIT_POINTERS)
       offset_lookup_(root->GetOffsetLookup()),
 #endif  // PA_BUILDFLAG(HAS_64_BIT_POINTERS)
