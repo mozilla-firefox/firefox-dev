@@ -33,8 +33,12 @@ set_define("MOZ_MEMORY", True, when="--enable-jemalloc")
 option(
     "--enable-alt-allocator",
     nargs=1,
+    choices=(
+        "jemalloc5",
+    ),
     when="--enable-jemalloc",
-    help="Use the given allocator instead of mozjemalloc (experimental)",
+    help="Use the given allocator instead of mozjemalloc (experimental). "
+    "jemalloc5 is upstream jemalloc",
 )
 
 
