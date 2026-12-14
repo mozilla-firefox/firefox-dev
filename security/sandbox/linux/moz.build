@@ -157,6 +157,8 @@ for f in CONFIG["OS_CXXFLAGS"]:
         LDFLAGS += ["--param lto-partitions=1"]
 
 DEFINES["NS_NO_XPCOM"] = True
+if CONFIG["MOZ_ALT_ALLOCATOR"] == "libpas":
+    DEFINES["MOZ_ALT_ALLOCATOR_LIBPAS"] = True
 DisableStlWrapping()
 
 LOCAL_INCLUDES += ["/security/sandbox/linux"]
