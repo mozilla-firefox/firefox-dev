@@ -1749,6 +1749,7 @@ class HomeFragment : Fragment(), UserInteractionHandler, OnLongPressedListener {
                     TrackingProtectionController(
                         navController = findNavController(),
                         currentSessionId = requireComponents.core.store.state.selectedTabId,
+                        settings = requireComponents.settings,
                     ),
                 sportsWidgetController =
                     SportsWidgetController(

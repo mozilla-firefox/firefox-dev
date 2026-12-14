@@ -276,6 +276,7 @@ internal fun Homepage(
                                 TrackersBlockedCard(
                                     trackersBlockedCount = trackersBlockedCount,
                                     onPrivacyReportTapped = interactor::onPrivacyReportTapped,
+                                    onRemove = interactor::onPrivacyReportRemoved,
                                     modifier = Modifier.padding(top = 16.dp),
                                 )
                             }

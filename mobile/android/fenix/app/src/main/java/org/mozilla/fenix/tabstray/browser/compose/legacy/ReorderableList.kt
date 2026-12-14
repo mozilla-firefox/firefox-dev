@@ -125,15 +125,18 @@ internal constructor(
         get() = listState.layoutInfo.orientation
 
     internal fun onTouchSlopPassed(offset: Float, shouldLongPress: Boolean) {
-        listState.findItem(offset)?.also {
-            draggingItemKey = it.key
-            if (shouldLongPress) {
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                onLongPress(it)
+        listState
+            .findItem(offset)
+            ?.takeIf { it.key !in ignoredItems }
+            ?.also {
+                draggingItemKey = it.key
+                if (shouldLongPress) {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongPress(it)
+                }
+                draggingItemInitialOffset = it.offset.toFloat()
+                moved = !shouldLongPress
             }
-            draggingItemInitialOffset = it.offset.toFloat()
-            moved = !shouldLongPress
-        }
     }
 
     internal fun onDragInterrupted() {

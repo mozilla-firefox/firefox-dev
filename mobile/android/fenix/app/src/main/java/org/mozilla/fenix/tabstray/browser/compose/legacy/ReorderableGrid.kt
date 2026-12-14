@@ -130,14 +130,17 @@ internal constructor(
         private set
 
     internal fun onTouchSlopPassed(offset: Offset, shouldLongPress: Boolean) {
-        gridState.findItem(offset)?.also {
-            draggingItemKey = it.key
-            if (shouldLongPress) {
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                onLongPress(it)
+        gridState
+            .findItem(offset)
+            ?.takeIf { it.key !in ignoredItems }
+            ?.also {
+                draggingItemKey = it.key
+                if (shouldLongPress) {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongPress(it)
+                }
+                draggingItemInitialOffset = it.offset.toOffset()
             }
-            draggingItemInitialOffset = it.offset.toOffset()
-        }
     }
 
     internal fun onDragInterrupted() {
