@@ -36,10 +36,12 @@ option(
     choices=(
         "jemalloc5",
         "libpas",
+        "partition_alloc",
     ),
     when="--enable-jemalloc",
     help="Use the given allocator instead of mozjemalloc (experimental). "
-    "jemalloc5 is upstream jemalloc, libpas is WebKit's bmalloc/libpas",
+    "jemalloc5 is upstream jemalloc, libpas is "
+    "WebKit's bmalloc/libpas, partition_alloc is Chromium's PartitionAlloc",
 )
 
 

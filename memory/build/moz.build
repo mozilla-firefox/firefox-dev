@@ -385,6 +385,216 @@ elif CONFIG["MOZ_ALT_ALLOCATOR"] == "libpas":
         "/memory/libpas/src/bmalloc",
         "/memory/libpas/src/libpas",
     ]
+elif CONFIG["MOZ_ALT_ALLOCATOR"] == "partition_alloc":
+    # The allocator_base and allocator_core targets of PartitionAlloc's
+    # src/partition_alloc/BUILD.gn for each target (see
+    # memory/partition_alloc/README-vendoring.md).
+    pa_os = {
+        "Android": "android",
+        "Darwin": "mac",
+        "Linux": "linux",
+        "WINNT": "win",
+    }.get(CONFIG["OS_TARGET"])
+    pa_cpu = {
+        "aarch64": "arm64",
+        "arm": "arm",
+        "x86": "x86",
+        "x86_64": "x64",
+    }.get(CONFIG["TARGET_CPU"])
+    pa_target = "%s-%s" % (pa_os, pa_cpu)
+    if pa_target not in (
+        "android-arm",
+        "android-arm64",
+        "android-x64",
+        "linux-arm64",
+        "linux-x64",
+        "mac-arm64",
+        "mac-x64",
+        "win-arm64",
+        "win-x64",
+        "win-x86",
+    ):
+        error("PartitionAlloc has no buildflags for this target")
+    pa_base = "/memory/partition_alloc/src/partition_alloc/partition_alloc_base/"
+    partition_alloc_base_sources = [
+        pa_base + f
+        for f in [
+            "check.cc",
+            "cpu.cc",
+            "debug/alias.cc",
+            "debug/stack_trace.cc",
+            "log_message.cc",
+            "logging.cc",
+            "rand_util.cc",
+            "strings/cstring_builder.cc",
+            "strings/safe_sprintf.cc",
+            "strings/string_util.cc",
+            "strings/stringprintf.cc",
+            "threading/platform_thread.cc",
+            "time/time.cc",
+            "time/time_override.cc",
+        ]
+    ]
+    if pa_os == "win":
+        partition_alloc_base_sources += [
+            pa_base + f
+            for f in [
+                "debug/stack_trace_win.cc",
+                "memory/page_size_win.cc",
+                "process/process_handle_win.cc",
+                "rand_util_win.cc",
+                "scoped_clear_last_error_win.cc",
+                "threading/platform_thread_win.cc",
+                "time/time_win.cc",
+            ]
+        ]
+        OS_LIBS += ["winmm"]
+    else:
+        partition_alloc_base_sources += [
+            pa_base + f
+            for f in [
+                "debug/stack_trace_posix.cc",
+                "files/file_util_posix.cc",
+                "memory/page_size_posix.cc",
+                "posix/safe_strerror.cc",
+                "process/process_handle_posix.cc",
+                "rand_util_posix.cc",
+                "threading/platform_thread_posix.cc",
+                "time/time_conversion_posix.cc",
+            ]
+        ]
+    if pa_os == "linux":
+        partition_alloc_base_sources += [pa_base + "debug/stack_trace_linux.cc"]
+    if pa_os == "android":
+        partition_alloc_base_sources += [
+            pa_base + f
+            for f in [
+                "debug/stack_trace_android.cc",
+                "files/file_path.cc",
+                "native_library.cc",
+                "native_library_posix.cc",
+            ]
+        ]
+    if pa_os == "mac":
+        partition_alloc_base_sources += [
+            pa_base + f
+            for f in [
+                "apple/foundation_util.mm",
+                "apple/mach_logging.cc",
+                "debug/stack_trace_mac.cc",
+                "mac/mac_util.mm",
+                "system/sys_info_mac.mm",
+                "time/time_apple.mm",
+            ]
+        ]
+    elif pa_os != "win":
+        partition_alloc_base_sources += [pa_base + "time/time_now_posix.cc"]
+    pa_core = "/memory/partition_alloc/src/partition_alloc/"
+    partition_alloc_core_sources = [
+        pa_core + f
+        for f in [
+            "address_pool_manager.cc",
+            "address_pool_manager_bitmap.cc",
+            "address_space_randomization.cc",
+            "allocation_guard.cc",
+            "allocator_config.cc",
+            "bounds_checks.cc",
+            "compressed_pointer.cc",
+            "dangling_raw_ptr_checks.cc",
+            "gwp_asan_support.cc",
+            "in_slot_metadata.cc",
+            "intended_leak.cc",
+            "internal_allocator.cc",
+            "memory_reclaimer.cc",
+            "oom.cc",
+            "oom_callback.cc",
+            "page_allocator.cc",
+            "partition_address_space.cc",
+            "partition_alloc.cc",
+            "partition_alloc_hooks.cc",
+            "partition_bucket.cc",
+            "partition_cookie.cc",
+            "partition_dcheck_helper.cc",
+            "partition_freelist_entry.cc",
+            "partition_oom.cc",
+            "partition_page.cc",
+            "partition_root.cc",
+            "partition_stats.cc",
+            "partition_tls.cc",
+            "random.cc",
+            "reservation_offset_table.cc",
+            "scheduler_loop_quarantine_impl.cc",
+            "scheduler_loop_quarantine_support.cc",
+            "slot_address_and_size.cc",
+            "slot_start.cc",
+            "spinning_mutex.cc",
+            "stack/asm/%s/push_registers_asm.cc" % pa_cpu,
+            "stack/stack.cc",
+            "tagging.cc",
+            "thread_cache.cc",
+            "thread_isolation/pkey.cc",
+            "thread_isolation/thread_isolation.cc",
+            "zero_segment.cc",
+        ]
+    ]
+    if pa_os == "win":
+        partition_alloc_core_sources += [pa_core + "partition_tls_win.cc"]
+    else:
+        partition_alloc_core_sources += [
+            pa_core + "page_allocator_internals_posix.cc",
+            pa_core + "partition_tls_posix.cc",
+            pa_core + "scheduler_loop_quarantine_hookable.cc",
+        ]
+    pa_core_flags = ["-DIS_PARTITION_ALLOC_IMPL"]
+    if pa_os == "android":
+        pa_core_flags += ["-DHAS_PR_MTE_MACROS"]
+    if pa_cpu == "arm64" and pa_os in ("linux", "android"):
+        # The memory_tagging config.
+        pa_core_flags += ["-Xclang", "-target-feature", "-Xclang", "+mte"]
+    SOURCES += sorted(partition_alloc_base_sources)
+    SOURCES += sorted(partition_alloc_core_sources)
+    # Chromium's warning flags differ from ours; keep upstream code buildable.
+    pa_flags = ["-DNDEBUG"]
+    if CONFIG["CC_TYPE"] != "clang-cl":
+        pa_flags += ["-Wno-error"]
+    if pa_os == "linux":
+        pa_flags += ["-include", "align_val_t.h"]
+        # Syscall numbers that the Linux sysroot's kernel headers predate.
+        if pa_cpu == "x64":
+            pa_syscalls = [
+                "-D__NR_getrandom=318",
+                "-DSYS_pkey_mprotect=329",
+                "-DSYS_pkey_alloc=330",
+                "-DSYS_pkey_free=331",
+            ]
+        else:
+            pa_syscalls = ["-D__NR_getrandom=278"]
+            # As are its <asm/hwcap.h> and <sys/ifunc.h>.
+            pa_flags += ["-DHWCAP2_BTI=131072", "-DHWCAP2_MTE=262144"]
+        SOURCES[pa_base + "rand_util_posix.cc"].flags += pa_syscalls
+        SOURCES[pa_core + "thread_isolation/pkey.cc"].flags += pa_syscalls
+        SOURCES[pa_core + "stack/stack.cc"].flags += ["-include", "libc_stack_end.h"]
+        LOCAL_INCLUDES += ["alt/partition_alloc_compat"]
+    for f in partition_alloc_base_sources:
+        SOURCES[f].flags += pa_flags + ["-DIS_PARTITION_ALLOC_BASE_IMPL"]
+        if pa_os == "mac":
+            SOURCES[f].flags += ["-DHAVE_DLADDR"]
+        if f.endswith(".mm"):
+            # Chromium builds PartitionAlloc's Objective-C++ with ARC.
+            SOURCES[f].flags += ["-fobjc-arc"]
+    for f in partition_alloc_core_sources:
+        SOURCES[f].flags += pa_flags + pa_core_flags
+    SOURCES["alt/partition_alloc_glue.cpp"].flags += pa_flags
+    if pa_os == "mac":
+        OS_LIBS += [
+            "-framework CoreFoundation",
+            "-framework Foundation",
+            "-framework Security",
+        ]
+    LOCAL_INCLUDES += [
+        "/memory/partition_alloc/gen/%s" % pa_target,
+        "/memory/partition_alloc/src",
+    ]
 elif CONFIG["MOZ_MEMORY"] and not CONFIG["MOZ_ALT_ALLOCATOR"]:
     UNIFIED_SOURCES += [
         "BaseAlloc.cpp",
