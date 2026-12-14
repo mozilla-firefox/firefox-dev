@@ -1,0 +1,61 @@
+{
+  "version": 2,
+  "parameters": {
+    "base_rev": "0eee43d30ea5678794e4b5cd92a6eaca3b6e4291",
+    "optimize_target_tasks": false,
+    "existing_tasks": {
+      "fetch-psutil-win-amd64": "VlkS9zJaTwm5Gwi4UkmGSg",
+      "fetch-win64-ffmpeg-7.1": "SVuiBvudSPKYif_cPzk9sQ",
+      "fetch-windows-rs": "LeaySOduRmyhpoKEogwvrA",
+      "fetch-pgo-extended-corpus": "JVADTpWhQb-QqcQym5t9pA",
+      "docker-image-debian13-amd64-build": "UGxMBZv5RcO5HTZ-RlqWLA",
+      "toolchain-linux64-python-3.10": "Yf-m6XL-QGGCzIfKfmFsYw",
+      "toolchain-win64-node-24": "IZ-9T6AJR5KpcXj_o2CjHw",
+      "toolchain-linux64-node-24": "bRZ5O7wSScyn4V_dAM2MMw",
+      "toolchain-linux64-rust-cross-1.99": "f5X3YN-gQ3itM8L6qm-QRQ",
+      "toolchain-sysroot-x86_64-linux-gnu": "fqpN6Bk0TnW58HzMdn4vzQ",
+      "toolchain-win64-vs2026": "NpUaJUUlThun0Q49wN5wBA",
+      "toolchain-win64-WindowsAppSDK": "dv0iDlUyRb6NXLZf-Ct-AA",
+      "toolchain-terser": "T70k22aVQ7C2j7JspQxoog",
+      "toolchain-browsertime": "BAThWVd7Rv26V0ekHCxOhw",
+      "toolchain-profiler-node-tools": "IeEtvLFIQbej-10-8v9VsQ",
+      "toolchain-win64-fix-stacks": "HG4FLIGdTR2bKHihZJdhlA",
+      "toolchain-linux64-upx": "OG0jy8OqTMCIjxzC1V_zmQ",
+      "toolchain-linux64-rust-size": "Z_R1Grm-SRWlX9oq3z-E6Q",
+      "toolchain-linux64-nasm": "NEQPfNdDRnay7t717wiErA",
+      "toolchain-win32-minidump-stackwalk": "Qw7u1WdLR5-QWWzNvbTtfg",
+      "toolchain-linux64-cbindgen": "A0J3XQZ8QO-BGXSxenRJJw",
+      "toolchain-win64-minidump-stackwalk": "d8Ea-2gbRiaiSnSCoGKwxA",
+      "toolchain-linux64-winchecksec": "FDCrahkcSkmuEMkvwiWR4w",
+      "toolchain-sysroot-wasm32-wasi-clang-23": "dDZWJ53ZR1uHYp5RUs1Bog",
+      "toolchain-linux64-uv": "C5GwuIGKSLe135Hk8f1oeg",
+      "toolchain-nsis": "cLL3K_VYRhSvEx9o5Cq8ag",
+      "toolchain-linux64-dump_syms": "WOG9JBnuQhSzBxDNATKS0A",
+      "toolchain-win64-uv": "BVPm6I-6SeCK4EXGhmBvfw",
+      "toolchain-win64-samply": "ACGQ3tR2Qs652vPvOwyuEQ",
+      "toolchain-linux64-7zz": "OMXuQeEVRiG1bFSE1FX70g",
+      "toolchain-linux64-sccache": "dX9JpNzpT1WftxbE7VNPdA",
+      "toolchain-win64-geckodriver": "I0ntYLcWTwiSfpO4X9Sz6w",
+      "toolchain-linux64-wine": "cYdBYKWEQlGA30CdfN64Hw",
+      "toolchain-win64-dxc": "VV2xTWHjRCG-DwmimU4qlw",
+      "toolchain-win64-python-3.10": "JvL7FQ3BROGSXcjLd3AarA",
+      "toolchain-linux64-clang-23": "cJDZ3kUvS1SKzH0X0kLl7A",
+      "toolchain-win64-clang-23": "DRdQTvaoSw-rUY4EFkyw0Q",
+      "toolchain-onnxruntime-x86_64-windows-msvc": "QIII0bHcTCeoCluVMyPKPA",
+      "build-win64-shippable/opt": "IaCkBAmjRVqHJF3sv7WaPA",
+      "generate-profile-win64-shippable/opt": "fmPLeOE6QrKVDHmgX215qA",
+      "instrumented-build-win64-shippable/opt": "ZdgArENAQfS_iOiOS5OhfQ"
+    },
+    "try_task_config": {
+      "env": {
+        "TRY_SELECTOR": "fuzzy"
+      },
+      "tasks": [
+        "test-windows11-64-24h2-shippable/opt-browsertime-tp6-firefox-google-search"
+      ],
+      "worker-overrides": {
+        "win11-64-24h2-hw": "releng-hardware/win11-64-24h2-hw-alpha"
+      }
+    }
+  }
+}
