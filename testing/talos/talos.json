@@ -1,13 +1,18 @@
 {
   "suites": {
     "bcv": {
-      "tests": ["basic_compositor_video"]
+      "tests": ["basic_compositor_video"],
+      "talos_options": [
+        "--gecko-profile-threads",
+        "GeckoMain,Compositor,Renderer,SwComposite,RenderBackend"
+      ]
     },
     "chromez": {
       "tests": ["about_preferences_basic", "tresize"]
     },
     "dromaeojs": {
-      "tests": ["dromaeo_css", "kraken"]
+      "tests": ["dromaeo_css", "kraken"],
+      "talos_options": ["--gecko-profile-features", "js,processcpu,ipcmessages"]
     },
     "other": {
       "tests": [
@@ -21,14 +26,26 @@
         "startup_about_home_paint",
         "cross_origin_pageload",
         "startup_about_home_paint_cached"
+      ],
+      "talos_options": [
+        "--gecko-profile-features",
+        "ipcmessages,js,processcpu,stackwalk,screenshots,memory"
       ]
     },
     "sessionrestore-many-windows": {
-      "tests": ["sessionrestore_many_windows"]
+      "tests": ["sessionrestore_many_windows"],
+      "talos_options": [
+        "--gecko-profile-features",
+        "ipcmessages,js,processcpu,stackwalk,screenshots,memory"
+      ]
     },
     "g1": {
       "tests": ["tp5o_scroll", "tp5o_scroll_paint_skip"],
-      "pagesets_name": "tp5n.zip"
+      "pagesets_name": "tp5n.zip",
+      "talos_options": [
+        "--gecko-profile-features",
+        "ipcmessages,js,processcpu,stackwalk,screenshots,memory"
+      ]
     },
     "damp": {
       "tests": ["damp"],
@@ -55,14 +72,27 @@
       "pagesets_name": "tp5n.zip"
     },
     "g3": {
-      "tests": ["dromaeo_dom"]
+      "tests": ["dromaeo_dom"],
+      "talos_options": ["--gecko-profile-features", "js,processcpu,ipcmessages"]
     },
     "g4": {
-      "tests": ["displaylist_mutate", "rasterflood_svg", "rasterflood_gradient"]
+      "tests": [
+        "displaylist_mutate",
+        "rasterflood_svg",
+        "rasterflood_gradient"
+      ],
+      "talos_options": [
+        "--gecko-profile-threads",
+        "GeckoMain,Compositor,Renderer,SwComposite,RenderBackend"
+      ]
     },
     "g5": {
       "tests": ["ts_paint_webext", "tp5o_webext"],
-      "pagesets_name": "tp5n.zip"
+      "pagesets_name": "tp5n.zip",
+      "talos_options": [
+        "--gecko-profile-features",
+        "ipcmessages,js,processcpu,stackwalk,screenshots,memory"
+      ]
     },
     "motionmark": {
       "tests": [
@@ -71,7 +101,11 @@
         "JetStream",
         "ARES6"
       ],
-      "benchmark_zip": "jetstream.zip"
+      "benchmark_zip": "jetstream.zip",
+      "talos_options": [
+        "--gecko-profile-threads",
+        "GeckoMain,Compositor,Renderer,SwComposite,RenderBackend"
+      ]
     },
     "svgr": {
       "tests": [
@@ -81,6 +115,10 @@
         "tscrollx_paint_skip",
         "tsvg_static",
         "tart"
+      ],
+      "talos_options": [
+        "--gecko-profile-threads",
+        "GeckoMain,Compositor,Renderer,SwComposite,RenderBackend"
       ]
     },
     "perf-reftest": {
@@ -91,7 +129,11 @@
     },
     "tp5o": {
       "tests": ["tp5o"],
-      "pagesets_name": "tp5n.zip"
+      "pagesets_name": "tp5n.zip",
+      "talos_options": [
+        "--gecko-profile-features",
+        "ipcmessages,js,processcpu,stackwalk,screenshots,memory"
+      ]
     },
     "webgl": {
       "tests": [
@@ -109,6 +151,10 @@
         "offscreencanvas_webcodecs_main_2d_av1",
         "offscreencanvas_webcodecs_worker_2d_vp9",
         "offscreencanvas_webcodecs_worker_2d_av1"
+      ],
+      "talos_options": [
+        "--gecko-profile-threads",
+        "GeckoMain,Compositor,Renderer,SwComposite,RenderBackend"
       ]
     },
     "xperf": {
@@ -116,12 +162,18 @@
       "pagesets_name": "tp5n.zip",
       "talos_options": [
         "--xperf_path",
-        "\"c:/Program Files (x86)/Windows Kits/10/Windows Performance Toolkit/xperf.exe\""
+        "\"c:/Program Files (x86)/Windows Kits/10/Windows Performance Toolkit/xperf.exe\"",
+        "--gecko-profile-features",
+        "ipcmessages,js,processcpu,stackwalk,screenshots,memory"
       ]
     },
     "realworld-webextensions": {
       "tests": ["startup_about_home_paint_realworld_webextensions"],
-      "webextensions_zip": "webextensions.zip"
+      "webextensions_zip": "webextensions.zip",
+      "talos_options": [
+        "--gecko-profile-features",
+        "ipcmessages,js,processcpu,stackwalk,screenshots,memory"
+      ]
     },
     "pdfpaint": {
       "tests": ["pdfpaint"]
