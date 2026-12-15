@@ -1,0 +1,15 @@
+{
+    "parameters": {
+        "base_rev": "021c73e978c5625016009da3207b27551749d4ac",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "disable-pgo": true,
+            "env": {
+                "TRY_SELECTOR": "empty"
+            },
+            "tasks": [],
+            "use-artifact-builds": true
+        }
+    },
+    "version": 2
+}
