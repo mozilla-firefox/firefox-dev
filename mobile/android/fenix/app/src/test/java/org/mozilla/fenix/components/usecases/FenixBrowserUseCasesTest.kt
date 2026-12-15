@@ -33,6 +33,7 @@ import mozilla.components.feature.search.SearchUseCases
 import mozilla.components.feature.search.ext.createSearchEngine
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.tabs.TabsUseCases
+import mozilla.components.lib.publicsuffixlist.PublicSuffixList
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -116,7 +117,58 @@ class FenixBrowserUseCasesTest {
                 searchUseCases = searchUseCases,
                 homepageTitle = homepageTitle,
                 profiler = profiler,
+                publicSuffixList = PublicSuffixList(testContext),
             )
+    }
+
+    @Test
+    fun `GIVEN text whose suffix is unknown or whose host ends in a number WHEN loading or searching THEN search`() {
+        listOf("console.log", "gpt6.3").forEach { input ->
+            useCases.loadUrlOrSearch(input, newTab = false, searchEngine = searchEngine)
+
+            verify(exactly = 1) {
+                defaultSearchUseCase.invoke(
+                    searchTerms = input,
+                    searchEngine = searchEngine,
+                    flags = EngineSession.LoadUrlFlags.none(),
+                )
+            }
+        }
+        verify(exactly = 0) { loadUrlUseCase.invoke(url = any(), flags = any(), originalInput = any()) }
+    }
+
+    @Test
+    fun `GIVEN a domain with a known suffix or localhost WHEN loading or searching THEN load the URL`() {
+        listOf("mozilla.org", "localhost").forEach { input ->
+            useCases.loadUrlOrSearch(input, newTab = false, searchEngine = searchEngine)
+
+            verify(exactly = 1) { loadUrlUseCase.invoke(url = any(), flags = any(), originalInput = input) }
+        }
+    }
+
+    @Test
+    fun `GIVEN the autocomplete suggestion the user accepted WHEN its suffix is unknown THEN load the URL`() {
+        useCases.loadUrlOrSearch("console.log", newTab = false, searchEngine = searchEngine, isAutocompleted = true)
+
+        verify(exactly = 1) { loadUrlUseCase.invoke(url = any(), flags = any(), originalInput = "console.log") }
+    }
+
+    @Test
+    fun `GIVEN no public suffix list WHEN the suffix is unknown THEN load the URL`() {
+        val useCasesWithoutList =
+            FenixBrowserUseCases(
+                appStore = appStore,
+                browserStore = browserStore,
+                tabsUseCases = tabsUseCases,
+                loadUrlUseCase = loadUrlUseCase,
+                searchUseCases = searchUseCases,
+                homepageTitle = homepageTitle,
+                profiler = profiler,
+            )
+
+        useCasesWithoutList.loadUrlOrSearch("console.log", newTab = false, searchEngine = searchEngine)
+
+        verify(exactly = 1) { loadUrlUseCase.invoke(url = any(), flags = any(), originalInput = "console.log") }
     }
 
     @Test

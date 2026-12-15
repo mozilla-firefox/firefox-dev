@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
 
 /**
  * API for reading and accessing the public suffix list.
@@ -27,11 +28,30 @@ class PublicSuffixList(
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val scope: CoroutineScope = CoroutineScope(dispatcher),
 ) {
-    private val data: PublicSuffixListData by lazy { PublicSuffixListLoader.load(context) }
+    private val lazyData = lazy { PublicSuffixListLoader.load(context) }
+    private val data: PublicSuffixListData by lazyData
 
     /** Prefetch the public suffix list from disk so that it is available in memory. */
     fun prefetch(): Deferred<Unit> = scope.async {
         data.run {}
+    }
+
+    /**
+     * Returns true if [domain] ends with a suffix of the public suffix list. Synchronous: the first call blocks until
+     * the list is loaded if [prefetch] has not finished, so call [prefetch] early. Case-insensitive.
+     *
+     * E.g.:
+     * ```
+     *   mozilla.org -> true
+     *   foo.co.uk   -> true
+     *   console.log -> false
+     * ```
+     */
+    fun hasKnownSuffix(domain: String): Boolean {
+        if (!lazyData.isInitialized()) {
+            runBlocking(Dispatchers.IO) { lazyData.value }
+        }
+        return data.hasKnownSuffix(domain.lowercase())
     }
 
     /**

@@ -5,6 +5,7 @@
 package mozilla.components.support.ktx.util
 
 import mozilla.components.support.ktx.util.UrlStringUtils.SCHEME_SEPARATOR
+import mozilla.components.support.ktx.util.UrlStringUtils.WWW
 import mozilla.components.support.ktx.util.UrlStringUtils.authorityLength
 import mozilla.components.support.ktx.util.UrlStringUtils.hasQueryOrFragmentAfterSlash
 import mozilla.components.support.ktx.util.UrlStringUtils.ipv4Like
@@ -13,17 +14,42 @@ import mozilla.components.support.ktx.util.UrlStringUtils.ipv4Like
 internal object UrlHostChecker {
     private data class ParsedAuthority(val host: String, val hasPassword: Boolean, val hasScheme: Boolean)
 
-    /** Whether the host of [text] means that [text] is not a URL. */
-    fun isRejectedHost(text: String): Boolean {
+    /** Whether the host of [text] means that [text] is not a URL. A null [hasKnownSuffix] knows every suffix. */
+    fun isRejectedHost(text: String, hasKnownSuffix: ((String) -> Boolean)?): Boolean {
         val parsed = parseAuthority(text) ?: return hasBracketAfterHost(text)
         val host = parsed.host.trimEnd('.').lowercase()
         // Like the URL standard, a host that ends in a number must be a valid IPv4 address.
         return when {
             host.isEmpty() -> false
+            isEmailWithKnownSuffix(text, parsed, hasKnownSuffix) -> true
             endsInNumber(host) -> !isValidIpv4(host) || (!parsed.hasScheme && isBareShortIpv4(text, host, parsed))
-            else -> false
+            parsed.hasScheme -> false
+            else -> hasUnknownSuffix(text, parsed, host, hasKnownSuffix)
         }
     }
+
+    private fun isEmailWithKnownSuffix(
+        text: String,
+        parsed: ParsedAuthority,
+        hasKnownSuffix: ((String) -> Boolean)?,
+    ): Boolean {
+        if (parsed.hasPassword || !emailAddress.matches(text)) return false
+        val domain = text.substringAfterLast('@').lowercase()
+        return '.' in domain && !endsInNumber(domain) && hasKnownSuffix?.invoke(domain) != false
+    }
+
+    private fun hasUnknownSuffix(
+        text: String,
+        parsed: ParsedAuthority,
+        host: String,
+        hasKnownSuffix: ((String) -> Boolean)?,
+    ): Boolean {
+        val isExempt = '.' !in host || parsed.host.endsWith('.') || text.endsWith('/') || isWwwOnlyHost(host)
+        return !isExempt && host.substringAfterLast('.') !in localSuffixes && hasKnownSuffix?.invoke(host) == false
+    }
+
+    private fun isWwwOnlyHost(host: String) =
+        host.length > WWW.length && host.startsWith(WWW) && host.lastIndexOf('.') == WWW.length - 1
 
     /**
      * Whether a valid IPv4 host, if not written as 3 or 4 decimal groups, lacks a trailing slash, a query or a
@@ -105,6 +131,10 @@ internal object UrlHostChecker {
     }
     private val lastPartIsNumber by lazy { Regex("[0-9]+|0[xX][0-9a-fA-F]*") }
     private val hostBeforeSlash by lazy { Regex("[\\p{L}\\p{N}_.-]+") }
+    // Mirrors REGEXP_COMMON_EMAIL in browser/components/urlbar/content/UrlbarShared.mjs.
+    private val emailAddress by lazy {
+        Regex("^[A-Za-z0-9_!#$%&'*+/=?^`{|}~.-]+@[\\[\\]A-Za-z0-9.-]+$")
+    }
 
     private const val OCTAL_RADIX = 8
     private const val DECIMAL_RADIX = 10
@@ -115,6 +145,8 @@ internal object UrlHostChecker {
     private const val BYTE_BITS = 8
 
     private val hostCheckedSchemes = setOf("http", "https", "ftp", "ws", "wss")
+
+    private val localSuffixes = setOf("local", "localhost", "internal", "test", "example", "invalid")
 
     private val schemesBeforeUserInfo =
         setOf(

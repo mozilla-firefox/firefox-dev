@@ -44,6 +44,7 @@ import mozilla.components.browser.state.engine.EngineMiddleware
 import mozilla.components.browser.state.ext.getUrl
 import mozilla.components.browser.state.search.RegionState
 import mozilla.components.browser.state.search.SearchEngine
+import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.ContentState
 import mozilla.components.browser.state.state.MediaSessionState
@@ -916,6 +917,88 @@ class BrowserToolbarMiddlewareTest {
             "false",
             Events.enteredUrl.testGetValue()?.last()?.extra?.get("autocomplete"),
         )
+    }
+
+    @Test
+    fun `WHEN choosing to load a clipboard URL without a scheme THEN record that a URL was entered`() {
+        val clipboard =
+            ClipboardHandler(testContext).also {
+                it.text = "mozilla.org"
+            }
+        val currentTab = createTab("wikipedia.org", private = true)
+        val browserStore =
+            BrowserStore(
+                BrowserState(
+                    tabs = listOf(currentTab),
+                    selectedTabId = currentTab.id,
+                )
+            )
+        val browserUseCases: FenixBrowserUseCases = mockk(relaxed = true)
+        val useCases: UseCases = mockk {
+            every { fenixBrowserUseCases } returns browserUseCases
+        }
+        val middleware =
+            buildMiddleware(
+                browserStore = browserStore,
+                useCases = useCases,
+                clipboard = clipboard,
+            )
+        val toolbarStore = buildStore(middleware)
+        every { appStore.state.searchState.selectedSearchEngine?.searchEngine } returns searchEngine
+
+        toolbarStore.dispatch(LoadFromClipboardClicked)
+
+        verify {
+            browserUseCases.loadUrlOrSearch(
+                searchTermOrURL = "mozilla.org",
+                newTab = false,
+                searchEngine = searchEngine,
+                private = false,
+            )
+        }
+        assertEquals("false", Events.enteredUrl.testGetValue()?.last()?.extra?.get("autocomplete"))
+    }
+
+    @Test
+    fun `WHEN choosing to load a clipboard URL whose suffix is unknown THEN record a search`() {
+        val clipboard =
+            ClipboardHandler(testContext).also {
+                it.text = "console.log"
+            }
+        val currentTab = createTab("wikipedia.org", private = true)
+        val browserStore =
+            BrowserStore(
+                BrowserState(
+                    tabs = listOf(currentTab),
+                    selectedTabId = currentTab.id,
+                )
+            )
+        val browserUseCases: FenixBrowserUseCases = mockk(relaxed = true)
+        val useCases: UseCases = mockk {
+            every { fenixBrowserUseCases } returns browserUseCases
+        }
+        val middleware =
+            buildMiddleware(
+                browserStore = browserStore,
+                useCases = useCases,
+                clipboard = clipboard,
+            )
+        val toolbarStore = buildStore(middleware)
+        every { appStore.state.searchState.selectedSearchEngine?.searchEngine } returns searchEngine
+
+        toolbarStore.dispatch(LoadFromClipboardClicked)
+
+        verify {
+            browserUseCases.loadUrlOrSearch(
+                searchTermOrURL = "console.log",
+                newTab = false,
+                searchEngine = searchEngine,
+                private = false,
+            )
+        }
+        assertEquals(1, Events.performedSearch.testGetValue()?.size)
+        assertEquals("console.log", browserStore.state.selectedTab?.content?.searchTerms)
+        assertNull(Events.enteredUrl.testGetValue())
     }
 
     @Test

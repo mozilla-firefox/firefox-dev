@@ -31,6 +31,7 @@ import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.feature.top.sites.TopSitesStorage
 import mozilla.components.feature.top.sites.TopSitesUseCases
 import mozilla.components.lib.crash.CrashReporter
+import mozilla.components.lib.publicsuffixlist.PublicSuffixList
 import mozilla.components.service.mars.MozAdsClientProvider
 import mozilla.components.service.mars.MozAdsUseCases
 import mozilla.components.support.locale.LocaleManager
@@ -70,6 +71,7 @@ class UseCases(
     appStore: Lazy<AppStore>,
     client: Lazy<Client>,
     strictMode: Lazy<StrictModeManager>,
+    publicSuffixList: Lazy<PublicSuffixList>,
 ) {
     /** Use cases that provide engine interactions for a given browser session. */
     val sessionUseCases by lazy { SessionUseCases(store.value) }
@@ -169,6 +171,7 @@ class UseCases(
             searchUseCases = searchUseCases,
             homepageTitle = context.getString(R.string.tab_tray_homepage_tab),
             profiler = engine.value.profiler,
+            publicSuffixList = publicSuffixList.value,
         )
     }
 

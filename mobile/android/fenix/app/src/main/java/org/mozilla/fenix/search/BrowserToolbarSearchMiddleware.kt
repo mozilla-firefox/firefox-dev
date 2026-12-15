@@ -76,7 +76,7 @@ import mozilla.components.lib.state.Store
 import mozilla.components.lib.state.ext.flow
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.base.utils.NamedThreadFactory
-import mozilla.components.support.ktx.kotlin.isUrl
+import mozilla.components.support.ktx.util.UrlStringUtils
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.GleanMetrics.Events
 import org.mozilla.fenix.NavGraphDirections
@@ -210,13 +210,17 @@ class BrowserToolbarSearchMiddleware(
                 observeLensFlowEndJob?.cancel()
             }
 
-            is CommitUrl -> handleCommitingUrl(action.text)
+            is CommitUrl ->
+                handleCommitingUrl(
+                    action.text,
+                    isAutocompleted = store.state.editState.suggestion?.text.equals(action.text, ignoreCase = true),
+                )
 
             else -> handleToolbarButtonsActions(store, action)
         }
     }
 
-    private fun handleCommitingUrl(url: String) {
+    private fun handleCommitingUrl(url: String, isAutocompleted: Boolean) {
         // Do not load URL if application search engine is selected.
         if (reconcileSelectedEngine()?.type == APPLICATION) {
             return
@@ -247,7 +251,7 @@ class BrowserToolbarSearchMiddleware(
 
             else ->
                 if (url.isNotBlank()) {
-                    openSearchOrUrl(url, navController)
+                    openSearchOrUrl(url, navController, isAutocompleted)
                 } else {
                     browserStore.dispatch(EngagementFinished(abandoned = true))
                 }
@@ -326,7 +330,7 @@ class BrowserToolbarSearchMiddleware(
             }
         }
 
-    private fun openSearchOrUrl(text: String, navController: NavController) {
+    private fun openSearchOrUrl(text: String, navController: NavController, isAutocompleted: Boolean = false) {
         val searchEngine = reconcileSelectedEngine()
         val isDefaultEngine =
             (searchEngine?.id ==
@@ -358,9 +362,14 @@ class BrowserToolbarSearchMiddleware(
             private = browsingModeManager.mode.isPrivate,
             searchEngine = searchEngine,
             accessPoint = searchAccessPoint.toSearchAccessPoint(),
+            isAutocompleted = isAutocompleted,
         )
 
-        if (text.isUrl() || searchEngine == null) {
+        val isUrl =
+            UrlStringUtils.isURLLike(text) { host ->
+                isAutocompleted || components.publicSuffixList.hasKnownSuffix(host)
+            }
+        if (isUrl || searchEngine == null) {
             Events.enteredUrl.record(Events.EnteredUrlExtra(autocomplete = false))
         } else {
             MetricsUtils.recordSearchMetrics(

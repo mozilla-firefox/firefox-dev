@@ -19,9 +19,10 @@ import mozilla.components.concept.storage.HistoryMetadataKey
 import mozilla.components.feature.search.SearchUseCases
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.tabs.TabsUseCases
+import mozilla.components.lib.publicsuffixlist.PublicSuffixList
 import mozilla.components.lib.state.ext.flow
-import mozilla.components.support.ktx.kotlin.isUrl
 import mozilla.components.support.ktx.kotlin.toNormalizedUrl
+import mozilla.components.support.ktx.util.UrlStringUtils
 import org.mozilla.fenix.components.AppStore
 
 /**
@@ -34,6 +35,8 @@ import org.mozilla.fenix.components.AppStore
  * @param searchUseCases [SearchUseCases] used for performing a search.
  * @param homepageTitle The title of the new homepage tab.
  * @param profiler [Profiler] used to add profiler markers.
+ * @param publicSuffixList [PublicSuffixList] used to tell known suffixes from unknown ones. If null, every suffix is
+ *   treated as known.
  */
 class FenixBrowserUseCases(
     private val appStore: AppStore,
@@ -43,6 +46,7 @@ class FenixBrowserUseCases(
     private val searchUseCases: SearchUseCases,
     private val homepageTitle: String,
     private val profiler: Profiler?,
+    private val publicSuffixList: PublicSuffixList? = null,
 ) {
     /**
      * Loads a URL or performs a search depending on the value of [searchTermOrURL].
@@ -57,6 +61,9 @@ class FenixBrowserUseCases(
      * @param additionalHeaders The extra headers to use when loading the URL.
      * @param accessPoint The search access point the search is performed from, which selects the partner code to put in
      *   the search URL. Only applies when a search is performed.
+     * @param isAutocompleted Whether [searchTermOrURL] is the autocomplete suggestion the user accepted. Its suffix is
+     *   then not checked against the public suffix list, as it comes from the user's history, open tabs or saved
+     *   domains.
      */
     @Suppress("CognitiveComplexMethod")
     fun loadUrlOrSearch(
@@ -69,13 +76,18 @@ class FenixBrowserUseCases(
         historyMetadata: HistoryMetadataKey? = null,
         additionalHeaders: Map<String, String>? = null,
         accessPoint: String = SearchAccessPoint.DEFAULT,
+        isAutocompleted: Boolean = false,
     ) {
         val startTime = profiler?.getProfilerTime()
 
         // In situations where we want to perform a search but have no search engine (e.g. the user
         // has removed all of them, or we couldn't load any) we will pass searchTermOrURL to Gecko
         // and let it try to load whatever was entered.
-        val isNavigation = !forceSearch && searchTermOrURL.isUrl()
+        val isNavigation =
+            !forceSearch &&
+                UrlStringUtils.isURLLike(searchTermOrURL) { host ->
+                    isAutocompleted || publicSuffixList == null || publicSuffixList.hasKnownSuffix(host)
+                }
         if (searchEngine == null || isNavigation) {
             val url = if (isNavigation) searchTermOrURL.toNormalizedUrl() else searchTermOrURL
             if (newTab) {

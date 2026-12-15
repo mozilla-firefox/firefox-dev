@@ -489,7 +489,7 @@ class BrowserToolbarMiddleware(
                     val searchEngine = reconcileSelectedEngine()
                     val selectedTabId = browserStore.state.selectedTabId ?: return
                     val searchAccessPoint = MetricsUtils.Source.ACTION
-                    if (it.isUrl() || searchEngine == null) {
+                    if (it.isUrl(publicSuffixList) || searchEngine == null) {
                         browserStore.dispatch(
                             ContentAction.UpdateSearchTermsAction(
                                 selectedTabId,

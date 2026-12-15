@@ -53,6 +53,17 @@ internal class PublicSuffixListData(
     }
 
     /**
+     * Returns whether [domain] ends with a suffix of the list: a rule matches it, an exception rule included. Unlike
+     * [getPublicSuffixOffset], the prevailing rule `*` does not count.
+     */
+    fun hasKnownSuffix(domain: String): Boolean {
+        if (domain.isEmpty()) return false
+        val domainLabels = IDN.toUnicode(domain).split('.')
+        if (domainLabels.any { it.isEmpty() }) return false
+        return findMatchingRule(domainLabels) != PREVAILING_RULE
+    }
+
+    /**
      * Find a matching rule for the given domain labels.
      *
      * This algorithm is based on OkHttp's PublicSuffixDatabase class:

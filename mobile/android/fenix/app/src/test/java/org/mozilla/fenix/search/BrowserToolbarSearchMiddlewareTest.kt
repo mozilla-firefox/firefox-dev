@@ -38,6 +38,7 @@ import mozilla.components.browser.toolbar.R as toolbarR
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButtonRes
 import mozilla.components.compose.browser.toolbar.concept.Action.SearchSelectorAction
+import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction.AutocompleteSuggestionUpdated
 import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction.SearchActionsEndUpdated
 import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction.SearchQueryUpdated
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarAction
@@ -55,6 +56,7 @@ import mozilla.components.concept.toolbar.AutocompleteResult
 import mozilla.components.feature.awesomebar.provider.SessionAutocompleteProvider
 import mozilla.components.feature.qr.R as qrR
 import mozilla.components.feature.syncedtabs.SyncedTabsAutocompleteProvider
+import mozilla.components.lib.publicsuffixlist.PublicSuffixList
 import mozilla.components.support.test.middleware.CaptureActionsMiddleware
 import mozilla.components.support.test.robolectric.testContext
 import mozilla.components.ui.icons.R as iconsR
@@ -129,7 +131,8 @@ class BrowserToolbarSearchMiddlewareTest {
             BrowserState(search = fakeSearchState()),
             middleware = listOf(captureBrowserActionsMiddleware),
         )
-    val components: Components = mockk()
+    private val realPublicSuffixList = PublicSuffixList(testContext)
+    val components: Components = mockk { every { publicSuffixList } returns realPublicSuffixList }
     val settings: Settings =
         mockk(relaxed = true) {
             every { lensCameraLastMode } returns CameraMode.LENS
@@ -887,6 +890,7 @@ class BrowserToolbarSearchMiddlewareTest {
         val components: Components =
             mockk(relaxed = true) {
                 every { useCases.fenixBrowserUseCases } returns browserUseCases
+                every { publicSuffixList } returns realPublicSuffixList
             }
         val (_, store) =
             buildMiddlewareAndAddToStore(
@@ -957,6 +961,7 @@ class BrowserToolbarSearchMiddlewareTest {
         val components: Components =
             mockk(relaxed = true) {
                 every { useCases.fenixBrowserUseCases } returns browserUseCases
+                every { publicSuffixList } returns realPublicSuffixList
             }
         val browsingModeManager: BrowsingModeManager =
             mockk(relaxed = true) {
@@ -996,6 +1001,98 @@ class BrowserToolbarSearchMiddlewareTest {
     }
 
     @Test
+    fun `WHEN a domain with a known suffix is committed THEN record that a URL was entered`() {
+        val browserUseCases: FenixBrowserUseCases = mockk(relaxed = true)
+        val components: Components =
+            mockk(relaxed = true) {
+                every { useCases.fenixBrowserUseCases } returns browserUseCases
+                every { publicSuffixList } returns realPublicSuffixList
+            }
+        val (_, store) = buildMiddlewareAndAddToStore(components = components)
+
+        store.dispatch(CommitUrl("mozilla.org"))
+
+        assertEquals(1, Events.enteredUrl.testGetValue()!!.size)
+    }
+
+    @Test
+    fun `WHEN text whose suffix is unknown or whose host ends in a number is committed THEN record a search`() {
+        val browserUseCases: FenixBrowserUseCases = mockk(relaxed = true)
+        val components: Components =
+            mockk(relaxed = true) {
+                every { useCases.fenixBrowserUseCases } returns browserUseCases
+                every { publicSuffixList } returns realPublicSuffixList
+            }
+        val (_, store) = buildMiddlewareAndAddToStore(components = components)
+
+        listOf("console.log", "gpt6.3").forEach { text ->
+            store.dispatch(CommitUrl(text))
+        }
+
+        assertEquals(2, Events.performedSearch.testGetValue()?.size)
+        assertNull(Events.enteredUrl.testGetValue())
+    }
+
+    @Test
+    fun `GIVEN the committed text is the autocomplete suggestion WHEN its suffix is unknown THEN load it as a URL`() {
+        val text = "wiki.corp/team/Onboarding"
+        val browserUseCases: FenixBrowserUseCases = mockk(relaxed = true)
+        val components: Components =
+            mockk(relaxed = true) {
+                every { useCases.fenixBrowserUseCases } returns browserUseCases
+                every { publicSuffixList } returns realPublicSuffixList
+            }
+        val (_, store) = buildMiddlewareAndAddToStore(components = components)
+        store.dispatch(
+            AutocompleteSuggestionUpdated(
+                AutocompleteResult(input = "wiki", text = text, url = "https://$text", source = "test", totalItems = 1)
+            )
+        )
+
+        store.dispatch(CommitUrl(text))
+
+        verify {
+            browserUseCases.loadUrlOrSearch(
+                searchTermOrURL = text,
+                newTab = any(),
+                forceSearch = any(),
+                private = any(),
+                searchEngine = any(),
+                accessPoint = any(),
+                isAutocompleted = true,
+            )
+        }
+        assertEquals(1, Events.enteredUrl.testGetValue()!!.size)
+    }
+
+    @Test
+    fun `GIVEN no autocomplete suggestion WHEN text with an unknown suffix is committed THEN search for it`() {
+        val text = "wiki.corp/team/Onboarding"
+        val browserUseCases: FenixBrowserUseCases = mockk(relaxed = true)
+        val components: Components =
+            mockk(relaxed = true) {
+                every { useCases.fenixBrowserUseCases } returns browserUseCases
+                every { publicSuffixList } returns realPublicSuffixList
+            }
+        val (_, store) = buildMiddlewareAndAddToStore(components = components)
+
+        store.dispatch(CommitUrl(text))
+
+        verify {
+            browserUseCases.loadUrlOrSearch(
+                searchTermOrURL = text,
+                newTab = any(),
+                forceSearch = any(),
+                private = any(),
+                searchEngine = any(),
+                accessPoint = any(),
+                isAutocompleted = false,
+            )
+        }
+        assertNull(Events.enteredUrl.testGetValue())
+    }
+
+    @Test
     fun `WHEN empty text is searched THEN finish engagement as abandoned`() {
         val captorMiddleware = CaptureActionsMiddleware<AppState, AppAction>()
         val appStore = AppStore(middlewares = listOf(captorMiddleware))
@@ -1018,6 +1115,7 @@ class BrowserToolbarSearchMiddlewareTest {
         val components: Components =
             mockk(relaxed = true) {
                 every { useCases.fenixBrowserUseCases } returns browserUseCases
+                every { publicSuffixList } returns realPublicSuffixList
             }
         val settings: Settings =
             mockk(relaxed = true) {
@@ -1070,6 +1168,7 @@ class BrowserToolbarSearchMiddlewareTest {
         val components: Components =
             mockk(relaxed = true) {
                 every { useCases.fenixBrowserUseCases } returns browserUseCases
+                every { publicSuffixList } returns realPublicSuffixList
             }
         val settings: Settings =
             mockk(relaxed = true) {
@@ -1113,6 +1212,7 @@ class BrowserToolbarSearchMiddlewareTest {
         val components: Components =
             mockk(relaxed = true) {
                 every { useCases.fenixBrowserUseCases } returns browserUseCases
+                every { publicSuffixList } returns realPublicSuffixList
             }
         val settings: Settings =
             mockk(relaxed = true) {
@@ -1170,6 +1270,7 @@ class BrowserToolbarSearchMiddlewareTest {
         val components: Components =
             mockk(relaxed = true) {
                 every { useCases.fenixBrowserUseCases } returns browserUseCases
+                every { publicSuffixList } returns realPublicSuffixList
             }
         val settings: Settings =
             mockk(relaxed = true) {

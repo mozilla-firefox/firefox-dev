@@ -5,6 +5,9 @@
 package mozilla.components.lib.publicsuffixlist
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import mozilla.components.support.test.robolectric.testContext
 import org.junit.Assert.assertEquals
@@ -421,6 +424,66 @@ class PublicSuffixListTest {
                 }
             assertEquals("org", publicSuffixList.getPublicSuffix("mozilla.org").await())
         }
+    }
+
+    @Test
+    fun `Verify hasKnownSuffix without prefetch`() = runTest {
+        assertHasKnownSuffix(PublicSuffixList(testContext))
+    }
+
+    @Test
+    fun `Verify hasKnownSuffix with prefetch`() = runTest {
+        val publicSuffixList =
+            PublicSuffixList(testContext).apply {
+                prefetch().await()
+            }
+        assertHasKnownSuffix(publicSuffixList)
+    }
+
+    private fun assertHasKnownSuffix(publicSuffixList: PublicSuffixList) {
+        listOf(
+                "example.com",
+                "foo.co.uk",
+                "foo.bar",
+                "README.md",
+                "main.py",
+                "münchen.de",
+                "пример.рф",
+                "xn--mnchen-3ya.de",
+                "MOZILLA.ORG",
+                "foo.CO.UK",
+                "пример.РФ",
+                "com",
+                "xn--80akhbyknj4f.xn--p1ai",
+                "foo.XN--P1AI",
+                "foo.ck",
+                "a.b.ck",
+                "www.ck",
+                "foo.kobe.jp",
+                "city.kobe.jp",
+            )
+            .forEach { assertTrue(it, publicSuffixList.hasKnownSuffix(it)) }
+
+        listOf(
+                "console.log",
+                "index.html",
+                "myserver.lan",
+                "gpt6.3x",
+                "foo.unknowntld",
+                "",
+                "a..b",
+            )
+            .forEach { assertFalse(it, publicSuffixList.hasKnownSuffix(it)) }
+    }
+
+    @Test
+    fun `Verify hasKnownSuffix does not depend on the injected scope`() {
+        val scope = CoroutineScope(StandardTestDispatcher())
+        val publicSuffixList = PublicSuffixList(testContext, scope = scope)
+        scope.cancel()
+
+        assertTrue(publicSuffixList.hasKnownSuffix("mozilla.org"))
+        assertFalse(publicSuffixList.hasKnownSuffix("console.log"))
     }
 
     @Test

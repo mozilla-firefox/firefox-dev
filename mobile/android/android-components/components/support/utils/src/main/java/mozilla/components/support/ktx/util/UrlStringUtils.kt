@@ -27,16 +27,21 @@ object UrlStringUtils {
      * address. Without a scheme, an address not written as three or four decimal numbers, such as `127.1` or
      * `0x7f.0.0.1`, is a URL only if it ends in `/`, has a `/` followed by `?` or `#`, or comes after a password.
      * `localhost`, an IPv4 address with a user name and text that ends in `/` after a host (`intranet/`,
-     * `intranet/page/`) are also URLs.
+     * `intranet/page/`) are also URLs. An email address is not a URL.
      *
      * These are the rules of the desktop address bar.
+     *
+     * @param hasKnownSuffix Returns whether the suffix of a host such as `example.com` is known. Text without a scheme
+     *   whose suffix is unknown is not a URL, unless it ends in `/`, its host ends in `.` or is `www.` and one name, or
+     *   its suffix is a local one, such as `local` or `test`. If null, every suffix is known.
      */
-    fun isURLLike(string: String): Boolean {
+    fun isURLLike(string: String, hasKnownSuffix: ((String) -> Boolean)? = null): Boolean {
         val input = withTwoSlashesAfterScheme(string)
         val trimmedInput = input.trim()
         return (isURLLenient.matcher(input).matches() ||
             isHttpOrHttpsURLLike(input) ||
-            UrlHostChecker.isLocalOrSlashHost(trimmedInput)) && !UrlHostChecker.isRejectedHost(trimmedInput)
+            UrlHostChecker.isLocalOrSlashHost(trimmedInput)) &&
+            !UrlHostChecker.isRejectedHost(trimmedInput, hasKnownSuffix)
     }
 
     /** Whether [string] is an HTTP/S or scheme-less URL, allowing spaces in its path, query or fragment. */
@@ -167,7 +172,7 @@ object UrlStringUtils {
     internal const val SCHEME_SEPARATOR = "://"
     private const val HTTP = "http://"
     private const val HTTPS = "https://"
-    private const val WWW = "www."
+    internal const val WWW = "www."
 
     /**
      * Generates a shorter version of the provided URL for display purposes by applying the lossless formatting of

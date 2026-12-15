@@ -49,6 +49,10 @@ permalink: /changelog/
   * ⚠️ **Breaking change**: Renamed `AMOAddonsProvider` to `AmoAddonsProvider`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 * **lib-fetch-httpurlconnection**
   * ⚠️ **Breaking change**: Renamed `HttpURLConnectionClient` to `HttpUrlConnectionClient`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
+* **lib-publicsuffixlist**
+  * 🆕 Added `PublicSuffixList.hasKnownSuffix`, a synchronous check whether a domain ends with a suffix of the list. [Bug 2105731](https://bugzilla.mozilla.org/show_bug.cgi?id=2105731)
+* **support-ktx**
+  * 🆕 Added `String.isUrl(publicSuffixList)`; with a list, text without a scheme whose suffix is unknown (`console.log`) is not a URL. [Bug 2105731](https://bugzilla.mozilla.org/show_bug.cgi?id=2105731)
 * **support-utils**
   * ⚠️ **Breaking change**: Renamed `URLStringUtils`, `WebURLFinder` and `CreditCardIIN` to `UrlStringUtils`, `WebUrlFinder` and `CreditCardIin`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
   * ⚠️ **Breaking change**: Removed `String.isAmexCardNumber()`, `requiredSecurityCodeLength(cardNumber)`, `AMEX_SECURITY_CODE_LENGTH` and `DEFAULT_SECURITY_CODE_LENGTH`. Use `String.creditCardNetworkType()` with `CreditCardNetworkType.securityCodeLength`, `CreditCardNetworkType.isValidSecurityCode()` and `CreditCardNetworkType.MAX_SECURITY_CODE_LENGTH` instead. To check for an American Express card, compare `creditCardNetworkType()` with `CreditCardNetworkType.AMEX`. [Bug 2094922](https://bugzilla.mozilla.org/show_bug.cgi?id=2094922)
@@ -56,6 +60,8 @@ permalink: /changelog/
   * 🆕 Added `RunWhenReadyQueue.awaitReady`, which suspends until the queue is marked as ready. [Bug 2101551](https://bugzilla.mozilla.org/show_bug.cgi?id=2101551)
   * ⚠️ **Behavior change**: `UrlStringUtils.isURLLike` no longer treats text whose host ends in a number but is not a valid IPv4 address (such as `gpt6.3` or `http://gpt6.3`) as a URL, like desktop. Without a scheme, a valid IPv4 address not written as three or four decimal numbers (such as `32.7`, `127.1` or `127.1:8080`) is a URL only if the text ends in `/`, has a `/` followed by `?` or `#`, or has a password. Text with a bracket after the host (such as `console.log[0]`) is not a URL either, and a backslash ends the host like a slash. `http:`, `https:`, `ftp:`, `ws:` and `wss:` can be followed by any number of slashes, and `UrlStringUtils.toNormalizedURL` writes two. [Bug 2105731](https://bugzilla.mozilla.org/show_bug.cgi?id=2105731)
   * ⚠️ **Behavior change**: `UrlStringUtils.isURLLike` treats `localhost`, text ending in `/` after a host (`intranet/`) and an IPv4 address with a user name as URLs, like desktop. [Bug 2105731](https://bugzilla.mozilla.org/show_bug.cgi?id=2105731)
+  * 🆕 `UrlStringUtils.isURLLike` takes an optional `hasKnownSuffix` function; text without a scheme whose suffix is unknown is not a URL, unless it ends in `/`, its host ends in `.` or is `www.` and one name, or its suffix is a local one, such as `local` or `test`. [Bug 2105731](https://bugzilla.mozilla.org/show_bug.cgi?id=2105731)
+  * ⚠️ **Behavior change**: `UrlStringUtils.isURLLike` and `String.isUrl` no longer treat email addresses such as `john.doe@gmail.com` as URLs, with or without a suffix check, like desktop. [Bug 2105731](https://bugzilla.mozilla.org/show_bug.cgi?id=2105731)
 * **service-firefox-accounts**
   * ⚠️ **Breaking change**: Moved `FxaService` and `FxaScope` to `concept-firefox-accounts`. Add the `org.mozilla.components:concept-firefox-accounts` dependency and import both types from `mozilla.components.concept.fxa`. [Bug 2085000](https://bugzilla.mozilla.org/show_bug.cgi?id=2085000)
 * **concept-sync**

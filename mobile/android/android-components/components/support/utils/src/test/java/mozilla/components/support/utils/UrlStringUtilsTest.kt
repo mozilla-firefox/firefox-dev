@@ -25,6 +25,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class UrlStringUtilsTest {
 
+    private val hasKnownSuffix = { host: String ->
+        host.substringAfterLast('.') in setOf("com", "org", "net", "de", "uk", "md", "py", "bar", "рф", "io", "ck")
+    }
+
     @Before
     fun configurePatternFlags() {
         UrlStringUtils.flags = Pattern.UNICODE_CHARACTER_CLASS
@@ -396,6 +400,90 @@ class UrlStringUtilsTest {
                 assertFalse(input, isURLLike(input))
                 assertTrue(input, isSearchTerm(input))
             }
+    }
+
+    @Test
+    fun `text whose suffix is unknown and an email address are search terms`() {
+        listOf(
+                "console.log",
+                "console.log/path",
+                "console.log/a?b",
+                "console.log/a#b",
+                "console.log:8080",
+                "console.log:",
+                "console.log?x",
+                "Console.Log",
+                "index.html",
+                "node.js",
+                "myserver.lan",
+                "www.console.log",
+                "a.b.c",
+                "foo.xx",
+                "1.2.3.4abc",
+                "u.ser@console.log",
+                "wiki.corp",
+                "wiki.corp/team/Onboarding",
+                "user:pw@console.log",
+                "user:pw@console.log/x",
+                "u:p@console.log:8080",
+                "user@example.com",
+                "word@domain.com",
+                "u.ser@example.com",
+                "U.SER@EXAMPLE.COM",
+                "foo.com/a b",
+            )
+            .forEach { input ->
+                assertFalse(input, isURLLike(input, hasKnownSuffix))
+            }
+    }
+
+    @Test
+    fun `text whose suffix is known or that has a slash, a trailing dot or a local suffix is a URL`() {
+        listOf(
+                "console.log/",
+                "myserver.lan/",
+                "foo.unknowntld/",
+                "console.log.",
+                "printer.local",
+                "x.internal",
+                "a.test",
+                "b.example",
+                "c.invalid",
+                "README.md",
+                "main.py",
+                "foo.bar",
+                "foo.co.uk",
+                "MOZILLA.ORG",
+                "münchen.de",
+                "пример.рф",
+                "www.mozilla",
+                "www.intranet",
+                "user:pw@console.log/",
+                "foo.ck",
+                "u.ser@192.168.0.1",
+                "u.ser@ı.com",
+            )
+            .forEach { input ->
+                assertTrue(input, isURLLike(input, hasKnownSuffix))
+            }
+    }
+
+    @Test
+    fun `an email address is a search term also without a suffix check`() {
+        listOf(
+                "user@example.com",
+                "u.ser@example.com",
+                "john.doe@gmail.com",
+                "1.2.3#tag@example.com",
+                "1.2.3.4/x@example.com",
+            )
+            .forEach { input ->
+                assertFalse(input, isURLLike(input))
+                assertFalse(input, isURLLike(input, hasKnownSuffix))
+                assertTrue(input, isSearchTerm(input))
+            }
+        assertTrue(isURLLike("user@1.2.3.4"))
+        assertTrue(isURLLike("user@1.2.3.4", hasKnownSuffix))
     }
 
     @Test

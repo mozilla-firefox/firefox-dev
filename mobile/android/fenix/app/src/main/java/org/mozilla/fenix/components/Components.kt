@@ -184,6 +184,7 @@ class Components(
             appStore = lazy { appStore },
             client = lazy { core.client },
             strictMode = lazy { strictMode },
+            publicSuffixList = lazy { publicSuffixList },
         )
     }
 

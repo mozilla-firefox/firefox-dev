@@ -58,6 +58,18 @@ class StringTest {
     }
 
     @Test
+    fun `isUrl rejects email addresses, and with a public suffix list text whose suffix is unknown`() {
+        assertTrue("mozilla.org".isUrl(publicSuffixList))
+        assertTrue("localhost".isUrl(publicSuffixList))
+        assertFalse("console.log".isUrl(publicSuffixList))
+        assertFalse("u.ser@example.com".isUrl(publicSuffixList))
+        assertTrue("console.log".isUrl())
+        assertTrue("console.log".isUrl(null))
+        assertFalse("u.ser@example.com".isUrl())
+        assertFalse("u.ser@example.com".isUrl(null))
+    }
+
+    @Test
     fun `GIVEN a content URL WHEN calling isContentUrl THEN true is returned`() {
         val url = "content://contenturl"
         assertTrue(url.isContentUrl())
