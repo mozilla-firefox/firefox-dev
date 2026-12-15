@@ -12,7 +12,12 @@ import mozilla.components.support.ktx.util.UrlStringUtils.ipv4Like
 
 /** Decides from its host whether text that may be a URL is one, with the rules of the desktop address bar. */
 internal object UrlHostChecker {
-    private data class ParsedAuthority(val host: String, val hasPassword: Boolean, val hasScheme: Boolean)
+    private data class ParsedAuthority(
+        val host: String,
+        val hasPassword: Boolean,
+        val hasScheme: Boolean,
+        val userInfo: String? = null,
+    )
 
     /** Whether the host of [text] means that [text] is not a URL. A null [hasKnownSuffix] knows every suffix. */
     fun isRejectedHost(text: String, hasKnownSuffix: ((String) -> Boolean)?): Boolean {
@@ -34,7 +39,7 @@ internal object UrlHostChecker {
         hasKnownSuffix: ((String) -> Boolean)?,
     ): Boolean {
         if (parsed.hasPassword || !emailAddress.matches(text)) return false
-        val domain = text.substringAfterLast('@').lowercase()
+        val domain = text.substringAfterLast('@').lowercase().trimEnd('.')
         return '.' in domain && !endsInNumber(domain) && hasKnownSuffix?.invoke(domain) != false
     }
 
@@ -67,8 +72,38 @@ internal object UrlHostChecker {
         val host = parsed.host.trimEnd('.').lowercase()
         return host == "localhost" ||
             (ipv4Like.matchesAt(host, 0) && isValidIpv4(host)) ||
-            (text.endsWith('/') && hostBeforeSlash.matches(host))
+            (hostBeforeSlash.matches(host) &&
+                (text.endsWith('/') || ('.' !in host && hasQueryOrFragmentAfterSlash(text))))
     }
+
+    /**
+     * The text after the user name of [text] when its authority has no whitespace and a user name without a password
+     * and no scheme, or a user name in front of an IPv6 host; otherwise null.
+     */
+    fun textAfterUserName(text: String): String? {
+        val authority = text.substring(0, authorityLength(text))
+        val parsed = parseAuthority(text)
+        val hasPlainUserName =
+            parsed != null &&
+                !parsed.hasScheme &&
+                parsed.userInfo != null &&
+                !parsed.hasPassword &&
+                authority.none { it.isWhitespace() }
+        return if (hasPlainUserName || isUserNameBeforeIpv6Host(authority)) {
+            text.substring(authority.indexOf('@') + 1)
+        } else {
+            null
+        }
+    }
+
+    private fun isUserNameBeforeIpv6Host(authority: String): Boolean {
+        val at = authority.indexOf('@')
+        return at != -1 &&
+            authority.getOrNull(at + 1) == '[' &&
+            authority.take(at).none { it in "[]" || it.isWhitespace() }
+    }
+
+    fun hasDotlessHost(text: String) = parseAuthority(text)?.host?.contains('.') == false
 
     private fun parseAuthority(text: String): ParsedAuthority? {
         val authority = text.substring(0, authorityLength(text))
@@ -88,10 +123,12 @@ internal object UrlHostChecker {
 
     private fun parseAuthorityWithoutScheme(authority: String): ParsedAuthority? {
         val match = authorityParts.matchEntire(authority) ?: return null
-        val userInfo = match.groups[1]?.value.orEmpty()
-        val hasPassword = ':' in userInfo
-        if (hasPassword && userInfo.substringBefore(':').lowercase() in schemesBeforeUserInfo) return null
-        return ParsedAuthority(match.groupValues[2], hasPassword, hasScheme = false)
+        val userInfo = match.groups[1]?.value
+        // Desktop searches text with whitespace before the "@", like "contact john@gmail.com".
+        if (userInfo != null && userInfo.any { it.isWhitespace() }) return null
+        val hasPassword = userInfo?.contains(':') == true
+        if (hasPassword && userInfo.orEmpty().substringBefore(':').lowercase() in schemesBeforeUserInfo) return null
+        return ParsedAuthority(match.groupValues[2], hasPassword, hasScheme = false, userInfo = userInfo)
     }
 
     /**

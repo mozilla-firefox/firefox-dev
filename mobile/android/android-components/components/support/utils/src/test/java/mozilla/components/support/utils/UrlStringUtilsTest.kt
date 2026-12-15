@@ -194,6 +194,8 @@ class UrlStringUtilsTest {
                 "node.js/express tutorial",
                 "3.5/5 stars",
                 "vue.js/nuxt setup",
+                "user@example.com/a b",
+                "user:pw@example.com/a b",
                 "example.com some words",
                 "mozilla.org foo",
                 "https://exa mple.com/a",
@@ -480,6 +482,81 @@ class UrlStringUtilsTest {
             )
             .forEach { input ->
                 assertTrue(input, isURLLike(input, hasKnownSuffix))
+            }
+    }
+
+    @Test
+    fun `a user name before the host does not change whether text is a URL or a search term`() {
+        listOf(
+                "user@example.com/path",
+                "user@example.com/path?q=1#f",
+                "user@example.com:8080",
+                "user@example.com?q=1",
+                "user@example.com#f",
+                "user@example.com/a b",
+                "user@example.com:8080/a b",
+                "mozilla.org\\user@example.com",
+                "user@sub.example.com/path",
+                "user@EXAMPLE.COM/path",
+                "user@example.com/path/to/page.html",
+                "a.b@c.com/p",
+                "user@intranet/",
+                "user@intranet/p?q=1",
+                "user@intranet/p#f",
+                "user@intranet/a b?q",
+                "user@console.log.",
+                "user:pw@example.com/a b",
+                "user:pw@example.com:8080/a b",
+                "user:pw@intranet/a b",
+                "user:pw@example.com/a b?x",
+                "intranet/p?q=1",
+                "intranet/p#f",
+                "intranet/p?q=1#f",
+                "intranet/?q",
+                "intranet/#f",
+                "intranet/a b?q",
+                "a/p?q=1",
+                "a/b#f",
+                "me@münchen.de/ x",
+                "user@[::1]",
+                "user@[::1]/a b",
+                "user:pw@[::1]/a b",
+                "user:pw@[::1]:8080/a b",
+            )
+            .forEach { input ->
+                assertTrue(input, isURLLike(input, hasKnownSuffix))
+            }
+        listOf(
+                "u.ser@intranet",
+                "u.ser@intranet/p",
+                "u.ser@intranet:8080",
+                "user@intranet:8080",
+                "user@intranet:8080?q",
+                "u.ser@intranet?q=1/p",
+                "u.ser@example.com.",
+                "intranet/path",
+                "user@intranet/path",
+                "user@intranet?q=1",
+                "x@y.zz/p",
+                "intranet?q=1/p",
+                "contact john@gmail.com",
+                "send to bob@mozilla.org",
+                "email me at user@example.com",
+                "what is user@example.com/path",
+                "x y@localhost",
+                "foo bar@192.168.1.1",
+                "user@ example.com",
+                "user@ example.com/a b",
+                "domain\\user@example.com",
+                "domain\\user@localhost",
+                "corp.domain\\user@example.com",
+                "ssh root@localhost",
+                "install lodash@4.17.21",
+                "foo\tbar@localhost",
+                "open user@intranet/",
+            )
+            .forEach { input ->
+                assertFalse(input, isURLLike(input, hasKnownSuffix))
             }
     }
 

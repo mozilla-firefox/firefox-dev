@@ -26,8 +26,12 @@ object UrlStringUtils {
      * such as in a path, query, or fragment. A host whose last part is a number is a URL only if it is a valid IPv4
      * address. Without a scheme, an address not written as three or four decimal numbers, such as `127.1` or
      * `0x7f.0.0.1`, is a URL only if it ends in `/`, has a `/` followed by `?` or `#`, or comes after a password.
-     * `localhost`, an IPv4 address with a user name and text that ends in `/` after a host (`intranet/`,
-     * `intranet/page/`) are also URLs. An email address is not a URL.
+     * `localhost`, an IPv4 address with a user name, text that ends in `/` after a host (`intranet/`, `intranet/page/`)
+     * and a host without a dot followed by `/` and then `?` or `#` are also URLs. An email address is not a URL.
+     *
+     * A user name without a password or whitespace is ignored before a host with a dot or an IPv6 address. Before any
+     * other host, the text is a URL only if the host is `localhost`, or if it ends in `/` or has a `/` followed by `?`
+     * or `#`.
      *
      * These are the rules of the desktop address bar.
      *
@@ -40,9 +44,17 @@ object UrlStringUtils {
     fun isURLLike(string: String, hasKnownSuffix: ((String) -> Boolean)? = null): Boolean {
         val input = withTwoSlashesAfterScheme(string)
         val trimmedInput = input.trim()
-        return (isURLLenient.matcher(input).matches() ||
-            isHttpOrHttpsURLLike(input, checksSuffix = hasKnownSuffix != null) ||
-            UrlHostChecker.isLocalOrSlashHost(trimmedInput)) &&
+        val hostText = UrlHostChecker.textAfterUserName(trimmedInput)
+        val checksSuffix = hasKnownSuffix != null
+        val isUrl =
+            if (hostText == null) {
+                isURLLenient.matcher(input).matches() || isHttpOrHttpsURLLike(input, checksSuffix)
+            } else {
+                // Desktop ignores a host:port after a user name when the host has no dot.
+                !UrlHostChecker.hasDotlessHost(hostText) &&
+                    (isURLLenient.matcher(hostText).matches() || isHttpOrHttpsURLLike(hostText, checksSuffix))
+            }
+        return (isUrl || UrlHostChecker.isLocalOrSlashHost(hostText ?: trimmedInput)) &&
             !UrlHostChecker.isRejectedHost(trimmedInput, hasKnownSuffix)
     }
 
@@ -60,10 +72,13 @@ object UrlStringUtils {
         // Without "://", as in desktop's URIFixup, a space before the first "/", "?" or "#" means a search, and spaces
         // after it are part of the path, query or fragment. Without a suffix check, they would also open text such as
         // "node.js/express tutorial", so the input needs a port, an IP address as its host, or a "?" or "#" after "/".
+        // A user name is not part of the host.
+        val hostStart = authority.lastIndexOf('@') + 1
+        val hostAndPort = authority.substring(hostStart)
         return authority.startsWith('[') ||
-            possiblyHostPort.matcher(trimmedInput).find() ||
-            (':' !in authority &&
-                (checksSuffix || ipv4Like.matches(authority) || hasQueryOrFragmentAfterSlash(trimmedInput)))
+            possiblyHostPort.matcher(trimmedInput.substring(hostStart)).find() ||
+            (':' !in hostAndPort &&
+                (checksSuffix || ipv4Like.matches(hostAndPort) || hasQueryOrFragmentAfterSlash(trimmedInput)))
     }
 
     internal fun hasQueryOrFragmentAfterSlash(input: String): Boolean {

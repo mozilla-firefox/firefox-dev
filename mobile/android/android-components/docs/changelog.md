@@ -63,6 +63,7 @@ permalink: /changelog/
   * 🆕 `UrlStringUtils.isURLLike` takes an optional `hasKnownSuffix` function; text without a scheme whose suffix is unknown is not a URL, unless it ends in `/`, its host ends in `.` or is `www.` and one name, or its suffix is a local one, such as `local` or `test`. [Bug 2105731](https://bugzilla.mozilla.org/show_bug.cgi?id=2105731)
   * ⚠️ **Behavior change**: `UrlStringUtils.isURLLike` and `String.isUrl` no longer treat email addresses such as `john.doe@gmail.com` as URLs, with or without a suffix check, like desktop. [Bug 2105731](https://bugzilla.mozilla.org/show_bug.cgi?id=2105731)
   * ⚠️ **Behavior change**: With a `hasKnownSuffix` function, `UrlStringUtils.isURLLike` treats text with spaces after a host with a known suffix, such as `example.com/a b`, as a URL, like desktop. [Bug 2105731](https://bugzilla.mozilla.org/show_bug.cgi?id=2105731)
+  * ⚠️ **Behavior change**: `UrlStringUtils.isURLLike` ignores a user name before a host with a dot, so `user@example.com/path` is a URL. `intranet/p?q=1` is also a URL and `u.ser@intranet` is a search term, like desktop. [Bug 2105731](https://bugzilla.mozilla.org/show_bug.cgi?id=2105731)
 * **service-firefox-accounts**
   * ⚠️ **Breaking change**: Moved `FxaService` and `FxaScope` to `concept-firefox-accounts`. Add the `org.mozilla.components:concept-firefox-accounts` dependency and import both types from `mozilla.components.concept.fxa`. [Bug 2085000](https://bugzilla.mozilla.org/show_bug.cgi?id=2085000)
 * **concept-sync**
