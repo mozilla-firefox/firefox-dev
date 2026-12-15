@@ -23,9 +23,17 @@ object UrlStringUtils {
      *
      * This method performs a lenient check to determine whether a string is a URL. Anything that contains a :, ://, or
      * . and has no internal spaces is potentially a URL. HTTP/S URLs may also contain spaces outside the authority,
-     * such as in a path, query, or fragment.
+     * such as in a path, query, or fragment. A host whose last part is a number is a URL only if it is a valid IPv4
+     * address. Without a scheme, an address not written as three or four decimal numbers, such as `127.1` or
+     * `0x7f.0.0.1`, is a URL only if it ends in `/`, has a `/` followed by `?` or `#`, or comes after a password.
+     *
+     * These are the rules of the desktop address bar.
      */
-    fun isURLLike(string: String) = isURLLenient.matcher(string).matches() || isHttpOrHttpsURLLike(string)
+    fun isURLLike(string: String): Boolean {
+        val input = withTwoSlashesAfterScheme(string)
+        return (isURLLenient.matcher(input).matches() || isHttpOrHttpsURLLike(input)) &&
+            !UrlHostChecker.isRejectedHost(input.trim())
+    }
 
     /** Whether [string] is an HTTP/S or scheme-less URL, allowing spaces in its path, query or fragment. */
     private fun isHttpOrHttpsURLLike(string: String): Boolean {
@@ -45,7 +53,7 @@ object UrlStringUtils {
             (':' !in authority && (ipv4Like.matches(authority) || hasQueryOrFragmentAfterSlash(trimmedInput)))
     }
 
-    private fun hasQueryOrFragmentAfterSlash(input: String): Boolean {
+    internal fun hasQueryOrFragmentAfterSlash(input: String): Boolean {
         val slash = input.indexOf('/')
         return slash != -1 && input.indexOfAny(charArrayOf('?', '#'), slash) != -1
     }
@@ -57,9 +65,12 @@ object UrlStringUtils {
      */
     fun isSearchTerm(string: String) = !isURLLike(string)
 
-    /** Normalizes a URL String, encoding the spaces after the authority of an HTTP/S URL as `%20`. */
+    /**
+     * Normalizes a URL String, writing `https:` and similar schemes with two slashes and encoding the spaces after the
+     * authority of an HTTP/S URL as `%20`.
+     */
     fun toNormalizedURL(string: String): String {
-        val trimmedInput = string.trim()
+        val trimmedInput = withTwoSlashesAfterScheme(string.trim())
         var uri = trimmedInput.toUri()
         if (TextUtils.isEmpty(uri.scheme)) {
             uri = "http://$trimmedInput".toUri()
@@ -77,7 +88,7 @@ object UrlStringUtils {
     }
 
     /** Length of the scheme and the authority of [url], i.e. where its path, query or fragment starts. */
-    private fun authorityLength(url: String): Int {
+    internal fun authorityLength(url: String): Int {
         val schemeEnd = url.indexOf(SCHEME_SEPARATOR)
         // A "://" in the path, query or fragment, e.g. in a redirect parameter, does not end a scheme.
         val hasScheme = schemeEnd != -1 && url.indexOfAny(tailDelimiters) !in 0 until schemeEnd
@@ -86,7 +97,15 @@ object UrlStringUtils {
         return if (tailStart == -1) url.length else tailStart
     }
 
-    private val tailDelimiters = charArrayOf('/', '?', '#')
+    /** Rewrites `https:example.com` and `https:///example.com`, which mean the same, as `https://example.com`. */
+    private fun withTwoSlashesAfterScheme(url: String) = slashesAfterScheme.replaceFirst(url, "\$1://")
+
+    private val slashesAfterScheme by lazy {
+        Regex("^(\\s*(?:https?|ftp|wss?)):[/\\\\]*", RegexOption.IGNORE_CASE)
+    }
+
+    // URLs read a backslash as a slash.
+    private val tailDelimiters = charArrayOf('/', '\\', '?', '#')
 
     private val isURLLenient by lazy {
         // Be lenient about what is classified as potentially a URL.
@@ -134,14 +153,14 @@ object UrlStringUtils {
     }
 
     // Mirrors IPv4LikeRegex in docshell/base/URIFixup.sys.mjs, which also accepts a shorthand with two dots.
-    private val ipv4Like by lazy { Regex("(\\d{1,3}\\.){2,3}\\d{1,3}") }
+    internal val ipv4Like by lazy { Regex("(\\d{1,3}\\.){2,3}\\d{1,3}") }
 
     // To run tests on a non-Android device (like a computer), Pattern.compile
     // requires a flag to enable unicode support, so tests set this to Pattern.UNICODE_CHARACTER_CLASS.
     // At runtime this is not an issue because Android regular expressions are always unicode compliant.
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE) internal var flags = 0
 
-    private const val SCHEME_SEPARATOR = "://"
+    internal const val SCHEME_SEPARATOR = "://"
     private const val HTTP = "http://"
     private const val HTTPS = "https://"
     private const val WWW = "www."

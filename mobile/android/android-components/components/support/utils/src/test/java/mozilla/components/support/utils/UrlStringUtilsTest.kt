@@ -69,10 +69,11 @@ class UrlStringUtilsTest {
         assertTrue(isURLLike("file://C:\\Users\\user\\myfile.html"))
         assertTrue(isURLLike("http://192.168.255.255"))
         assertTrue(isURLLike("link.unknown"))
-        // Per https://bugs.chromium.org/p/chromium/issues/detail?id=31405, ICANN will accept
-        // purely numeric gTLDs.
+        // A host that ends in a number must be a valid IPv4 address, as in the URL standard
+        // (EndsInANumber in netwerk/base/IPv4Parser.cpp).
         assertTrue(isURLLike("3.14.2019"))
-        assertTrue(isURLLike("3-four.14.2019"))
+        assertFalse(isURLLike("3-four.14.2019"))
+        assertFalse(isURLLike("3-3.3"))
         assertTrue(isURLLike(" cnn.com "))
         assertTrue(isURLLike(" cnn.com"))
         assertTrue(isURLLike("cnn.com "))
@@ -89,7 +90,6 @@ class UrlStringUtilsTest {
         assertTrue(isURLLike("about-mozilla:mozilla"))
         assertTrue(isURLLike("c-http.d-x"))
         assertTrue(isURLLike("www.c.-"))
-        assertTrue(isURLLike("3-3.3"))
         assertTrue(isURLLike("www.c-c.-"))
 
         assertFalse(isURLLike(" -://x.com "))
@@ -206,6 +206,145 @@ class UrlStringUtilsTest {
     }
 
     @Test
+    fun `a host that ends in a number but is not a valid IPv4 address is a search term`() {
+        listOf(
+                "gpt6.3",
+                "v1.2",
+                "python3.12",
+                "gpt6.3:8080",
+                "gpt6.3:",
+                "gpt6.3/pricing",
+                "gpt6.3.",
+                "32.7",
+                "3.5/5",
+                "1.5?",
+                "999.999.999.999",
+                "256.1.1.1",
+                "1.2.3.256",
+                "1.2.3.4.5",
+                "120.0.6099.109",
+                "3.14.70000",
+                "127.1",
+                "127.1:8080",
+                "10.1:3000",
+                "release.0x10",
+                "1.2.3.09",
+                "0x7f.1",
+                "0x7f.0.0.1",
+                "u.ser@gpt6.3",
+                "3-four.14.2019",
+                "3-3.3",
+                "1.2.3.0x",
+                "0x/",
+                "127.0x/",
+                "user:pw@gpt6.3",
+                "http://gpt6.3",
+                "HTTP://GPT6.3",
+                "https://999.999.999.999",
+                "http://1.2.3.256",
+                "ftp://gpt6.3",
+                "ws://gpt6.3",
+                "http://gpt6.3/",
+                "http://gpt6.3:8080/x",
+                "http://user@gpt6.3",
+                "http://0x",
+                "HTTPS://1.2.3.256/path",
+                "http://1.2.3.0x",
+            )
+            .forEach { input ->
+                assertFalse(input, isURLLike(input))
+                assertTrue(input, isSearchTerm(input))
+            }
+    }
+
+    @Test
+    fun `a bracket after a host that is not an IPv6 address makes a search term`() {
+        listOf("console.log[0]", "foo.bar[0]", "mozilla.org]", "http://example.com[0]", "user@foo.bar[0]").forEach {
+            input ->
+            assertFalse(input, isURLLike(input))
+        }
+        listOf("mozilla.org/a[0]", "mozilla.org?a[0]=1", "[::1]", "http://[::1]:8080/a").forEach { input ->
+            assertTrue(input, isURLLike(input))
+        }
+    }
+
+    @Test
+    fun `any number of slashes after the scheme are read as two`() {
+        listOf("http:///gpt6.3", "https:gpt6.3", "http:/gpt6.3", "HTTPS:user@gpt6.3", "ftp:gpt6.3").forEach { input ->
+            assertFalse(input, isURLLike(input))
+        }
+        listOf(
+                "https:mozilla.org",
+                "https:/mozilla.org",
+                "https:///mozilla.org",
+                "https:console.log",
+                "https:32.7",
+                "http:8080",
+                "http:localhost",
+                "https:mozilla.org/a b",
+                "https:///mozilla.org/a b",
+            )
+            .forEach { input ->
+                assertTrue(input, isURLLike(input))
+            }
+        assertEquals("https://mozilla.org/a%20b", toNormalizedURL("https:mozilla.org/a b"))
+        assertEquals("https://mozilla.org", toNormalizedURL("https:///mozilla.org"))
+    }
+
+    @Test
+    fun `a backslash ends the host like a slash`() {
+        listOf("gpt6.3\\path", "https://gpt6.3\\path").forEach { input ->
+            assertFalse(input, isURLLike(input))
+        }
+        listOf("mozilla.org\\path", "192.168.1.1\\share", "https://example.com\\release.3").forEach { input ->
+            assertTrue(input, isURLLike(input))
+        }
+    }
+
+    @Test
+    fun `a valid IPv4 address and a host that does not end in a number are URLs`() {
+        listOf(
+                "1.2.3",
+                "3.14.2019",
+                "1.2.3:8000",
+                "1.2.3/foo",
+                "127.1/admin#tab",
+                "127.1/a?b=c",
+                "127.1:8080/",
+                "32.7/",
+                "1.5/",
+                "1.2/",
+                "0x7f.0.0.1/",
+                "1.2.3.011",
+                "5.5.5",
+                "192.168.0.1.",
+                "u.ser@192.168.0.1",
+                "1.2.3.4.com",
+                "10.0.0.1.nip.io",
+                "[::1]:8080",
+                "[2001:db8::1.2.3.4]",
+                "https://32.7",
+                "https://32.7/",
+                "https://1.2.3.4",
+                "https://example.com/gpt6.3",
+                "mailto:a@b.c",
+                "mailto:user@gpt6.3",
+                "sip:a@b.c",
+                "about:config",
+                "about:config:8000",
+                "user:pw@example.com",
+                "user:pw@intranet",
+                "user:pw@192.168.0.1",
+                "user:pw@localhost",
+                "u:p@1.2",
+            )
+            .forEach { input ->
+                assertTrue(input, isURLLike(input))
+                assertFalse(input, isSearchTerm(input))
+            }
+    }
+
+    @Test
     fun isSearchTerm() {
         assertTrue(isSearchTerm("inurl:mozilla.org advanced search"))
         assertTrue(isSearchTerm("sf: help"))
@@ -219,10 +358,11 @@ class UrlStringUtilsTest {
         assertFalse(isSearchTerm("file://C:\\Users\\user\\myfile.html"))
         assertFalse(isSearchTerm("http://192.168.255.255"))
         assertFalse(isSearchTerm("link.unknown"))
-        // Per https://bugs.chromium.org/p/chromium/issues/detail?id=31405, ICANN will accept
-        // purely numeric gTLDs.
+        // A host that ends in a number must be a valid IPv4 address, as in the URL standard
+        // (EndsInANumber in netwerk/base/IPv4Parser.cpp).
         assertFalse(isSearchTerm("3.14.2019"))
-        assertFalse(isSearchTerm("3-four.14.2019"))
+        assertTrue(isSearchTerm("3-four.14.2019"))
+        assertTrue(isSearchTerm("3-3.3"))
         assertFalse(isSearchTerm(" cnn.com "))
         assertFalse(isSearchTerm(" cnn.com"))
         assertFalse(isSearchTerm("cnn.com "))
@@ -241,7 +381,6 @@ class UrlStringUtilsTest {
         assertFalse(isSearchTerm("about-mozilla:mozilla"))
         assertFalse(isSearchTerm("c-http.d-x"))
         assertFalse(isSearchTerm("www.c.-"))
-        assertFalse(isSearchTerm("3-3.3"))
         assertFalse(isSearchTerm("www.c-c.-"))
 
         assertTrue(isSearchTerm(" -://x.com "))
