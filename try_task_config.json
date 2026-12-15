@@ -1,0 +1,17 @@
+{
+    "parameters": {
+        "base_rev": "021c73e978c5625016009da3207b27551749d4ac",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "CRB_HANG_PROBE": "1",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 20,
+            "tasks": [
+                "build-win64/opt"
+            ]
+        }
+    },
+    "version": 2
+}
