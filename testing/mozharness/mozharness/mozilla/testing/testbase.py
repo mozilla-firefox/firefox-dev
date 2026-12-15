@@ -736,11 +736,38 @@ Did you run with --create-virtualenv? Is mozinstall in virtualenv_modules?"""
         """
         if platform.system() != "Windows":
             return
+        # TRY ONLY (bug 2104723): simulate generic-worker without the
+        # RESTRICTED grant on the task directory, and optionally skip the
+        # install directory grant, to measure each on Talos.
+        task_dir = os.environ.get("TASK_WORKDIR") or os.getcwd()
+        if os.environ.get("TRY_BUG2104723_REMOVE_TASKDIR_RESTRICTED") == "1":
+            self.run_command([
+                "icacls",
+                task_dir,
+                "/remove:g",
+                "*S-1-5-12",
+                "/T",
+                "/C",
+                "/Q",
+            ])
+        if os.environ.get("TRY_BUG2104723_SKIP_INSTALL_GRANT") == "1":
+            self.info("TRY: skipping the RESTRICTED grant on the install dir")
+            self._log_acls(task_dir, target_dir)
+            return
         if self.run_command(["icacls", target_dir, "/grant", "*S-1-5-12:(OI)(CI)RX"]):
             self.warning(
                 f"Could not grant RESTRICTED read access to {target_dir}; "
                 "Firefox may start more slowly"
             )
+        self._log_acls(task_dir, target_dir)
+
+    def _log_acls(self, task_dir, target_dir):
+        for d in (
+            task_dir,
+            os.path.join(task_dir, "AppData", "Local", "Temp"),
+            target_dir,
+        ):
+            self.run_command(["icacls", d])
 
     def install(self):
         self.binary_path = self.install_app(app=self.config.get("application"))
