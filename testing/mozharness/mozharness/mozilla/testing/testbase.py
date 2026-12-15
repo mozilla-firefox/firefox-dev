@@ -708,6 +708,7 @@ Did you run with --create-virtualenv? Is mozinstall in virtualenv_modules?"""
                 "abs_app_install_dir", os.path.join(dirs["abs_work_dir"], "application")
             )
         self.mkdir_p(target_dir)
+        self._grant_restricted_read(target_dir)
         if not installer_path:
             installer_path = self.installer_path
         if installer_path.endswith(".dmg"):
@@ -717,6 +718,28 @@ Did you run with --create-virtualenv? Is mozinstall in virtualenv_modules?"""
         with resource_marker("install", installer_path):
             return self.get_output_from_command(
                 cmd, halt_on_failure=True, fatal_exit_code=3
+            )
+
+    def _grant_restricted_read(self, target_dir):
+        """Let sandboxed processes read the Firefox install, as on users' machines.
+
+        Firefox's sandboxed processes run with restricted tokens, which can
+        read a file only if one of their restricting SIDs is also granted
+        access. Installed under Program Files, Firefox is readable by
+        BUILTIN\\Users. On Windows CI workers it is installed in the task
+        directory, which grants only the task user, so its sandboxed children
+        can't read the install directly and every cold start was about 300 ms
+        slower (bug 2100393). Granting NT AUTHORITY\\RESTRICTED (S-1-5-12) read
+        on the install directory, before installing so everything inherits it,
+        fixes that without opening it, or the rest of the task user's profile,
+        to anyone else (bug 2104723).
+        """
+        if platform.system() != "Windows":
+            return
+        if self.run_command(["icacls", target_dir, "/grant", "*S-1-5-12:(OI)(CI)RX"]):
+            self.warning(
+                f"Could not grant RESTRICTED read access to {target_dir}; "
+                "Firefox may start more slowly"
             )
 
     def install(self):
