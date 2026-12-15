@@ -708,6 +708,7 @@ Did you run with --create-virtualenv? Is mozinstall in virtualenv_modules?"""
                 "abs_app_install_dir", os.path.join(dirs["abs_work_dir"], "application")
             )
         self.mkdir_p(target_dir)
+        self._grant_restricted_read_on_task_dir()
         if not installer_path:
             installer_path = self.installer_path
         if installer_path.endswith(".dmg"):
@@ -717,6 +718,38 @@ Did you run with --create-virtualenv? Is mozinstall in virtualenv_modules?"""
         with resource_marker("install", installer_path):
             return self.get_output_from_command(
                 cmd, halt_on_failure=True, fatal_exit_code=3
+            )
+
+    def _grant_restricted_read_on_task_dir(self):
+        """Let sandboxed processes read the task directory, as on users' machines.
+
+        Firefox's sandboxed processes run with restricted tokens, which pass
+        an access check only if one of their restricting SIDs is also granted
+        access. Since generic-worker v113 the task directory, where Firefox is
+        installed, grants only the task user, and without read access to the
+        task directory itself every Firefox cold start is about 280 ms slower
+        on Talos (bug 2100393). Installed under Program Files, Firefox's
+        ancestors are readable by BUILTIN\\Users.
+
+        Grant NT AUTHORITY\\RESTRICTED (S-1-5-12) read on the task directory,
+        not inherited, which opens nothing to other users. Skip it when the
+        task directory is the user profile, which Windows doesn't let
+        sandboxed processes read (bug 2104723).
+        """
+        if platform.system() != "Windows":
+            return
+        task_dir = os.environ.get("TASK_WORKDIR")
+        profile = os.environ.get("USERPROFILE")
+        if not task_dir:
+            return
+        if profile and os.path.normcase(os.path.realpath(task_dir)) == os.path.normcase(
+            os.path.realpath(profile)
+        ):
+            return
+        if self.run_command(["icacls", task_dir, "/grant", "*S-1-5-12:RX"]):
+            self.warning(
+                f"Could not grant RESTRICTED read access to {task_dir}; "
+                "Firefox may start more slowly"
             )
 
     def install(self):
