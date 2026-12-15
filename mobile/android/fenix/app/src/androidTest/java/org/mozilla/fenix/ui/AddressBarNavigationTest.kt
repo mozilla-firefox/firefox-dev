@@ -121,7 +121,6 @@ class AddressBarNavigationTest(focusMode: Boolean) : AddressBarTestCase(focusMod
         }
         listOf(
                 "https://exa mple.com/a",
-                "example.com/a b",
                 "example.com some words",
                 "node.js/express tutorial",
                 "intranet/a b",

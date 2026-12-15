@@ -33,19 +33,21 @@ object UrlStringUtils {
      *
      * @param hasKnownSuffix Returns whether the suffix of a host such as `example.com` is known. Text without a scheme
      *   whose suffix is unknown is not a URL, unless it ends in `/`, its host ends in `.` or is `www.` and one name, or
-     *   its suffix is a local one, such as `local` or `test`. If null, every suffix is known.
+     *   its suffix is a local one, such as `local` or `test`. If null, every suffix is known, and text without a scheme
+     *   may contain spaces only if its host is `localhost` or an IP address or has a port, or if it ends in `/` or has
+     *   a `/` followed by `?` or `#`.
      */
     fun isURLLike(string: String, hasKnownSuffix: ((String) -> Boolean)? = null): Boolean {
         val input = withTwoSlashesAfterScheme(string)
         val trimmedInput = input.trim()
         return (isURLLenient.matcher(input).matches() ||
-            isHttpOrHttpsURLLike(input) ||
+            isHttpOrHttpsURLLike(input, checksSuffix = hasKnownSuffix != null) ||
             UrlHostChecker.isLocalOrSlashHost(trimmedInput)) &&
             !UrlHostChecker.isRejectedHost(trimmedInput, hasKnownSuffix)
     }
 
     /** Whether [string] is an HTTP/S or scheme-less URL, allowing spaces in its path, query or fragment. */
-    private fun isHttpOrHttpsURLLike(string: String): Boolean {
+    private fun isHttpOrHttpsURLLike(string: String, checksSuffix: Boolean): Boolean {
         val trimmedInput = string.trim()
         val authority = trimmedInput.substring(0, authorityLength(trimmedInput))
         if (' ' in authority || !isURLLenient.matcher(trimmedInput.replace(" ", "%20")).matches()) return false
@@ -55,11 +57,13 @@ object UrlStringUtils {
             val scheme = authority.substring(0, schemeEnd)
             return scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)
         }
-        // Without "://", as in desktop's URIFixup, spaces mean a search unless the input has a port, an IP address as
-        // its host, or a "?" or "#" after its first "/".
+        // Without "://", as in desktop's URIFixup, a space before the first "/", "?" or "#" means a search, and spaces
+        // after it are part of the path, query or fragment. Without a suffix check, they would also open text such as
+        // "node.js/express tutorial", so the input needs a port, an IP address as its host, or a "?" or "#" after "/".
         return authority.startsWith('[') ||
             possiblyHostPort.matcher(trimmedInput).find() ||
-            (':' !in authority && (ipv4Like.matches(authority) || hasQueryOrFragmentAfterSlash(trimmedInput)))
+            (':' !in authority &&
+                (checksSuffix || ipv4Like.matches(authority) || hasQueryOrFragmentAfterSlash(trimmedInput)))
     }
 
     internal fun hasQueryOrFragmentAfterSlash(input: String): Boolean {
@@ -156,9 +160,9 @@ object UrlStringUtils {
         )
     }
 
-    // Mirrors possiblyHostPortRegex in docshell/base/URIFixup.sys.mjs.
+    // Like possiblyHostPortRegex in docshell/base/URIFixup.sys.mjs, which sees names such as münchen.de in punycode.
     private val possiblyHostPort by lazy {
-        Pattern.compile("^[a-z0-9-]+(\\.[a-z0-9-]+)*:[0-9]{1,5}([/?#]|$)", Pattern.CASE_INSENSITIVE)
+        Pattern.compile("^[\\p{L}\\p{N}_-]+(\\.[\\p{L}\\p{N}_-]+)*:[0-9]{1,5}([/?#]|$)", Pattern.CASE_INSENSITIVE)
     }
 
     // Mirrors IPv4LikeRegex in docshell/base/URIFixup.sys.mjs, which also accepts a shorthand with two dots.

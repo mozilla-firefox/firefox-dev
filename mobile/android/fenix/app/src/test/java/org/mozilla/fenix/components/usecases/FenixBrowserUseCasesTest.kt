@@ -139,7 +139,7 @@ class FenixBrowserUseCasesTest {
 
     @Test
     fun `GIVEN a domain with a known suffix or localhost WHEN loading or searching THEN load the URL`() {
-        listOf("mozilla.org", "localhost").forEach { input ->
+        listOf("mozilla.org", "localhost", "example.com/my page").forEach { input ->
             useCases.loadUrlOrSearch(input, newTab = false, searchEngine = searchEngine)
 
             verify(exactly = 1) { loadUrlUseCase.invoke(url = any(), flags = any(), originalInput = input) }
@@ -148,9 +148,11 @@ class FenixBrowserUseCasesTest {
 
     @Test
     fun `GIVEN the autocomplete suggestion the user accepted WHEN its suffix is unknown THEN load the URL`() {
-        useCases.loadUrlOrSearch("console.log", newTab = false, searchEngine = searchEngine, isAutocompleted = true)
+        listOf("console.log", "wiki.corp/my page").forEach { input ->
+            useCases.loadUrlOrSearch(input, newTab = false, searchEngine = searchEngine, isAutocompleted = true)
 
-        verify(exactly = 1) { loadUrlUseCase.invoke(url = any(), flags = any(), originalInput = "console.log") }
+            verify(exactly = 1) { loadUrlUseCase.invoke(url = any(), flags = any(), originalInput = input) }
+        }
     }
 
     @Test

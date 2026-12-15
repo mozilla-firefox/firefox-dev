@@ -1035,7 +1035,7 @@ class BrowserToolbarSearchMiddlewareTest {
 
     @Test
     fun `GIVEN the committed text is the autocomplete suggestion WHEN its suffix is unknown THEN load it as a URL`() {
-        val text = "wiki.corp/team/Onboarding"
+        val text = "wiki.corp/team/My page"
         val browserUseCases: FenixBrowserUseCases = mockk(relaxed = true)
         val components: Components =
             mockk(relaxed = true) {
@@ -1045,7 +1045,13 @@ class BrowserToolbarSearchMiddlewareTest {
         val (_, store) = buildMiddlewareAndAddToStore(components = components)
         store.dispatch(
             AutocompleteSuggestionUpdated(
-                AutocompleteResult(input = "wiki", text = text, url = "https://$text", source = "test", totalItems = 1)
+                AutocompleteResult(
+                    input = "wiki",
+                    text = text,
+                    url = "https://wiki.corp/team/My%20page",
+                    source = "test",
+                    totalItems = 1,
+                )
             )
         )
 

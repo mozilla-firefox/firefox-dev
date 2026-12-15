@@ -164,6 +164,11 @@ class UrlStringUtilsTest {
                 "https://example.com/?q=hello world",
                 "https://example.com/#section one",
                 "example.com/?q=hello world",
+                "foo.com/a b?x",
+                "a.com/b c/",
+                "1.2.3.4/a b",
+                "1.2.3/a b",
+                "console.log/a b/",
                 "example.com/a#section one",
                 "127.0.0.1/a b",
                 "localhost:8000/a b",
@@ -190,6 +195,7 @@ class UrlStringUtilsTest {
                 "3.5/5 stars",
                 "vue.js/nuxt setup",
                 "example.com some words",
+                "mozilla.org foo",
                 "https://exa mple.com/a",
                 "https://example.com some words/a",
                 "example.com some words?q=test",
@@ -430,7 +436,11 @@ class UrlStringUtilsTest {
                 "word@domain.com",
                 "u.ser@example.com",
                 "U.SER@EXAMPLE.COM",
-                "foo.com/a b",
+                "console.log/a b",
+                "example.unknown/a b",
+                "node.js/express tutorial",
+                "vue.js/nuxt setup",
+                "例え.テスト/日本 語",
             )
             .forEach { input ->
                 assertFalse(input, isURLLike(input, hasKnownSuffix))
@@ -462,6 +472,11 @@ class UrlStringUtilsTest {
                 "foo.ck",
                 "u.ser@192.168.0.1",
                 "u.ser@ı.com",
+                "foo.com/a b",
+                "example.com/ a",
+                "mozilla.org\\a b",
+                "münchen.de:8080/a b",
+                "foo_bar.com:80/a b",
             )
             .forEach { input ->
                 assertTrue(input, isURLLike(input, hasKnownSuffix))
