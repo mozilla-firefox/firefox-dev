@@ -20,6 +20,7 @@ support-files = [
   "worker_wrapper.js",
   "test_basic_canvas.worker.js",
   "test_submit_render_empty.worker.js",
+  "bug2011943_probe.js",
 ]
 
 # WebGPU is only available in secure contexts.
@@ -82,3 +83,17 @@ scheme = "http"
 ["test_submit_render_empty.worker.html"]
 
 ["test_submit_render_multiple.html"]
+
+["test_bug2011943_a_baseline.html"]
+
+["test_bug2011943_b_const_index.html"]
+
+["test_bug2011943_c_no_array.html"]
+
+["test_bug2011943_d_private_var.html"]
+
+["test_bug2011943_e_per_column.html"]
+
+["test_bug2011943_f_f32_control.html"]
+
+["test_bug2011943_g_let_binding.html"]
