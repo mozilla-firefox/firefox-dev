@@ -1,0 +1,30 @@
+{
+    "parameters": {
+        "base_rev": "021c73e978c5625016009da3207b27551749d4ac",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "ab": {
+                "base-revision": "44a4f3cf232e9c00bedfee8734fb3dd3b42688bd"
+            },
+            "env": {
+                "PERF_BASE_REVISION": "44a4f3cf232e9c00bedfee8734fb3dd3b42688bd",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y-native-profiling-ab",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y-native-profiling-ba",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ab",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ba",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y-native-profiling-ab",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-a11y-native-profiling-ba",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ab",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ba"
+            ]
+        }
+    },
+    "version": 2
+}
