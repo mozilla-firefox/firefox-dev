@@ -661,6 +661,11 @@ tab-split-view-wrapper[dragtarget] {
   inset-inline-end: -7px;
   z-index: 1; /* Overlay tab title */
 
+  :root[sidebar-expand-on-hover][sidebar-positionend] #tabbrowser-tabs[orient="vertical"] & {
+    inset-inline-end: auto;
+    inset-inline-start: -7px;
+  }
+
   &:not([crashed]) {
     box-shadow: var(--box-shadow-level-1);
   }
@@ -857,6 +862,11 @@ tab-split-view-wrapper[dragtarget] {
   inset-inline-end: -7px;
   z-index: 1; /* Overlay tab title */
   list-style-image: url("chrome://global/skin/icons/tab-notes-12.svg");
+
+  :root[sidebar-expand-on-hover][sidebar-positionend] #tabbrowser-tabs[orient="vertical"] & {
+    inset-inline-end: auto;
+    inset-inline-start: -7px;
+  }
 
   background-color: var(--lwt-accent-color);
   /* FIXME: What's the point of the image(transparent)? */
@@ -1283,6 +1293,14 @@ tab-split-view-wrapper[dragtarget] {
       background-position-x: right calc(var(--tab-padding-inline) + var(--icon-size) + 1px);
     }
 
+    :root[sidebar-expand-on-hover][sidebar-positionend] & {
+      background-position-x: left calc(var(--tab-padding-inline) - 5px);
+
+      &:-moz-locale-dir(rtl) {
+        background-position-x: right calc(var(--tab-padding-inline) - 5px);
+      }
+    }
+
     :root:not([sidebar-expand-on-hover]) &[pinned] {
       background-position-x: calc(50% + 11px);
 
@@ -1607,6 +1625,14 @@ tab-group > tab-split-view-wrapper {
         background-position-x: right calc(var(--tab-padding-inline) + var(--icon-size) - 7px) !important;
       }
 
+      /* Mirror the attention dot to the same distance before the favicon. */
+      :root[sidebar-expand-on-hover][sidebar-positionend] & {
+        background-position-x: left calc(2 * var(--space-medium) - var(--tab-padding-inline) + 3px) !important;
+        &:-moz-locale-dir(rtl) {
+          background-position-x: right calc(2 * var(--space-medium) - var(--tab-padding-inline) + 3px) !important;
+        }
+      }
+
       @media (forced-colors) {
         #tabbrowser-tabs tab-split-view-wrapper[hasactivetab] .tabbrowser-tab:not([selected], [multiselected]) & {
           color: SelectedItem;
@@ -1819,12 +1845,31 @@ tab-group > tab-split-view-wrapper {
           background-position-x: right calc(var(--tab-padding-inline) + var(--icon-size) - 7px) !important;
         }
       }
+
+      :root[sidebar-expand-on-hover][sidebar-positionend] & {
+        background-position-x: right calc(var(--tab-padding-inline) + var(--icon-size) - 10px) !important;
+        &:-moz-locale-dir(rtl) {
+          background-position-x: left calc(var(--tab-padding-inline) + var(--icon-size) - 10px) !important;
+        }
+
+        @media not (-moz-platform: linux) {
+          background-position-x: right calc(var(--tab-padding-inline) + var(--icon-size) - 7px) !important;
+          &:-moz-locale-dir(rtl) {
+            background-position-x: left calc(var(--tab-padding-inline) + var(--icon-size) - 7px) !important;
+          }
+        }
+      }
     }
   }
 
   .tab-close-button {
     top: -5px;
     inset-inline-start: -7px;
+
+    :root[sidebar-expand-on-hover][sidebar-positionend] & {
+      inset-inline-start: auto;
+      inset-inline-end: -7px;
+    }
   }
 }
 
@@ -3110,25 +3155,14 @@ tab-group {
     }
   }
 
-  &:not([expanded]) {
+  &:not([expanded]),
+  &[expanded]:where(:root[sidebar-expand-on-hover] *) {
     --tab-close-button-border-color: var(--button-border-color);
     --tab-close-button-border-color-hover: var(--button-border-color-hover);
     --tab-close-button-border-color-active: var(--button-border-color-active);
 
     .tabbrowser-tab:not([dragtarget]) {
       overflow-clip-margin: max(var(--tab-margin-overflow-clip), calc(var(--tab-close-button-overhang) - var(--tab-padding-block-start)));
-    }
-
-    .tabbrowser-tab[pinned] {
-      width: var(--tab-collapsed-width);
-    }
-
-    .tab-background {
-      width: var(--tab-collapsed-background-width);
-    }
-
-    .tab-label-container {
-      display: none;
     }
 
     .tab-close-button {
@@ -3162,6 +3196,11 @@ tab-group {
       inset: auto;
       top: calc(var(--border-width) - var(--tab-close-button-overhang));
       inset-inline-start: 2px;
+
+      :root[sidebar-expand-on-hover][sidebar-positionend] & {
+        inset-inline-start: auto;
+        inset-inline-end: 2px;
+      }
 
       /* In forced-colors, --close-button-extra-background will be opaque, and
        * foreground needs to match that. Same for the media queries below. */
@@ -3197,13 +3236,29 @@ tab-group {
       &[pinned] {
         display: none;
       }
+    }
+  }
 
+  &:not([expanded]) {
+    .tabbrowser-tab[pinned] {
+      width: var(--tab-collapsed-width);
+    }
+
+    .tab-background {
+      width: var(--tab-collapsed-background-width);
+    }
+
+    .tab-label-container {
+      display: none;
+    }
+
+    .tab-close-button {
       @media -moz-pref("sidebar.visibility", "expand-on-hover") {
         /* Tab close button when the sidebar is collapsed should
         not be shown when expand on hover is enabled because once
         you hover over the launcher to use the button, the launcher
         starts to expand and the button is no longer shown. Users can
-        rely on the close button within the tab once expanded.
+        rely on the close button once expanded.
          We need this rule to apply at all times when the sidebar.visibility
     pref is set to "expand-on-hover" as opposed to when the "sidebar-expand-on-hover" attribute
     has been added to root. There are certain scenarios when that attribute is temporarily
@@ -3232,7 +3287,7 @@ tab-group {
         contain-intrinsic-block-size: 1lh;
       }
 
-      .tab-close-button {
+      :root:not([sidebar-expand-on-hover]) & .tab-close-button {
         margin-inline-end: calc(var(--tab-close-button-padding) / -2);
       }
 
