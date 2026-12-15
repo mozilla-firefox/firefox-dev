@@ -1683,6 +1683,18 @@ class ScriptMixin(PlatformMixin):
                         "Automation Error: mozharness timed out after "
                         f"{output_timeout} seconds running {command}"
                     )
+                    if os.environ.get("CRB_HANG_PROBE") == "1":
+                        self.info(
+                            f"CRB-HANG pid={p.pid} exit={p.poll()} "
+                            f"ntsync_device={os.path.exists('/dev/ntsync')}"
+                        )
+                        try:
+                            subprocess.run(
+                                ["ps", "-eLo", "pid,ppid,tid,stat,wchan:32,comm"],
+                                timeout=5,
+                            )
+                        except (OSError, subprocess.TimeoutExpired) as exc:
+                            self.info(f"CRB-HANG ps failed: {exc}")
                     p.kill()
             else:
                 for line in iter(p.stdout.readline, b""):
