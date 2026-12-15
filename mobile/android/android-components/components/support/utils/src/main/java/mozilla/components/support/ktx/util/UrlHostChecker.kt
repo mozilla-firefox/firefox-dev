@@ -32,6 +32,18 @@ internal object UrlHostChecker {
     private fun isBareShortIpv4(text: String, host: String, parsed: ParsedAuthority) =
         !(ipv4Like.matchesAt(host, 0) || text.endsWith('/') || hasQueryOrFragmentAfterSlash(text) || parsed.hasPassword)
 
+    /** Whether [text] is `localhost`, an IPv4 address or a host whose slash makes it a URL, with or without a port. */
+    fun isLocalOrSlashHost(text: String): Boolean {
+        val authority = text.substring(0, authorityLength(text))
+        val hasNoTabsOrNewlines = text.none { it.isWhitespace() && it != ' ' }
+        if (!hasNoTabsOrNewlines || ' ' in authority || authority.endsWith(':')) return false
+        val parsed = parseAuthority(text)?.takeUnless { it.hasScheme } ?: return false
+        val host = parsed.host.trimEnd('.').lowercase()
+        return host == "localhost" ||
+            (ipv4Like.matchesAt(host, 0) && isValidIpv4(host)) ||
+            (text.endsWith('/') && hostBeforeSlash.matches(host))
+    }
+
     private fun parseAuthority(text: String): ParsedAuthority? {
         val authority = text.substring(0, authorityLength(text))
         val schemeEnd = authority.indexOf(SCHEME_SEPARATOR)
@@ -92,6 +104,7 @@ internal object UrlHostChecker {
         Regex("(?:https?://)?(?:[^:@\\[\\]]*@)?[^:@\\[\\]]+[\\[\\]].*", RegexOption.IGNORE_CASE)
     }
     private val lastPartIsNumber by lazy { Regex("[0-9]+|0[xX][0-9a-fA-F]*") }
+    private val hostBeforeSlash by lazy { Regex("[\\p{L}\\p{N}_.-]+") }
 
     private const val OCTAL_RADIX = 8
     private const val DECIMAL_RADIX = 10

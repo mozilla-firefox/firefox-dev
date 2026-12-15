@@ -345,6 +345,60 @@ class UrlStringUtilsTest {
     }
 
     @Test
+    fun `localhost and a host followed by a slash are URLs`() {
+        listOf(
+                "localhost",
+                "LOCALHOST",
+                "localhost:3000",
+                "localhost/x",
+                "localhost.",
+                "localhost:3000/path",
+                "foo.localhost",
+                "intranet/",
+                "intranet/page/",
+                "a/",
+                "hello/",
+                "my_host/",
+                "münchen/",
+                "1/",
+                "2024/",
+                "1/2/",
+                "0/",
+                "32/",
+                "user@localhost",
+                "admin@192.168.1.1",
+                "localhost/a b",
+                "intranet/a b/",
+            )
+            .forEach { input ->
+                assertTrue(input, isURLLike(input))
+                assertFalse(input, isSearchTerm(input))
+            }
+    }
+
+    @Test
+    fun `a host without a slash and an empty port are search terms`() {
+        listOf(
+                "intranet",
+                "intranet/page",
+                "hello world/",
+                "intranet/ x",
+                "localhost/a\tb",
+                "c++/",
+                "localhost:",
+                "http:/",
+                "https:/",
+                "foo:/",
+                "intranet:/",
+                "user@intranet",
+            )
+            .forEach { input ->
+                assertFalse(input, isURLLike(input))
+                assertTrue(input, isSearchTerm(input))
+            }
+    }
+
+    @Test
     fun isSearchTerm() {
         assertTrue(isSearchTerm("inurl:mozilla.org advanced search"))
         assertTrue(isSearchTerm("sf: help"))

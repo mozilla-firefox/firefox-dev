@@ -26,13 +26,17 @@ object UrlStringUtils {
      * such as in a path, query, or fragment. A host whose last part is a number is a URL only if it is a valid IPv4
      * address. Without a scheme, an address not written as three or four decimal numbers, such as `127.1` or
      * `0x7f.0.0.1`, is a URL only if it ends in `/`, has a `/` followed by `?` or `#`, or comes after a password.
+     * `localhost`, an IPv4 address with a user name and text that ends in `/` after a host (`intranet/`,
+     * `intranet/page/`) are also URLs.
      *
      * These are the rules of the desktop address bar.
      */
     fun isURLLike(string: String): Boolean {
         val input = withTwoSlashesAfterScheme(string)
-        return (isURLLenient.matcher(input).matches() || isHttpOrHttpsURLLike(input)) &&
-            !UrlHostChecker.isRejectedHost(input.trim())
+        val trimmedInput = input.trim()
+        return (isURLLenient.matcher(input).matches() ||
+            isHttpOrHttpsURLLike(input) ||
+            UrlHostChecker.isLocalOrSlashHost(trimmedInput)) && !UrlHostChecker.isRejectedHost(trimmedInput)
     }
 
     /** Whether [string] is an HTTP/S or scheme-less URL, allowing spaces in its path, query or fragment. */
