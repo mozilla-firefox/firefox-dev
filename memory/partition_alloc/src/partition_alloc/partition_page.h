@@ -287,7 +287,22 @@ struct SubsequentPageMetadata {
   // Stored atomically because live-slot queries (`GetRawSizeUnsynchronized()`)
   // read `raw_size` without `PartitionRootLock()`, whereas writers and
   // background heap walkers access it under `PartitionRootLock()`.
+#if defined(_MSC_VER)
+  // MSVC STL's std::atomic is alignas(sizeof(T)), which overrides the
+  // #pragma pack(1) of PartitionPageMetadata and makes it too large. Only
+  // relaxed accesses are used.
+  struct {
+    size_t value;
+    size_t load(std::memory_order) const {
+      return __atomic_load_n(&value, __ATOMIC_RELAXED);
+    }
+    void store(size_t new_value, std::memory_order) {
+      __atomic_store_n(&value, new_value, __ATOMIC_RELAXED);
+    }
+  } raw_size;
+#else
   std::atomic<size_t> raw_size;
+#endif
 };
 static_assert(sizeof(SubsequentPageMetadata) == sizeof(size_t));
 static_assert(std::atomic<size_t>::is_always_lock_free);

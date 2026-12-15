@@ -80,5 +80,13 @@ upstream falls back to `GetTls()`, which returns the tombstone while
 `TlsDestructor()` tears the caches down, so thread exit crashes.
 `internal/thread_cache_internal.h` and `thread_cache.cc` are patched so each
 `ThreadCache` records its slot (`index_`, in existing padding) and computes
-its `PartitionTls` from it, as the single-slot case does. This is the only
-change to the vendored sources.
+its `PartitionTls` from it, as the single-slot case does.
+
+On Windows, MSVC's STL declares `std::atomic<size_t>` `alignas(8)`, which
+overrides the `#pragma pack(1)` on `PartitionPageMetadata` and makes it 40
+bytes instead of 32 (36 on x86). Chromium builds with libc++ and doesn't hit
+this. Under `_MSC_VER`, `partition_page.h` makes
+`SubsequentPageMetadata::raw_size` a plain `size_t` read and written with
+relaxed `__atomic` builtins.
+
+These two are the only changes to the vendored sources.
