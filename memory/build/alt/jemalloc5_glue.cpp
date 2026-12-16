@@ -30,6 +30,9 @@
 #include <chrono>
 #include <stdarg.h>
 #include <stdio.h>
+#ifdef XP_DARWIN
+#  include <unistd.h>
+#endif
 
 #include "AltCommon.h"
 
@@ -58,6 +61,11 @@ extern "C" {
 size_t moz_je5_lookup(const void* aPtr, unsigned* aArena);
 size_t moz_je5_lookup_for_free(const void* aPtr, unsigned* aArena);
 size_t moz_je5_enclosing(const void* aPtr, void** aStart);
+#ifdef XP_DARWIN
+bool moz_je5_prefork(void);
+void moz_je5_postfork_parent(void);
+void moz_je5_postfork_child(void);
+#endif
 unsigned moz_je5_narenas(void);
 size_t moz_je5_unpurged_pages(unsigned aInd);
 }
@@ -510,9 +518,39 @@ MOZ_JEMALLOC_API void jemalloc_ptr_info(const void* aPtr,
 ALT_DEFINE_PROFILER_CALLBACKS_STUB()
 
 #ifdef XP_DARWIN
-// jemalloc registers its own pthread_atfork handlers; locking again from the
-// zone's force_lock would deadlock on its non-recursive mutexes.
-extern "C" void _malloc_prefork(void) {}
+// Upstream jemalloc registers pthread_atfork handlers, except when it installs
+// its own malloc zone. We build it without (ac_cv_func_pthread_atfork=no, see
+// memory/jemalloc5/README-vendoring.md) and drive the fork handlers from
+// Zone.c's force_lock and force_unlock, as mozjemalloc does.
+//
+// With pthread_atfork, the child handler runs last: libSystem first runs its
+// own child handlers (libmalloc, libdispatch, ...), which can allocate. Until
+// jemalloc's handler reinitializes them, its mutexes are os_unfair_locks owned
+// by the parent's thread, whose port name doesn't exist in the child, and
+// taking one traps. An allocation that only hits the thread cache takes no
+// lock, so only some forks crashed: on macOS CI, the
+// ShutdownBlockingTicketDeathTest children that ran after earlier death tests
+// died with SIGTRAP. libmalloc calls the zone's handlers in the right place
+// in both parent and child. Zone.c calls _malloc_postfork in both.
+namespace {
+pid_t gForkPid = -1;
+}
 
-extern "C" void _malloc_postfork(void) {}
+extern "C" void _malloc_prefork(void) {
+  if (moz_je5_prefork()) {
+    gForkPid = getpid();
+  }
+}
+
+extern "C" void _malloc_postfork(void) {
+  if (gForkPid == -1) {
+    return;
+  }
+  if (getpid() == gForkPid) {
+    moz_je5_postfork_parent();
+  } else {
+    moz_je5_postfork_child();
+  }
+  gForkPid = -1;
+}
 #endif

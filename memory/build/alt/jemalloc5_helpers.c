@@ -136,3 +136,19 @@ size_t moz_je5_unpurged_pages(unsigned aInd) {
   return ecache_npages_get(&arena->pa_shard.pac.ecache_dirty) +
          ecache_npages_get(&arena->pa_shard.pac.ecache_muzzy);
 }
+
+#ifdef __APPLE__
+#  include "jemalloc/internal/jemalloc_fork.h"
+
+bool moz_je5_prefork(void) {
+  if (!malloc_initialized()) {
+    return false;
+  }
+  jemalloc_prefork();
+  return true;
+}
+
+void moz_je5_postfork_parent(void) { jemalloc_postfork_parent(); }
+
+void moz_je5_postfork_child(void) { jemalloc_postfork_child(); }
+#endif
