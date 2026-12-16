@@ -34,6 +34,20 @@
 
 #if PAS_PLATFORM(PLAYSTATION)
 #include <memory-extra.h>
+#define PAS_COMPACT_HEAP_RESERVATION_LAZY_COMMIT 1
+#define pas_compact_heap_reservation_reserve(size) \
+    memory_extra_vss_reserve((size), pas_page_malloc_alignment())
+#define pas_compact_heap_reservation_commit(ptr, size) \
+    memory_extra_vss_commit((ptr), (size), true, -1)
+#elif PAS_OS(WINDOWS)
+#include <windows.h>
+#define PAS_COMPACT_HEAP_RESERVATION_LAZY_COMMIT 1
+#define pas_compact_heap_reservation_reserve(size) \
+    VirtualAlloc(NULL, (size), MEM_RESERVE, PAGE_READWRITE)
+#define pas_compact_heap_reservation_commit(ptr, size) \
+    (VirtualAlloc((ptr), (size), MEM_COMMIT, PAGE_READWRITE) != NULL)
+#else
+#define PAS_COMPACT_HEAP_RESERVATION_LAZY_COMMIT 0
 #endif
 
 _Static_assert(PAS_COMPACT_HEAP_RESERVATION_SIZE
@@ -47,7 +61,7 @@ size_t pas_compact_heap_reservation_available_size = 0;
 size_t pas_compact_heap_reservation_bump = 0;
 size_t pas_compact_heap_reservation_top_bump = 0;
 
-#if PAS_PLATFORM(PLAYSTATION)
+#if PAS_COMPACT_HEAP_RESERVATION_LAZY_COMMIT
 uintptr_t pas_compact_heap_reservation_committed = 0;
 uintptr_t pas_compact_heap_reservation_top_committed = 0;
 #endif
@@ -59,10 +73,10 @@ static void initialize_if_necessary(void)
     if (pas_compact_heap_reservation_base)
         return;
 
-#if PAS_PLATFORM(PLAYSTATION)
+#if PAS_COMPACT_HEAP_RESERVATION_LAZY_COMMIT
     pas_zero_memory(&page_result, sizeof(pas_aligned_allocation_result));
 
-    page_result.result = memory_extra_vss_reserve(pas_compact_heap_reservation_size, pas_page_malloc_alignment());
+    page_result.result = pas_compact_heap_reservation_reserve(pas_compact_heap_reservation_size);
     PAS_ASSERT(page_result.result);
 #else
     page_result = pas_page_malloc_try_allocate_without_deallocating_padding(
@@ -84,7 +98,7 @@ static void initialize_if_necessary(void)
     // as anything they point at.
     PAS_ASSERT(pas_is_aligned(pas_compact_heap_reservation_base, PAS_OVERALIGNED_COMPACT_PTR_ALIGN));
 
-#if PAS_PLATFORM(PLAYSTATION)
+#if PAS_COMPACT_HEAP_RESERVATION_LAZY_COMMIT
     pas_compact_heap_reservation_committed =
         pas_compact_heap_reservation_base + pas_compact_heap_reservation_guard_size;
     pas_compact_heap_reservation_top_committed = pas_round_up_to_power_of_2(
@@ -118,7 +132,7 @@ static pas_aligned_allocation_result try_allocate_bottom(size_t size, size_t ali
 
     pas_compact_heap_reservation_bump = allocation_end - pas_compact_heap_reservation_base;
 
-#if PAS_PLATFORM(PLAYSTATION)
+#if PAS_COMPACT_HEAP_RESERVATION_LAZY_COMMIT
     if (pas_compact_heap_reservation_committed < allocation_end && size > 0) {
         uintptr_t need_commit_start;
         uintptr_t need_commit_end;
@@ -138,7 +152,7 @@ static pas_aligned_allocation_result try_allocate_bottom(size_t size, size_t ali
 
         if (need_commit_start < need_commit_end) {
             bool success;
-            success = memory_extra_vss_commit((void*)need_commit_start, need_commit_end - need_commit_start, true, -1);
+            success = pas_compact_heap_reservation_commit((void*)need_commit_start, need_commit_end - need_commit_start);
             PAS_ASSERT(success);
         }
 
@@ -182,7 +196,7 @@ static pas_aligned_allocation_result try_allocate_top(size_t size, size_t alignm
 
     pas_compact_heap_reservation_top_bump = allocation_start - pas_compact_heap_reservation_base;
 
-#if PAS_PLATFORM(PLAYSTATION)
+#if PAS_COMPACT_HEAP_RESERVATION_LAZY_COMMIT
     if (pas_compact_heap_reservation_top_committed > allocation_start && size > 0) {
         uintptr_t need_commit_start;
         uintptr_t need_commit_end;
@@ -202,7 +216,7 @@ static pas_aligned_allocation_result try_allocate_top(size_t size, size_t alignm
 
         if (need_commit_start < need_commit_end) {
             bool success;
-            success = memory_extra_vss_commit((void*)need_commit_start, need_commit_end - need_commit_start, true, -1);
+            success = pas_compact_heap_reservation_commit((void*)need_commit_start, need_commit_end - need_commit_start);
             PAS_ASSERT(success);
         }
 
