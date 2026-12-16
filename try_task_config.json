@@ -1,0 +1,22 @@
+{
+    "parameters": {
+        "base_rev": "021c73e978c5625016009da3207b27551749d4ac",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "MOZHARNESS_TEST_PATHS": "{\"web-platform-tests\": [\"testing/web-platform/mozilla/tests/webgpu/cts/webgpu/shader/execution/expression/constructor/non_zero\"], \"mochitest-webgpu\": [\"dom/webgpu/tests/mochitest\"]}",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 3,
+            "tasks": [
+                "test-macosx1470-64/debug-mochitest-webgpu",
+                "test-macosx1470-64/debug-web-platform-tests-webgpu-*",
+                "test-macosx1470-64/debug-web-platform-tests-webgpu-long-*",
+                "test-macosx1470-64/opt-mochitest-webgpu",
+                "test-macosx1470-64/opt-web-platform-tests-webgpu-*",
+                "test-macosx1470-64/opt-web-platform-tests-webgpu-long-*"
+            ]
+        }
+    },
+    "version": 2
+}
