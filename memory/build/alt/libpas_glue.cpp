@@ -23,6 +23,10 @@
 #  include <pthread.h>
 #  include <unistd.h>
 #endif
+#ifdef XP_LINUX
+#  include <errno.h>
+#  include <sys/syscall.h>
+#endif
 
 #include "AltCommon.h"
 #include "mozilla/Attributes.h"
@@ -117,8 +121,31 @@ void ScavengeThisThread() {
 // outside libpas before the first allocation, and again after fork.
 std::atomic<bool> gScavengerNeedsStart{true};
 
+#  ifdef XP_LINUX
+// Kernel thread ids of scavenger threads that may not have exited yet; see
+// WaitForScavengerExit.
+std::atomic<pid_t> gScavengerTids[4];
+
+bool ThreadGone(pid_t aTid) {
+  return syscall(SYS_tgkill, getpid(), aTid, 0) != 0 && errno == ESRCH;
+}
+
+void ScavengerDidStart() {
+  pid_t tid = static_cast<pid_t>(syscall(SYS_gettid));
+  for (auto& slot : gScavengerTids) {
+    pid_t old = slot.load();
+    if ((!old || ThreadGone(old)) && slot.compare_exchange_strong(old, tid)) {
+      return;
+    }
+  }
+}
+#  endif
+
 MOZ_NEVER_INLINE void StartScavenger() {
   gScavengerNeedsStart.store(false, std::memory_order_relaxed);
+#  ifdef XP_LINUX
+  pas_scavenger_did_start_callback = ScavengerDidStart;
+#  endif
   if (pas_scavenger_did_create_eligible()) {
     pas_scavenger_notify_eligibility_if_needed();
   }
@@ -466,16 +493,41 @@ ALT_DEFINE_PROFILER_CALLBACKS_STUB()
 // server's children, so the harness does not dump them) and most browser
 // tests timed out. So stop the scavenger before taking the heap lock.
 //
+// pas_scavenger_suspend returns as soon as the scavenger thread has marked
+// itself as gone, but the thread (detached, so it can't be joined) still has
+// to return and run its TLS destructors. Those destroy its thread-local cache,
+// which flushes its deallocation log under page locks, and mozglue's thread
+// wrapper frees memory too. Forking in that window still left an occasional
+// child spinning on a lock: a content process that never started, or a
+// preallocated one that never shut down (AsyncShutdown timeouts at the end of
+// most web-platform-tests chunks). So on Linux and Android, where the fork
+// server forks all the time, also wait until the kernel reports the thread
+// gone. The wait is bounded in case its thread id was already reused.
+//
 // The child may not unlock a lock taken by the parent, so it reinitializes
 // the heap lock and the scavenger's mutex and condition variable, drops the
 // suspension, and lets the next allocation start a new scavenger thread.
 namespace {
 pid_t gForkPid = -1;
 
+void WaitForScavengerExit() {
+#  ifdef XP_LINUX
+  for (auto& slot : gScavengerTids) {
+    if (pid_t tid = slot.load()) {
+      for (int i = 0; i < 10000 && !ThreadGone(tid); i++) {
+        usleep(100);
+      }
+      slot.store(0);
+    }
+  }
+#  endif
+}
+
 void StopScavengerForFork() {
   pas_scavenger_data* data = pas_scavenger_data_instance;
   if (!data) {
     pas_scavenger_suspend();
+    WaitForScavengerExit();
     return;
   }
   // pas_scavenger_suspend waits for the thread to notice the suspension on its
@@ -489,6 +541,7 @@ void StopScavengerForFork() {
   pthread_mutex_lock(&data->lock);
   pas_scavenger_should_suspend_count--;
   pthread_mutex_unlock(&data->lock);
+  WaitForScavengerExit();
 }
 }  // namespace
 
@@ -512,6 +565,11 @@ extern "C" void _malloc_postfork(void) {
     pas_scavenger_current_state = pas_scavenger_state_no_thread;
 #  ifndef XP_DARWIN
     gScavengerNeedsStart.store(true, std::memory_order_relaxed);
+#  endif
+#  ifdef XP_LINUX
+    for (auto& slot : gScavengerTids) {
+      slot.store(0);
+    }
 #  endif
   }
   gForkPid = -1;
