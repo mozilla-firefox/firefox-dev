@@ -28,7 +28,7 @@
 #  define usable(p) malloc_size(p)
 #else
 #  include <malloc.h>
-#  define usable(p) malloc_usable_size(p)
+#  define usable(p) malloc_usable_size((void*)(p))
 #endif
 
 #include "mozilla/AllocProbes.h"
