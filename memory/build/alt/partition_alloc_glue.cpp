@@ -180,10 +180,17 @@ inline size_t BigAlignedSize(const void*) { return 0; }
 
 inline bool BigAlignedFree(void*) { return false; }
 #else
-// PartitionAlloc refuses alignments above kMaxSupportedAlignment, such as the
-// 2 MiB x264 asks for to get huge pages. Those blocks come from the page
-// allocator, and are looked up here only for pointers PartitionAlloc does not
-// own.
+// PartitionAlloc refuses alignments above kMaxSupportedAlignment (a quarter or
+// half of a 2 MiB super page) with a PA_CHECK in GetAdjustedSizeForAlignment,
+// even with kReturnNull. Chromium never asks for more, but Firefox's callers
+// can: system libx264 memalign()s 2 MiB-aligned frames to get huge pages,
+// which crashed the WebCodecs crashtests on Linux. mozjemalloc supports any
+// power-of-two alignment, so serve those requests straight from the page
+// allocator. The blocks live outside PartitionAlloc's pools, so free() and
+// malloc_usable_size() only look them up on the path for pointers
+// PartitionAlloc does not own, which ordinary frees never take. On macOS the
+// system zone takes them instead, and free() finds it like any foreign
+// pointer.
 struct BigAlignedBlock {
   void* mPtr;
   size_t mSize;
@@ -283,8 +290,12 @@ MOZ_NEVER_INLINE pa::PartitionRoot* InitMainRoot() {
     pa::PartitionOptions opts;
     opts.thread_cache = pa::PartitionOptions::kDisabled;
     opts.backup_ref_ptr = pa::PartitionOptions::kDisabled;
-    // Chromium caps malloc at 2 GiB, but Firefox expects larger allocations
-    // to succeed, as they do with mozjemalloc.
+    // Chromium's malloc root refuses anything over MaxAllocationSize() (2 GiB
+    // less a super page). Firefox expects such allocations to succeed, as
+    // they do with mozjemalloc: e.g. nsString's fallible SetCapacity of ~1G
+    // chars (Strings.huge_capacity), and Blob construction, which must reach
+    // its own size check and throw RangeError rather than fail with OOM.
+    // Giga allocations only change that limit, to 16 GiB.
     opts.allow_giga_allocations = pa::PartitionOptions::kAllowed;
     // The index the main root's thread cache uses once enabled, as set by
     // Chromium's ConfigurePartitions().
