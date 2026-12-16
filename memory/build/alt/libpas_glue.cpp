@@ -409,14 +409,33 @@ MOZ_JEMALLOC_API void jemalloc_ptr_info(const void* aPtr,
 ALT_DEFINE_PROFILER_CALLBACKS_STUB()
 
 #ifndef XP_WIN
-// libpas registers no fork handlers. Hold the heap lock across fork; the child
-// may not unlock a lock taken by the parent, so it reinitializes it, and as it
-// has no scavenger thread, lets the next allocation start one.
+// libpas registers no fork handlers. The scavenger thread takes locks other
+// than the heap lock, so stop it, then hold the heap lock across fork. The
+// child may not unlock a lock taken by the parent, so it reinitializes it, and
+// lets the next allocation start a scavenger.
 namespace {
 pid_t gForkPid = -1;
+
+void StopScavengerForFork() {
+  pas_scavenger_data* data = pas_scavenger_data_instance;
+  if (!data) {
+    pas_scavenger_suspend();
+    return;
+  }
+  // pas_scavenger_suspend waits for the thread's next tick; wake it now.
+  pthread_mutex_lock(&data->lock);
+  pas_scavenger_should_suspend_count++;
+  pthread_cond_broadcast(&data->cond);
+  pthread_mutex_unlock(&data->lock);
+  pas_scavenger_suspend();
+  pthread_mutex_lock(&data->lock);
+  pas_scavenger_should_suspend_count--;
+  pthread_mutex_unlock(&data->lock);
 }
+}  // namespace
 
 extern "C" void _malloc_prefork(void) {
+  StopScavengerForFork();
   pas_heap_lock_lock();
   gForkPid = getpid();
 }
@@ -424,12 +443,14 @@ extern "C" void _malloc_prefork(void) {
 extern "C" void _malloc_postfork(void) {
   if (getpid() == gForkPid) {
     pas_heap_lock_unlock();
+    pas_scavenger_resume();
   } else {
     pas_lock_construct(&pas_heap_lock);
     if (pas_scavenger_data* data = pas_scavenger_data_instance) {
       pthread_mutex_init(&data->lock, nullptr);
       pthread_cond_init(&data->cond, nullptr);
     }
+    pas_scavenger_should_suspend_count--;
     pas_scavenger_current_state = pas_scavenger_state_no_thread;
 #  ifndef XP_DARWIN
     gScavengerNeedsStart.store(true, std::memory_order_relaxed);
