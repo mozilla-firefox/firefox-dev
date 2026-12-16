@@ -1,0 +1,26 @@
+{
+    "parameters": {
+        "base_rev": "650b3680e36f60000916857e80be330c2b6b4e81",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-linux2404-64/debug-web-platform-tests-webgpu-*",
+                "test-linux2404-64/debug-web-platform-tests-webgpu-long-*",
+                "test-linux2404-64/opt-web-platform-tests-webgpu-*",
+                "test-linux2404-64/opt-web-platform-tests-webgpu-long-*",
+                "test-macosx1470-64/debug-web-platform-tests-webgpu-*",
+                "test-macosx1470-64/debug-web-platform-tests-webgpu-long-*",
+                "test-macosx1470-64/opt-web-platform-tests-webgpu-*",
+                "test-macosx1470-64/opt-web-platform-tests-webgpu-long-*",
+                "test-windows11-64-25h2/debug-web-platform-tests-webgpu-*",
+                "test-windows11-64-25h2/debug-web-platform-tests-webgpu-long-*",
+                "test-windows11-64-25h2/opt-web-platform-tests-webgpu-*",
+                "test-windows11-64-25h2/opt-web-platform-tests-webgpu-long-*"
+            ]
+        }
+    },
+    "version": 2
+}
