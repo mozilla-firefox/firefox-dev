@@ -82,6 +82,53 @@ size_t moz_je5_lookup_for_free(const void* aPtr, unsigned* aArena) {
   return Lookup(aPtr, aArena, true);
 }
 
+// Large extents only register their first and last pages, so look for the
+// extent holding an interior pointer this far back at most.
+#define kMaxEnclosingScan (32 << 20)
+
+// Start and usable size of the live region holding aPtr, which may point
+// inside it. Returns 0 if there is none.
+size_t moz_je5_enclosing(const void* aPtr, void** aStart) {
+  if (!malloc_initialized()) {
+    return 0;
+  }
+  tsdn_t* tsdn = tsdn_fetch();
+  uintptr_t ptr = (uintptr_t)aPtr;
+  uintptr_t page = ptr & ~PAGE_MASK;
+  for (size_t scanned = 0; page && scanned < kMaxEnclosingScan;
+       page -= PAGE, scanned += PAGE) {
+    emap_full_alloc_ctx_t ctx;
+    if (emap_full_alloc_ctx_try_lookup(tsdn, &arena_emap_global, (void*)page,
+                                       &ctx) ||
+        !ctx.edata) {
+      continue;
+    }
+    uintptr_t base = (uintptr_t)edata_addr_get(ctx.edata);
+    if (edata_state_get(ctx.edata) != extent_state_active || ptr < base ||
+        ptr - base >= edata_size_get(ctx.edata)) {
+      return 0;
+    }
+    if (!ctx.slab) {
+      *aStart = (void*)base;
+      return edata_usize_get(ctx.edata);
+    }
+    size_t regSize = bin_infos[ctx.szind].reg_size;
+    size_t regind = (ptr - base) / regSize;
+    if (regind >= bin_infos[ctx.szind].nregs) {
+      return 0;
+    }
+    const bitmap_t* bitmap = edata_slab_data_get_const(ctx.edata)->bitmap;
+    bitmap_t group = __atomic_load_n(&bitmap[regind >> LG_BITMAP_GROUP_NBITS],
+                                     __ATOMIC_RELAXED);
+    if (group & (ZU(1) << (regind & BITMAP_GROUP_NBITS_MASK))) {
+      return 0;
+    }
+    *aStart = (void*)(base + regind * regSize);
+    return regSize;
+  }
+  return 0;
+}
+
 unsigned moz_je5_narenas(void) { return narenas_total_get(); }
 
 // Dirty and muzzy pages of arena aInd, 0 if it is not initialized.

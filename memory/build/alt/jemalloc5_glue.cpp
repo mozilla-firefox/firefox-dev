@@ -58,6 +58,7 @@ extern "C" {
 size_t moz_je5_owned_size(const void* aPtr);
 size_t moz_je5_lookup(const void* aPtr, unsigned* aArena);
 size_t moz_je5_lookup_for_free(const void* aPtr, unsigned* aArena);
+size_t moz_je5_enclosing(const void* aPtr, void** aStart);
 unsigned moz_je5_narenas(void);
 size_t moz_je5_unpurged_pages(unsigned aInd);
 }
@@ -503,8 +504,9 @@ MOZ_JEMALLOC_API void jemalloc_thread_local_arena(bool aEnabled) {
 
 MOZ_JEMALLOC_API void jemalloc_ptr_info(const void* aPtr,
                                         jemalloc_ptr_info_t* aInfo) {
-  if (size_t size = OwnedSize(aPtr)) {
-    SetPtrInfo(aInfo, TagLiveAlloc, const_cast<void*>(aPtr), size);
+  void* start;
+  if (size_t size = aPtr ? moz_je5_enclosing(aPtr, &start) : 0) {
+    SetPtrInfo(aInfo, TagLiveAlloc, start, size);
   } else {
     SetPtrInfo(aInfo, TagUnknown, nullptr, 0);
   }
