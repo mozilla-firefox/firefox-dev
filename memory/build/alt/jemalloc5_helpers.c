@@ -73,8 +73,13 @@ size_t moz_je5_lookup_for_free(const void* aPtr, unsigned* aArena) {
   return Lookup(aPtr, aArena, true);
 }
 
-// Large extents only register their first and last pages, so look for the
-// extent holding an interior pointer this far back at most.
+// jemalloc_ptr_info must handle pointers into the middle of a block: that is
+// how MallocEnclosingSizeOf measures e.g. Rust's hashbrown tables, whose
+// pointer is to the control bytes past the buckets. Looking the pointer up as
+// is only works for slabs, whose every page is in jemalloc's emap; large
+// extents only register their first and last pages, so the content
+// classifier's domain-hash table (a large extent) was reported as 0 bytes.
+// So walk back page by page to the extent's first page, this far at most.
 #define kMaxEnclosingScan (32 << 20)
 
 // Start and usable size of the live region holding aPtr, which may point
