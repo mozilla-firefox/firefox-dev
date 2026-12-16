@@ -213,8 +213,32 @@ MOZ_MEMORY_API size_t malloc_usable_size_impl(usable_ptr_t aPtr) {
   return OwnedSize(aPtr);
 }
 
-// libpas has no public size-class rounding.
-MOZ_MEMORY_API size_t malloc_good_size_impl(size_t aSize) { return aSize; }
+namespace {
+// libpas has no public size-class rounding, and creates size classes as it
+// goes, so measure one allocation per 16 bytes of size and remember it.
+constexpr size_t kGoodSizeQuantum = 16;
+constexpr size_t kGoodSizeCacheMax = 64 * 1024;
+std::atomic<uint32_t> gGoodSizes[kGoodSizeCacheMax / kGoodSizeQuantum + 1];
+}  // namespace
+
+MOZ_MEMORY_API size_t malloc_good_size_impl(size_t aSize) {
+  if (aSize > kGoodSizeCacheMax) {
+    size_t mask = PageSize() - 1;
+    return aSize > SIZE_MAX - mask ? aSize : (aSize + mask) & ~mask;
+  }
+  size_t index = (aSize + kGoodSizeQuantum - 1) / kGoodSizeQuantum;
+  if (uint32_t cached = gGoodSizes[index].load(std::memory_order_relaxed)) {
+    return cached;
+  }
+  void* p = malloc_impl(index ? index * kGoodSizeQuantum : 1);
+  if (!p) {
+    return aSize;
+  }
+  size_t size = OwnedSize(p);
+  free_impl(p);
+  gGoodSizes[index].store(size, std::memory_order_relaxed);
+  return size;
+}
 
 MOZ_JEMALLOC_API arena_id_t
 moz_create_arena_with_params(arena_params_t* aParams) {
