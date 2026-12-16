@@ -116,6 +116,24 @@ class FFSetup:
             profile_path, self.profile_dir, ignore=_feedback, restore=False
         )
 
+        # TRY ONLY (bug 2104723): let sandboxed processes read the profile
+        if (
+            os.environ.get("TRY_BUG2104723_GRANT_PROFILE") == "1"
+            and mozinfo.os == "win"
+        ):
+            import subprocess
+
+            LOG.info(f"TRY: granting RESTRICTED read on {self._tmp_dir}")
+            subprocess.check_call([
+                "icacls",
+                self._tmp_dir,
+                "/grant",
+                "*S-1-5-12:(OI)(CI)RX",
+                "/T",
+                "/Q",
+            ])
+            subprocess.call(["icacls", self.profile_dir])
+
         # build pref interpolation context
         webserver = self.browser_config["webserver"]
         if "://" not in webserver:
