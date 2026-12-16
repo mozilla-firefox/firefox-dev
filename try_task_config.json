@@ -1,0 +1,20 @@
+{
+    "parameters": {
+        "base_rev": "9e629cbc757c6d560dd680dfeca2063fea8cc4ea",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_BUG2104723_ACLS": "{W} /remove:g *S-1-5-12 /T /C /Q",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 10,
+            "tasks": [
+                "test-windows11-64-24h2-shippable/opt-talos-other"
+            ],
+            "worker-overrides": {
+                "win11-64-24h2-hw": "releng-hardware/win11-64-24h2-hw-perf-debug"
+            }
+        }
+    },
+    "version": 2
+}
