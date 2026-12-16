@@ -53,7 +53,14 @@ On Windows, `--with-jemalloc-prefix=je5_` replaces `je_` and
 `je_cv_pause_msvc=yes` in the environment (it only matters for x86 and
 x86_64).
 
-`Darwin-aarch64` is the original native macOS arm64 output, unchanged. The
+On macOS, configure runs with `ac_cv_func_pthread_atfork=no` in the
+environment, so that jemalloc does not register pthread_atfork handlers:
+`memory/build/Zone.c` drives its fork handlers from the malloc zone's
+force_lock and force_unlock instead, as mozjemalloc's are (see
+`memory/build/alt/jemalloc5_glue.cpp`).
+
+`Darwin-aarch64` is the original native macOS arm64 output, unchanged
+otherwise. The
 Linux and Windows headers were generated inside Firefox's CI build tasks
 (build-linux64, build-linux64-aarch64, build-win64, build-win32,
 build-win64-aarch64), which have those sysroots, with the compiler command
