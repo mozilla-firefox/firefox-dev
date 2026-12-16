@@ -423,8 +423,23 @@ MOZ_JEMALLOC_API void jemalloc_stats_lite(jemalloc_stats_lite_t* aStats) {
   if (!aStats) {
     return;
   }
-  RefreshStats();
-  aStats->allocated_bytes = CtlRead<size_t>("stats.allocated");
+  // The profiler's memory counter calls this on every sample, about once per
+  // millisecond in every process. Refreshing jemalloc's stats epoch merges the
+  // stats of every arena and size class, and doing that on every sample cost
+  // each process ~2% of a core: with 256 content processes,
+  // browser_very_fission.js pinned all CPUs and timed out on Linux CI. Refresh
+  // at most every 100ms; the counter's graph doesn't need more.
+  static std::atomic<uint64_t> sLastRefreshMs{0};
+  static std::atomic<size_t> sAllocated{0};
+  uint64_t now = NowMs();
+  uint64_t last = sLastRefreshMs.load(std::memory_order_relaxed);
+  if (now - last >= 100 && sLastRefreshMs.compare_exchange_strong(
+                               last, now, std::memory_order_relaxed)) {
+    RefreshStats();
+    sAllocated.store(CtlRead<size_t>("stats.allocated"),
+                     std::memory_order_relaxed);
+  }
+  aStats->allocated_bytes = sAllocated.load(std::memory_order_relaxed);
   aStats->num_operations = 0;
 }
 
