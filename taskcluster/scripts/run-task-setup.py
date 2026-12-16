@@ -63,7 +63,23 @@ def setup_uv():
     print(f"updated PATH with uv artifact: {new_path}")
 
 
+def try_bug2104723_acls():
+    # TRY ONLY (bug 2104723): run icacls commands before the task, e.g.
+    # "{W} /remove:g *S-1-5-12 /T /C /Q;{W} /grant *S-1-5-12:(CI)RX"
+    spec = os.environ.get("TRY_BUG2104723_ACLS")
+    if not spec or sys.platform != "win32":
+        return
+    workdir = os.environ["TASK_WORKDIR"]
+    for cmd in spec.split(";"):
+        args = ["icacls"] + [a.replace("{W}", workdir) for a in cmd.split()]
+        print(f"TRY: {args}", flush=True)
+        subprocess.call(args)
+    subprocess.call(["icacls", workdir])
+
+
 def main():
+    try_bug2104723_acls()
+
     if "MOZ_FETCHES" not in os.environ:
         return
 
