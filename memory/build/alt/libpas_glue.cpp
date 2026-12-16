@@ -130,10 +130,17 @@ inline void EnsureScavenger() {
   }
 }
 #elif defined(XP_DARWIN)
-// libpas would start its scavenger thread during the first allocations. Once a
-// process has had a second thread, the objc runtime aborts on +initialize in
-// its fork() children, which breaks crashhelper's daemonize(). Hold the thread
-// back until XPCOM starts, see jemalloc_set_main_thread.
+// libpas would start its scavenger thread during the first allocations, so
+// every process that links mozglue becomes multithreaded almost immediately.
+// Once a process has ever had a second thread, the objc runtime treats its
+// fork() children as unsafe: the first use of a class whose +initialize has
+// not run yet aborts with "may have been in progress in another thread when
+// fork() was called". crashhelper links mozglue, is single-threaded otherwise,
+// and calls fork() in daemonize(); with the scavenger running, its child
+// aborted and every crash test timed out on macOS CI (macOS 15; macOS 27 does
+// not abort). So hold the thread back until XPCOM starts, which crashhelper
+// never does: see jemalloc_set_main_thread, which nsThreadManager::Init calls
+// in every XPCOM process.
 std::atomic<bool> gScavengerNeedsSuspend{true};
 std::atomic<bool> gScavengerSuspended{false};
 
@@ -153,8 +160,12 @@ inline void EnsureScavenger() {
 inline void EnsureScavenger() {}
 #endif
 
-// libpas' inline paths round sizes close to SIZE_MAX into the smallest size
-// class instead of failing.
+// libpas' inline allocation paths round the size up without an overflow check,
+// so with a warm thread-local cache a request close to SIZE_MAX (e.g.
+// malloc(SIZE_MAX)) wraps into the smallest size class and returns a 16-byte
+// block instead of failing. moz_xmalloc then never sees null, and the OOM
+// crash tests (CRASH_OOM in nsTestCrasher.cpp) failed. Nothing can be
+// allocated past PTRDIFF_MAX anyway, so refuse those sizes up front.
 inline bool TooLarge(size_t aSize) { return MOZ_UNLIKELY(aSize > PTRDIFF_MAX); }
 
 }  // namespace
@@ -214,8 +225,15 @@ MOZ_MEMORY_API size_t malloc_usable_size_impl(usable_ptr_t aPtr) {
 }
 
 namespace {
-// libpas has no public size-class rounding, and creates size classes as it
-// goes, so measure one allocation per 16 bytes of size and remember it.
+// libpas has no size-class rounding API: its size classes ("size directories")
+// are created lazily per heap, and a size can be served by a larger existing
+// class until a closer one exists. Returning aSize unchanged made callers that
+// size buffers with malloc_good_size (AudioCompactor, LifoAlloc, SQLite's
+// xRoundup) waste the rounding slack, which the AudioCompactor gtests catch.
+// Measure one allocation per 16 bytes of size instead and remember it. A
+// remembered size can only be larger than what libpas would now pick, which
+// is still correct: the caller then just asks for that many bytes. Beyond the
+// cached range libpas' medium and large allocations are page-granular.
 constexpr size_t kGoodSizeQuantum = 16;
 constexpr size_t kGoodSizeCacheMax = 64 * 1024;
 std::atomic<uint32_t> gGoodSizes[kGoodSizeCacheMax / kGoodSizeQuantum + 1];
@@ -433,10 +451,24 @@ MOZ_JEMALLOC_API void jemalloc_ptr_info(const void* aPtr,
 ALT_DEFINE_PROFILER_CALLBACKS_STUB()
 
 #ifndef XP_WIN
-// libpas registers no fork handlers. The scavenger thread takes locks other
-// than the heap lock, so stop it, then hold the heap lock across fork. The
-// child may not unlock a lock taken by the parent, so it reinitializes it, and
-// lets the next allocation start a scavenger.
+// libpas registers no fork handlers (WebKit never forks a process that keeps
+// using bmalloc), so these do what mozjemalloc's do: make the allocator's
+// state consistent at fork() so that the child can keep allocating.
+//
+// Holding the heap lock is not enough on its own. The scavenger thread takes
+// other libpas locks without the heap lock, e.g. a thread-local cache's
+// scavenger_lock and segregated page locks, while it decommits. If fork()
+// lands then, the child inherits a lock that no thread will ever release, and
+// its first allocation that needs it spins forever. On Linux this happened
+// constantly: content processes are forked from the fork server, which
+// Firefox assumes is single-threaded but which runs the scavenger with libpas.
+// The forked processes hung without a crash report (they are the fork
+// server's children, so the harness does not dump them) and most browser
+// tests timed out. So stop the scavenger before taking the heap lock.
+//
+// The child may not unlock a lock taken by the parent, so it reinitializes
+// the heap lock and the scavenger's mutex and condition variable, drops the
+// suspension, and lets the next allocation start a new scavenger thread.
 namespace {
 pid_t gForkPid = -1;
 
@@ -446,7 +478,9 @@ void StopScavengerForFork() {
     pas_scavenger_suspend();
     return;
   }
-  // pas_scavenger_suspend waits for the thread's next tick; wake it now.
+  // pas_scavenger_suspend waits for the thread to notice the suspension on its
+  // next tick, up to 100 ms later, which would delay every content process
+  // launch. Raise the count and wake the thread first so it exits promptly.
   pthread_mutex_lock(&data->lock);
   pas_scavenger_should_suspend_count++;
   pthread_cond_broadcast(&data->cond);
