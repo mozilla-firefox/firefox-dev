@@ -47,7 +47,9 @@ arm64, pkeys (thread isolation) on Linux x64 and priority-inheritance locks on
 64-bit Android. `SHIM_SUPPORTS_SIZED_DEALLOC` and
 `CAN_UNWIND_WITH_FRAME_POINTERS` keep the standalone build's 0 (Chromium
 derives them from its own toolchain config; neither matters without the shim
-or debug stack traces).
+or debug stack traces). The user-space zero segment is off on Windows: it
+reserves the low 4 GiB, where Firefox's DLL interceptor puts the trampolines
+for its 10-byte patches on x64.
 
 The per-target source lists follow `allocator_base` and `allocator_core` in
 `src/partition_alloc/BUILD.gn`: the `is_win`, `is_posix`, `is_linux`,
