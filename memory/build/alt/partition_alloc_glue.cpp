@@ -56,14 +56,10 @@ namespace pa = partition_alloc;
 
 namespace {
 
-constexpr auto kAllocFlags = pa::AllocFlags::kReturnNull;
-constexpr auto kZeroAllocFlags =
-    pa::AllocFlags::kReturnNull | pa::AllocFlags::kZeroFill;
-// Only roots created with allow_giga_allocations honour the flag.
-constexpr auto kArenaAllocFlags =
-    kAllocFlags | pa::AllocFlags::kAllowGigaAllocations;
-constexpr auto kArenaZeroAllocFlags =
-    kZeroAllocFlags | pa::AllocFlags::kAllowGigaAllocations;
+// Only roots created with allow_giga_allocations honour kAllowGigaAllocations.
+constexpr auto kAllocFlags =
+    pa::AllocFlags::kReturnNull | pa::AllocFlags::kAllowGigaAllocations;
+constexpr auto kZeroAllocFlags = kAllocFlags | pa::AllocFlags::kZeroFill;
 
 std::atomic<pa::PartitionRoot*> gMainRoot{nullptr};
 alignas(pa::PartitionRoot) char gMainRootStorage[sizeof(pa::PartitionRoot)];
@@ -175,21 +171,99 @@ void* EarlyRealloc(void* aPtr, size_t aSize) {
 }
 #endif
 
+#ifdef XP_DARWIN
+void* BigAlignedAlloc(size_t aAlignment, size_t aSize) {
+  return malloc_zone_memalign(SystemZone(), aAlignment, aSize);
+}
+
+inline size_t BigAlignedSize(const void*) { return 0; }
+
+inline bool BigAlignedFree(void*) { return false; }
+#else
+// PartitionAlloc refuses alignments above kMaxSupportedAlignment, such as the
+// 2 MiB x264 asks for to get huge pages. Those blocks come from the page
+// allocator, and are looked up here only for pointers PartitionAlloc does not
+// own.
+struct BigAlignedBlock {
+  void* mPtr;
+  size_t mSize;
+};
+constexpr size_t kMaxBigAligned = 256;
+BigAlignedBlock gBigAligned[kMaxBigAligned];
+StaticMutex gBigAlignedLock;
+
+void* BigAlignedAlloc(size_t aAlignment, size_t aSize) {
+  size_t granularity = pa::internal::PageAllocationGranularity();
+  if (aSize > SIZE_MAX - granularity) {
+    return nullptr;
+  }
+  size_t size =
+      aSize ? (aSize + granularity - 1) & ~(granularity - 1) : granularity;
+  void* p = reinterpret_cast<void*>(
+      pa::AllocPages(size, aAlignment,
+                     pa::PageAccessibilityConfiguration(
+                         pa::PageAccessibilityConfiguration::kReadWrite),
+                     pa::PageTag::kPartitionAlloc));
+  if (!p) {
+    return nullptr;
+  }
+  MutexAutoLock lock(gBigAlignedLock);
+  for (BigAlignedBlock& block : gBigAligned) {
+    if (!block.mPtr) {
+      block = {p, size};
+      return p;
+    }
+  }
+  pa::FreePages(p, size);
+  return nullptr;
+}
+
+size_t BigAlignedSize(const void* aPtr) {
+  MutexAutoLock lock(gBigAlignedLock);
+  for (const BigAlignedBlock& block : gBigAligned) {
+    if (block.mPtr == aPtr) {
+      return block.mSize;
+    }
+  }
+  return 0;
+}
+
+bool BigAlignedFree(void* aPtr) {
+  size_t size = 0;
+  {
+    MutexAutoLock lock(gBigAlignedLock);
+    for (BigAlignedBlock& block : gBigAligned) {
+      if (block.mPtr == aPtr) {
+        size = block.mSize;
+        block = {};
+        break;
+      }
+    }
+  }
+  if (!size) {
+    return false;
+  }
+  pa::FreePages(aPtr, size);
+  return true;
+}
+#endif
+
 void FreeUnowned(void* aPtr) {
-  if (!IsEarly(aPtr)) {
+  if (!IsEarly(aPtr) && !BigAlignedFree(aPtr)) {
     ForeignFree(aPtr);
   }
 }
 
 template <typename AllocFn>
 void* ReallocUnowned(void* aPtr, size_t aSize, AllocFn aAlloc) {
-  if (!IsEarly(aPtr)) {
+  size_t oldSize = IsEarly(aPtr) ? EarlySize(aPtr) : BigAlignedSize(aPtr);
+  if (!oldSize) {
     return ForeignRealloc(aPtr, aSize, aAlloc);
   }
   void* p = aAlloc(aSize);
   if (p) {
-    size_t oldSize = EarlySize(aPtr);
     memcpy(p, aPtr, oldSize < aSize ? oldSize : aSize);
+    BigAlignedFree(aPtr);
   }
   return p;
 }
@@ -209,6 +283,9 @@ MOZ_NEVER_INLINE pa::PartitionRoot* InitMainRoot() {
     pa::PartitionOptions opts;
     opts.thread_cache = pa::PartitionOptions::kDisabled;
     opts.backup_ref_ptr = pa::PartitionOptions::kDisabled;
+    // Chromium caps malloc at 2 GiB, but Firefox expects larger allocations
+    // to succeed, as they do with mozjemalloc.
+    opts.allow_giga_allocations = pa::PartitionOptions::kAllowed;
     // The index the main root's thread cache uses once enabled, as set by
     // Chromium's ConfigurePartitions().
     opts.thread_cache_index = 0;
@@ -242,7 +319,7 @@ inline bool IsOwned(const void* aPtr) {
 size_t OwnedSize(const void* aPtr) {
   const pa::tagging::UntaggedAddr address = pa::tagging::StripTag(aPtr);
   if (!pa::IsManagedByPartitionAlloc(address)) {
-    return IsEarly(aPtr) ? EarlySize(aPtr) : 0;
+    return IsEarly(aPtr) ? EarlySize(aPtr) : BigAlignedSize(aPtr);
   }
   if (!pa::internal::ReservationOffsetTable::Get(address)
            .IsManagedByNormalBucketsOrDirectMap(address)) {
@@ -584,6 +661,9 @@ MOZ_MEMORY_API void* memalign_impl(size_t aAlignment, size_t aSize) {
   if (aAlignment <= pa::internal::kAlignment) {
     return root->Alloc<kAllocFlags>(aSize);
   }
+  if (aAlignment > pa::internal::kMaxSupportedAlignment) {
+    return BigAlignedAlloc(aAlignment, aSize);
+  }
   return root->AlignedAlloc<kAllocFlags>(aAlignment, aSize);
 }
 
@@ -682,7 +762,7 @@ MOZ_JEMALLOC_API void moz_dispose_arena(arena_id_t aId) {
 }
 
 MOZ_JEMALLOC_API void* moz_arena_malloc(arena_id_t aId, size_t aSize) {
-  return RootForArena(aId)->Alloc<kArenaAllocFlags>(aSize);
+  return RootForArena(aId)->Alloc<kAllocFlags>(aSize);
 }
 
 MOZ_JEMALLOC_API void* moz_arena_calloc(arena_id_t aId, size_t aNum,
@@ -691,18 +771,17 @@ MOZ_JEMALLOC_API void* moz_arena_calloc(arena_id_t aId, size_t aNum,
   if (__builtin_mul_overflow(aNum, aSize, &total)) {
     return nullptr;
   }
-  return RootForArena(aId)->Alloc<kArenaZeroAllocFlags>(total);
+  return RootForArena(aId)->Alloc<kZeroAllocFlags>(total);
 }
 
 MOZ_JEMALLOC_API void* moz_arena_realloc(arena_id_t aId, void* aPtr,
                                          size_t aSize) {
   pa::PartitionRoot* root = RootForArena(aId);
   if (!aPtr || IsOwned(aPtr)) {
-    return root->Realloc<kArenaAllocFlags>(aPtr, aSize, "");
+    return root->Realloc<kAllocFlags>(aPtr, aSize, "");
   }
-  return ReallocUnowned(aPtr, aSize, [root](size_t aN) {
-    return root->Alloc<kArenaAllocFlags>(aN);
-  });
+  return ReallocUnowned(
+      aPtr, aSize, [root](size_t aN) { return root->Alloc<kAllocFlags>(aN); });
 }
 
 MOZ_JEMALLOC_API void moz_arena_free(arena_id_t, void* aPtr) {
@@ -713,9 +792,12 @@ MOZ_JEMALLOC_API void* moz_arena_memalign(arena_id_t aId, size_t aAlignment,
                                           size_t aSize) {
   pa::PartitionRoot* root = RootForArena(aId);
   if (aAlignment <= pa::internal::kAlignment) {
-    return root->Alloc<kArenaAllocFlags>(aSize);
+    return root->Alloc<kAllocFlags>(aSize);
   }
-  return root->AlignedAlloc<kArenaAllocFlags>(aAlignment, aSize);
+  if (aAlignment > pa::internal::kMaxSupportedAlignment) {
+    return BigAlignedAlloc(aAlignment, aSize);
+  }
+  return root->AlignedAlloc<kAllocFlags>(aAlignment, aSize);
 }
 
 namespace {
