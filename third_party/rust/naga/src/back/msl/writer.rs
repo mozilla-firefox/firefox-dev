@@ -2299,6 +2299,10 @@ impl<W: Write> Writer<W> {
             return Ok(());
         }
 
+        if self.is_half2x2_constant_load(expr_handle, context) {
+            return self.put_half2x2_constant_load(expr_handle, context);
+        }
+
         let expression = &context.function.expressions[expr_handle];
         match *expression {
             crate::Expression::Literal(_)
@@ -2317,67 +2321,8 @@ impl<W: Write> Writer<W> {
                 )?;
             }
             crate::Expression::Override(_) => return Err(Error::Override),
-            crate::Expression::Access { base, .. }
-            | crate::Expression::AccessIndex { base, .. } => {
-                // This is an acceptable place to generate a `ReadZeroSkipWrite` check.
-                // Since `put_bounds_checks` and `put_access_chain` handle an entire
-                // access chain at a time, recursing back through `put_expression` only
-                // for index expressions and the base object, we will never see intermediate
-                // `Access` or `AccessIndex` expressions here.
-                let policy = context.choose_bounds_check_policy(base);
-                if policy == index::BoundsCheckPolicy::ReadZeroSkipWrite
-                    && self.put_bounds_checks(
-                        expr_handle,
-                        context,
-                        back::Level(0),
-                        if is_scoped { "" } else { "(" },
-                    )?
-                {
-                    write!(self.out, " ? ")?;
-                    self.put_access_chain(expr_handle, policy, context)?;
-                    write!(self.out, " : ")?;
-
-                    if context.resolve_type(base).pointer_space().is_some() {
-                        // We can't just use `DefaultConstructible` if this is a pointer.
-                        // Instead, we create a dummy local variable to serve as pointer
-                        // target if the access is out of bounds.
-                        let result_ty = context.info[expr_handle]
-                            .ty
-                            .inner_with(&context.module.types)
-                            .pointer_base_type();
-                        let result_ty_handle = match result_ty {
-                            Some(TypeResolution::Handle(handle)) => handle,
-                            Some(TypeResolution::Value(_)) => {
-                                // As long as the result of a pointer access expression is
-                                // passed to a function or stored in a let binding, the
-                                // type will be in the arena. If additional uses of
-                                // pointers become valid, this assumption might no longer
-                                // hold. Note that the LHS of a load or store doesn't
-                                // take this path -- there is dedicated code in `put_load`
-                                // and `put_store`.
-                                unreachable!(
-                                    "Expected type {result_ty:?} of access through pointer type {base:?} to be in the arena",
-                                );
-                            }
-                            None => {
-                                unreachable!(
-                                    "Expected access through pointer type {base:?} to return a pointer, but got {result_ty:?}",
-                                )
-                            }
-                        };
-                        let name_key =
-                            NameKey::oob_local_for_type(context.origin, result_ty_handle);
-                        self.out.write_str(&self.names[&name_key])?;
-                    } else {
-                        write!(self.out, "DefaultConstructible()")?;
-                    }
-
-                    if !is_scoped {
-                        write!(self.out, ")")?;
-                    }
-                } else {
-                    self.put_access_chain(expr_handle, policy, context)?;
-                }
+            crate::Expression::Access { .. } | crate::Expression::AccessIndex { .. } => {
+                self.put_access_chain_expression(expr_handle, context, is_scoped, None)?;
             }
             crate::Expression::Swizzle {
                 size,
@@ -3543,6 +3488,151 @@ impl<W: Write> Writer<W> {
         }
 
         Ok(check_written)
+    }
+
+    /// Write the access chain `expr_handle`, including any `ReadZeroSkipWrite`
+    /// checks. If `column` is given, subscript the accessed matrix with it.
+    fn put_access_chain_expression(
+        &mut self,
+        expr_handle: Handle<crate::Expression>,
+        context: &ExpressionContext,
+        is_scoped: bool,
+        column: Option<usize>,
+    ) -> BackendResult {
+        let (crate::Expression::Access { base, .. } | crate::Expression::AccessIndex { base, .. }) =
+            context.function.expressions[expr_handle]
+        else {
+            unreachable!();
+        };
+        // This is an acceptable place to generate a `ReadZeroSkipWrite` check.
+        // Since `put_bounds_checks` and `put_access_chain` handle an entire
+        // access chain at a time, recursing back through `put_expression` only
+        // for index expressions and the base object, we will never see intermediate
+        // `Access` or `AccessIndex` expressions here.
+        let policy = context.choose_bounds_check_policy(base);
+        if policy == index::BoundsCheckPolicy::ReadZeroSkipWrite
+            && self.put_bounds_checks(
+                expr_handle,
+                context,
+                back::Level(0),
+                if is_scoped { "" } else { "(" },
+            )?
+        {
+            write!(self.out, " ? ")?;
+            self.put_access_chain(expr_handle, policy, context)?;
+            self.put_column_subscript(column)?;
+            write!(self.out, " : ")?;
+
+            if context.resolve_type(base).pointer_space().is_some() {
+                // We can't just use `DefaultConstructible` if this is a pointer.
+                // Instead, we create a dummy local variable to serve as pointer
+                // target if the access is out of bounds.
+                let result_ty = context.info[expr_handle]
+                    .ty
+                    .inner_with(&context.module.types)
+                    .pointer_base_type();
+                let result_ty_handle = match result_ty {
+                    Some(TypeResolution::Handle(handle)) => handle,
+                    Some(TypeResolution::Value(_)) => {
+                        // As long as the result of a pointer access expression is
+                        // passed to a function or stored in a let binding, the
+                        // type will be in the arena. If additional uses of
+                        // pointers become valid, this assumption might no longer
+                        // hold. Note that the LHS of a load or store doesn't
+                        // take this path -- there is dedicated code in `put_load`
+                        // and `put_store`.
+                        unreachable!(
+                            "Expected type {result_ty:?} of access through pointer type {base:?} to be in the arena",
+                        );
+                    }
+                    None => {
+                        unreachable!(
+                            "Expected access through pointer type {base:?} to return a pointer, but got {result_ty:?}",
+                        )
+                    }
+                };
+                let name_key = NameKey::oob_local_for_type(context.origin, result_ty_handle);
+                self.out.write_str(&self.names[&name_key])?;
+            } else {
+                write!(self.out, "DefaultConstructible()")?;
+            }
+
+            if !is_scoped {
+                write!(self.out, ")")?;
+            }
+        } else {
+            self.put_access_chain(expr_handle, policy, context)?;
+            self.put_column_subscript(column)?;
+        }
+        Ok(())
+    }
+
+    fn put_column_subscript(&mut self, column: Option<usize>) -> BackendResult {
+        if let Some(column) = column {
+            write!(self.out, "[{column}]")?;
+        }
+        Ok(())
+    }
+
+    /// Return whether `expr_handle` reads a whole `half2x2` directly out of a
+    /// named module-scope constant.
+    fn is_half2x2_constant_load(
+        &self,
+        expr_handle: Handle<crate::Expression>,
+        context: &ExpressionContext,
+    ) -> bool {
+        if !matches!(
+            *context.resolve_type(expr_handle),
+            crate::TypeInner::Matrix {
+                columns: crate::VectorSize::Bi,
+                rows: crate::VectorSize::Bi,
+                scalar: crate::Scalar::F16,
+            }
+        ) {
+            return false;
+        }
+        let mut root = expr_handle;
+        while let crate::Expression::Access { base, .. }
+        | crate::Expression::AccessIndex { base, .. } = context.function.expressions[root]
+        {
+            root = base;
+        }
+        match context.function.expressions[root] {
+            crate::Expression::Constant(handle) => {
+                context.module.constants[handle].name.is_some()
+                    && !self.named_expressions.contains_key(&root)
+                    && !self.hoisted_loop_expressions.contains_key(&root)
+            }
+            _ => false,
+        }
+    }
+
+    /// Write `expr_handle`, a whole `half2x2` read from a module-scope constant,
+    /// as a matrix built from its columns.
+    ///
+    /// The Metal compiler on macOS 14.7 crashes when loading a whole `half2x2`
+    /// from a program-scope `constant`. See
+    /// <https://github.com/gfx-rs/wgpu/issues/11487>.
+    fn put_half2x2_constant_load(
+        &mut self,
+        expr_handle: Handle<crate::Expression>,
+        context: &ExpressionContext,
+    ) -> BackendResult {
+        write!(self.out, "{NAMESPACE}::half2x2(")?;
+        for column in 0..2 {
+            if column != 0 {
+                write!(self.out, ", ")?;
+            }
+            match context.function.expressions[expr_handle] {
+                crate::Expression::Constant(handle) => {
+                    let name = &self.names[&NameKey::Constant(handle)];
+                    write!(self.out, "{name}[{column}]")?;
+                }
+                _ => self.put_access_chain_expression(expr_handle, context, true, Some(column))?,
+            }
+        }
+        write!(self.out, ")")?;
+        Ok(())
     }
 
     /// Write the access chain `chain`.
