@@ -4,7 +4,7 @@ WebKit's libpas (the allocator behind bmalloc), vendored for
 Upstream: https://github.com/WebKit/WebKit at
 3658e50f1c3e532df0fe4442daa3a7fd08571575.
 
-Copied unmodified:
+Copied unmodified, except as noted at the end:
 - `src/libpas/`: every `.c`, `.h` and `.def` from
   `Source/bmalloc/libpas/src/libpas/`.
 - `src/bmalloc/`: `BPlatform.h`, `BExport.h` and `BCompiler.h` from
@@ -50,3 +50,11 @@ compiled out (`PAS_ENABLE_MTE` needs the internal SDK and arm64e), and
 probabilistic guard malloc stays off, as in Safari unless JSC's
 `libpasForcePGMWithRate` option forces it. Scavenger timings are libpas'
 defaults, which WebKit does not override outside mini mode.
+
+On Windows, libpas commits each mapping in full when it maps it, so the
+compact heap reservation (128 MB) counts against the commit limit in every
+process, though an idle process uses about 20 MB of it, and test runs with many
+processes run out of commit. `pas_compact_heap_reservation.c` is patched to use
+its PlayStation path on Windows too: reserve the range with `MEM_RESERVE` and
+commit pages as the bottom and top bump fronts reach them. This is the only
+change to the vendored sources.
