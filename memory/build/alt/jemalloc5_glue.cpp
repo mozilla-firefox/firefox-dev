@@ -55,7 +55,6 @@
 #endif
 
 extern "C" {
-size_t moz_je5_owned_size(const void* aPtr);
 size_t moz_je5_lookup(const void* aPtr, unsigned* aArena);
 size_t moz_je5_lookup_for_free(const void* aPtr, unsigned* aArena);
 size_t moz_je5_enclosing(const void* aPtr, void** aStart);
@@ -71,10 +70,6 @@ const char* je_malloc_conf = "narenas:4";
 #endif
 
 namespace {
-
-inline size_t OwnedSize(const void* aPtr) {
-  return aPtr ? moz_je5_owned_size(aPtr) : 0;
-}
 
 constexpr arena_id_t kAutoArena = 0;
 constexpr size_t kArenaLimit = MALLCTL_ARENAS_ALL;

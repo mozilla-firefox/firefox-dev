@@ -16,15 +16,6 @@
 // against.
 #define kDoubleFreeScan 8
 
-// Usable size of aPtr if jemalloc owns it, 0 otherwise. Same test as
-// jemalloc's own macOS zone.
-size_t moz_je5_owned_size(const void* aPtr) {
-  if (!malloc_initialized()) {
-    return 0;
-  }
-  return ivsalloc(tsdn_fetch(), aPtr);
-}
-
 static inline size_t Lookup(const void* aPtr, unsigned* aArena, bool aFreeing) {
   if (!malloc_initialized()) {
     return 0;
