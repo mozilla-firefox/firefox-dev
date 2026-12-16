@@ -43,8 +43,12 @@ def flags(target_os, target_cpu):
     has_64_bit_pointers = target_cpu in ("x64", "arm64")
     # partition_alloc.gni
     has_memory_tagging = target_cpu == "arm64" and (is_linux or is_android)
+    # Not on Windows, unlike partition_alloc.gni: the zero segment reserves
+    # [0, 4 GiB + 1 MiB), and Firefox's DLL interceptor needs trampolines below
+    # 2 GiB for its 10-byte patches on x64 (the DLL blocklist's
+    # NtMapViewOfSection hook among them), which then fail.
     enable_user_space_zero_segment = has_64_bit_pointers and (
-        is_mac or is_win or is_linux or is_android
+        is_mac or is_linux or is_android
     )
     move_metadata_outside_gigacage = has_64_bit_pointers
     enable_pkeys = is_linux and target_cpu == "x64"
