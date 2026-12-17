@@ -234,14 +234,7 @@ widget::PopupLevel nsMenuPopupFrame::GetPopupLevel() const {
       break;
   }
 
-  // If this panel is a noautohide panel, the default is the parent level.
-  if (IsNoAutoHide()) {
-    return PopupLevel::Parent;
-  }
-
-  // Otherwise, the result depends on the platform.
-  return StaticPrefs::ui_panel_default_level_parent() ? PopupLevel::Parent
-                                                      : PopupLevel::Top;
+  return PopupLevel::Parent;
 }
 
 void nsMenuPopupFrame::PrepareWidget(bool aForceRecreate) {
@@ -263,31 +256,7 @@ void nsMenuPopupFrame::PrepareWidget(bool aForceRecreate) {
 }
 
 already_AddRefed<nsIWidget> nsMenuPopupFrame::ComputeParentWidget() const {
-  auto popupLevel = GetPopupLevel();
-  // Panels which have a parent level need a parent widget. This allows them to
-  // always appear in front of the parent window but behind other windows that
-  // should be in front of it.
-  nsCOMPtr<nsIWidget> parentWidget;
-  if (popupLevel != PopupLevel::Top) {
-    nsCOMPtr<nsIDocShellTreeItem> dsti = PresContext()->GetDocShell();
-    if (!dsti) {
-      return nullptr;
-    }
-
-    nsCOMPtr<nsIDocShellTreeOwner> treeOwner;
-    dsti->GetTreeOwner(getter_AddRefs(treeOwner));
-    if (!treeOwner) {
-      return nullptr;
-    }
-
-    if (nsCOMPtr<nsIBaseWindow> baseWindow = do_QueryInterface(treeOwner)) {
-      parentWidget = baseWindow->GetMainWidget();
-    }
-  }
-  if (!parentWidget) {
-    parentWidget = GetParent()->GetNearestWidget();
-  }
-  return parentWidget.forget();
+  return do_AddRef(GetParent()->GetNearestWidget());
 }
 
 void nsMenuPopupFrame::CreateWidget() {
