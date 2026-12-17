@@ -1,0 +1,15 @@
+{
+    "parameters": {
+        "base_rev": "3494eae9aef582253b08fb987133dd49b1366d50",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "generate-profile-linux64-shippable/opt"
+            ]
+        }
+    },
+    "version": 2
+}
