@@ -1,0 +1,24 @@
+{
+    "parameters": {
+        "base_rev": "fc11163cb29d54b9fa4fb7663146fd6aa958452c",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "disable-pgo": true,
+            "env": {
+                "MOZHARNESS_TEST_PATHS": "{\"xpcshell\": [\"netwerk/test/unit/test_trr_http3_first.js\"]}",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "repeat-tests": 20,
+            "tasks": [
+                "test-linux2204-64-wayland/opt-xpcshell-*",
+                "test-linux2404-64-asan/opt-xpcshell-*",
+                "test-linux2404-64-asan/opt-xpcshell-nofis-*",
+                "test-linux2404-64-tsan/opt-xpcshell-*",
+                "test-linux2404-64-tsan/opt-xpcshell-nofis-*",
+                "test-linux2404-64/opt-xpcshell-*"
+            ],
+            "use-artifact-builds": true
+        }
+    },
+    "version": 2
+}
