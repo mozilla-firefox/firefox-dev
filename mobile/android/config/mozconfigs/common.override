@@ -8,3 +8,4 @@
 MOZ_REQUIRE_SIGNING=
 
 . "$topsrcdir/build/mozconfig.common.override"
+if [ -z "$NO_NDK" ]; then ac_add_options --with-android-version=29; fi
