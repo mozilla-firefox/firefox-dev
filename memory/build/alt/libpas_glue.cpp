@@ -15,6 +15,7 @@
 #include <atomic>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 #ifdef XP_WIN
 #  include <intrin.h>
@@ -44,16 +45,29 @@ extern "C" {
 #include "bmalloc_heap_utils.h"
 #include "bmalloc_type.h"
 #include "pas_all_heaps.h"
+#include "pas_baseline_allocator_table.h"
+#include "pas_bitfit_directory.h"
+#include "pas_bitfit_heap.h"
+#include "pas_bitfit_view.h"
 #include "pas_epoch.h"
 #include "pas_heap_lock.h"
 #include "pas_heap_summary.h"
+#include "pas_mar_registry.h"
 #include "pas_page_sharing_pool.h"
 #include "pas_runtime_config.h"
 #include "pas_scavenger.h"
+#include "pas_segregated_directory.h"
+#include "pas_segregated_exclusive_view.h"
 #include "pas_segregated_heap.h"
+#include "pas_segregated_size_directory.h"
+#include "pas_segregated_view.h"
 #include "pas_system_heap.h"
 #include "pas_thread_local_cache.h"
+#include "pas_thread_local_cache_layout.h"
+#include "pas_thread_local_cache_node.h"
+#include "pas_thread_suspend_lock.h"
 #include "pas_utility_heap.h"
+#include "pas_virtual_range.h"
 }
 
 using namespace mozilla::alt;
@@ -507,8 +521,94 @@ ALT_DEFINE_PROFILER_CALLBACKS_STUB()
 // The child may not unlock a lock taken by the parent, so it reinitializes
 // the heap lock and the scavenger's mutex and condition variable, drops the
 // suspension, and lets the next allocation start a new scavenger thread.
+//
+// That covers the fork server, which has no other threads. A process that has
+// other threads and forks a child that keeps allocating (the ProfileLock gtest
+// does) can still fork while one of those threads holds a page lock, a view's
+// ownership or commit lock, or a thread-local cache lock, e.g. while it frees
+// an object or refills its cache. The child then blocked forever on the first
+// such lock it needed. mozjemalloc avoids this by taking all of its locks
+// before fork(), but libpas can't do that: page locks are taken in address
+// order, a view's ownership lock is taken before the heap lock, the heap lock
+// is taken before a thread-local cache's scavenger_lock and that before page
+// locks, and new views appear while the locks would be taken. So instead, the
+// child resets every libpas lock that is held, which it can do safely because
+// it is the only thread. A thread that was in the middle of changing a page
+// may leave it half-updated in the child; children of such processes exec or
+// exit soon after, and a rare inconsistency is better than a certain hang.
+// Only held locks are written, so the child doesn't copy every page that has
+// a view on it.
 namespace {
 pid_t gForkPid = -1;
+
+void ResetLock(pas_lock* aLock) {
+  pas_lock unlocked;
+  pas_lock_construct(&unlocked);
+  if (memcmp(aLock, &unlocked, sizeof(unlocked))) {
+    *aLock = unlocked;
+  }
+}
+
+bool ResetSizeDirectoryLocks(pas_segregated_heap*,
+                             pas_segregated_size_directory* aDirectory, void*) {
+  pas_segregated_directory* directory = &aDirectory->base;
+  size_t size = pas_segregated_directory_size(directory);
+  for (size_t i = 0; i < size; i++) {
+    pas_segregated_view view = pas_segregated_directory_get(directory, i);
+    if (view && pas_segregated_view_is_some_exclusive(view)) {
+      pas_segregated_exclusive_view* exclusive =
+          pas_segregated_view_get_exclusive(view);
+      ResetLock(&exclusive->ownership_lock);
+      ResetLock(&exclusive->commit_lock);
+    }
+  }
+  return true;
+}
+
+bool ResetSegregatedHeapLocks(pas_segregated_heap* aHeap,
+                              const pas_heap_config*, void*) {
+  pas_segregated_heap_for_each_size_directory(aHeap, ResetSizeDirectoryLocks,
+                                              nullptr);
+  pas_bitfit_heap* bitfit =
+      pas_compact_atomic_bitfit_heap_ptr_load(&aHeap->bitfit_heap);
+  if (!bitfit) {
+    return true;
+  }
+  for (unsigned v = 0; v < PAS_NUM_BITFIT_PAGE_CONFIG_VARIANTS; v++) {
+    pas_bitfit_directory* directory = pas_bitfit_heap_get_directory(
+        bitfit, static_cast<pas_bitfit_page_config_variant>(v));
+    unsigned size = pas_bitfit_directory_size(directory);
+    for (unsigned i = 0; i < size; i++) {
+      if (pas_bitfit_view* view = pas_bitfit_directory_get_view(directory, i)) {
+        ResetLock(&view->ownership_lock);
+        ResetLock(&view->commit_lock);
+      }
+    }
+  }
+  return true;
+}
+
+void ResetLocksInChild() {
+  for (pas_thread_local_cache_node* node = pas_thread_local_cache_node_first;
+       node; node = node->next) {
+    ResetLock(&node->page_lock);
+    ResetLock(&node->scavenger_lock);
+  }
+  if (pas_baseline_allocator_table) {
+    for (unsigned i = 0; i < PAS_NUM_BASELINE_ALLOCATORS; i++) {
+      ResetLock(&pas_baseline_allocator_table[i].lock);
+    }
+  }
+  ResetLock(&pas_virtual_range_common_lock);
+  ResetLock(&pas_thread_local_cache_layout_hashtable_lock);
+  ResetLock(&pas_thread_suspend_lock);
+#  ifdef XP_DARWIN
+  ResetLock(&pas_mar_global_registry.lock);
+#  endif
+  pas_heap_lock_lock();
+  pas_all_heaps_for_each_segregated_heap(ResetSegregatedHeapLocks, nullptr);
+  pas_heap_lock_unlock();
+}
 
 void WaitForScavengerExit() {
 #  ifdef XP_LINUX
@@ -557,6 +657,7 @@ extern "C" void _malloc_postfork(void) {
     pas_scavenger_resume();
   } else {
     pas_lock_construct(&pas_heap_lock);
+    ResetLocksInChild();
     if (pas_scavenger_data* data = pas_scavenger_data_instance) {
       pthread_mutex_init(&data->lock, nullptr);
       pthread_cond_init(&data->cond, nullptr);
