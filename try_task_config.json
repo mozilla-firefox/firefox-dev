@@ -1,0 +1,55 @@
+{
+    "parameters": {
+        "base_rev": "3494eae9aef582253b08fb987133dd49b1366d50",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-android-em-14-x86_64/opt-geckoview-cppunittest-1proc",
+                "test-android-em-14-x86_64/opt-geckoview-crashtest",
+                "test-android-em-14-x86_64/opt-geckoview-gtest-1proc",
+                "test-android-em-14-x86_64/opt-geckoview-junit-*",
+                "test-android-em-14-x86_64/opt-geckoview-mochitest-plain-*",
+                "test-android-em-14-x86_64/opt-geckoview-reftest-*",
+                "test-android-em-14-x86_64/opt-geckoview-web-platform-tests-*",
+                "test-android-em-14-x86_64/opt-geckoview-web-platform-tests-crashtest",
+                "test-android-em-14-x86_64/opt-geckoview-web-platform-tests-reftest-*",
+                "test-android-em-14-x86_64/opt-geckoview-xpcshell-*",
+                "test-linux2404-64/opt-cppunittest-1proc",
+                "test-linux2404-64/opt-crashtest",
+                "test-linux2404-64/opt-firefox-ui-functional",
+                "test-linux2404-64/opt-gtest-1proc",
+                "test-linux2404-64/opt-jsreftest-*",
+                "test-linux2404-64/opt-marionette-integration",
+                "test-linux2404-64/opt-marionette-unittest",
+                "test-linux2404-64/opt-mochitest-browser-chrome-*",
+                "test-linux2404-64/opt-mochitest-chrome-1proc-*",
+                "test-linux2404-64/opt-mochitest-devtools-chrome-*",
+                "test-linux2404-64/opt-mochitest-plain-*",
+                "test-linux2404-64/opt-reftest-*",
+                "test-linux2404-64/opt-web-platform-tests-*",
+                "test-linux2404-64/opt-web-platform-tests-crashtest",
+                "test-linux2404-64/opt-web-platform-tests-reftest-*",
+                "test-linux2404-64/opt-xpcshell-*",
+                "test-macosx1500-aarch64/opt-cppunittest-1proc",
+                "test-macosx1500-aarch64/opt-firefox-ui-functional",
+                "test-macosx1500-aarch64/opt-gtest-1proc",
+                "test-macosx1500-aarch64/opt-jsreftest-*",
+                "test-macosx1500-aarch64/opt-marionette-integration",
+                "test-macosx1500-aarch64/opt-marionette-unittest",
+                "test-macosx1500-aarch64/opt-mochitest-browser-chrome-*",
+                "test-macosx1500-aarch64/opt-mochitest-chrome-1proc-*",
+                "test-macosx1500-aarch64/opt-mochitest-devtools-chrome-*",
+                "test-macosx1500-aarch64/opt-mochitest-plain-*",
+                "test-macosx1500-aarch64/opt-reftest-*",
+                "test-macosx1500-aarch64/opt-web-platform-tests-*",
+                "test-macosx1500-aarch64/opt-web-platform-tests-crashtest",
+                "test-macosx1500-aarch64/opt-web-platform-tests-reftest-*",
+                "test-macosx1500-aarch64/opt-xpcshell-*"
+            ]
+        }
+    },
+    "version": 2
+}
