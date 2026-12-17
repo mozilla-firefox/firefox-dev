@@ -1,0 +1,20 @@
+{
+    "parameters": {
+        "base_rev": "9e4cfdc42b795eaff8f6b0fe4226d591c0989181",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-windows11-32-25h2/debug-web-platform-tests-*",
+                "test-windows11-32-25h2/debug-web-platform-tests-crashtest",
+                "test-windows11-32-25h2/debug-web-platform-tests-pb-*",
+                "test-windows11-32-25h2/opt-web-platform-tests-*",
+                "test-windows11-32-25h2/opt-web-platform-tests-crashtest",
+                "test-windows11-32-25h2/opt-web-platform-tests-pb-*"
+            ]
+        }
+    },
+    "version": 2
+}
