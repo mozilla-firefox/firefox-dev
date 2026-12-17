@@ -45,7 +45,7 @@ tasks:
             chain-of-trust: true
             env:
                 NEED_XVFB: "true"
-            max-run-time: 1200
+            max-run-time: 3600
             docker-image: {in-tree: ubuntu2404-test}
             artifacts:
                 - type: directory
