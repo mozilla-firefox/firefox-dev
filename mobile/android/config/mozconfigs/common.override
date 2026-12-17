@@ -8,3 +8,4 @@
 MOZ_REQUIRE_SIGNING=
 
 . "$topsrcdir/build/mozconfig.common.override"
+ac_add_options --with-android-version=29
