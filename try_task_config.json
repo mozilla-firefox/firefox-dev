@@ -1,0 +1,20 @@
+{
+    "parameters": {
+        "base_rev": "9e4cfdc42b795eaff8f6b0fe4226d591c0989181",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "build-mac-notarization-macosx64-shippable/opt",
+                "build-signing-linux64-shippable/opt",
+                "build-signing-win64-shippable/opt",
+                "repackage-linux64-shippable/opt",
+                "repackage-macosx64-shippable/opt",
+                "repackage-signing-win64-shippable/opt"
+            ]
+        }
+    },
+    "version": 2
+}
