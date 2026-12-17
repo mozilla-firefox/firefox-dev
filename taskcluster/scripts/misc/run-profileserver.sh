@@ -37,4 +37,23 @@ fi
 mkdir -p $PGO_RUNDIR
 mkdir -p $UPLOAD_PATH
 mv $MOZ_FETCHES_DIR/firefox $PGO_RUNDIR
+FFBIN=$(readlink -f $PGO_RUNDIR/firefox/firefox)
+(
+  sleep 200
+  if [ ! -e $UPLOAD_PATH/profile-run-2.log ]; then
+    out=$UPLOAD_PATH/hang-threads.txt
+    ps -eo pid,ppid,stat,etime,comm,args > $out
+    for p in /proc/[0-9]*; do
+      if [ "$(readlink $p/exe 2>/dev/null)" = "$FFBIN" ]; then
+        pid=${p#/proc/}
+        pids="$pids $pid"
+        for t in $p/task/*; do
+          echo "$pid ${t##*/} $(cat $t/comm) wchan=$(cat $t/wchan 2>/dev/null) syscall=$(cat $t/syscall 2>/dev/null)" >> $out
+        done
+      fi
+    done
+    echo "SIGABRT to:$pids" >> $out
+    kill -ABRT $pids
+  fi
+) &
 ./mach python build/pgo/profileserver.py --binary $PGO_RUNDIR/firefox/firefox --extended-corpus $MOZ_FETCHES_DIR/pgo-extended-corpus/ --profdata-archive $UPLOAD_PATH/profdata.tar.xz
