@@ -1,0 +1,26 @@
+{
+    "parameters": {
+        "base_rev": "c137d449b10b0fae70336c68819614d4d260ad9d",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "disable-pgo": true,
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ab",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ba",
+                "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling",
+                "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ab",
+                "test-macosx1500-aarch64-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ba",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ab",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-ba",
+                "test-windows11-64-24h2-hw-ref-shippable/opt-browsertime-benchmark-firefox-speedometer3-native-profiling-vs-custom-car"
+            ],
+            "use-artifact-builds": true
+        }
+    },
+    "version": 2
+}
