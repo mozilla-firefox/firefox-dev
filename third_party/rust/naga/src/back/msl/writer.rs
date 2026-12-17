@@ -3623,15 +3623,25 @@ impl<W: Write> Writer<W> {
             if column != 0 {
                 write!(self.out, ", ")?;
             }
-            match context.function.expressions[expr_handle] {
-                crate::Expression::Constant(handle) => {
-                    let name = &self.names[&NameKey::Constant(handle)];
-                    write!(self.out, "{name}[{column}]")?;
-                }
-                _ => self.put_access_chain_expression(expr_handle, context, true, Some(column))?,
-            }
+            self.put_half2x2_constant_column(expr_handle, context, column)?;
         }
         write!(self.out, ")")?;
+        Ok(())
+    }
+
+    fn put_half2x2_constant_column(
+        &mut self,
+        expr_handle: Handle<crate::Expression>,
+        context: &ExpressionContext,
+        column: usize,
+    ) -> BackendResult {
+        match context.function.expressions[expr_handle] {
+            crate::Expression::Constant(handle) => {
+                let name = &self.names[&NameKey::Constant(handle)];
+                write!(self.out, "{name}[{column}]")?;
+            }
+            _ => self.put_access_chain_expression(expr_handle, context, true, Some(column))?,
+        }
         Ok(())
     }
 
@@ -4914,6 +4924,17 @@ impl<W: Write> Writer<W> {
             write!(self.out, ", ")?;
             self.put_expression(value, &context.expression, true)?;
             writeln!(self.out, ", {NAMESPACE}::memory_order_relaxed);")?;
+        } else if !self.named_expressions.contains_key(&value)
+            && self.is_half2x2_constant_load(value, &context.expression)
+        {
+            // See `put_half2x2_constant_load`.
+            for column in 0..2 {
+                write!(self.out, "{level}")?;
+                self.put_access_chain(pointer, policy, &context.expression)?;
+                write!(self.out, "[{column}] = ")?;
+                self.put_half2x2_constant_column(value, &context.expression, column)?;
+                writeln!(self.out, ";")?;
+            }
         } else {
             write!(self.out, "{level}")?;
             self.put_access_chain(pointer, policy, &context.expression)?;
