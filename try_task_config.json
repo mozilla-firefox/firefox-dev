@@ -1,0 +1,9 @@
+{
+    "parameters": {
+        "base_rev": "9e4cfdc42b795eaff8f6b0fe4226d591c0989181",
+        "optimize_target_tasks": true,
+        "release_type": "beta",
+        "target_tasks_method": "release_simulation"
+    },
+    "version": 2
+}
