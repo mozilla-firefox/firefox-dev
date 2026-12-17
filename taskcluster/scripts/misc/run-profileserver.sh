@@ -38,16 +38,9 @@ mkdir -p $PGO_RUNDIR
 mkdir -p $UPLOAD_PATH
 mv $MOZ_FETCHES_DIR/firefox $PGO_RUNDIR
 FFDIR=$(readlink -f $PGO_RUNDIR/firefox)
-GDBDIR=/tmp/gdbroot
 (
-  set +e +x
-  mkdir -p /tmp/apt/lists/partial /tmp/apt/cache/archives/partial $GDBDIR
-  APTO="-o Dir::State::Lists=/tmp/apt/lists -o Dir::Cache=/tmp/apt/cache -o Debug::NoLocking=1"
-  apt-get $APTO update > $UPLOAD_PATH/apt.log 2>&1
-  cd /tmp/apt && apt-get $APTO download gdb libbabeltrace1 libdebuginfod1t64 libipt2 libsource-highlight4t64 libboost-regex1.83.0 libpython3.12t64 >> $UPLOAD_PATH/apt.log 2>&1
-  for d in /tmp/apt/*.deb; do dpkg -x $d $GDBDIR; done
-  ls $GDBDIR/usr/bin >> $UPLOAD_PATH/apt.log 2>&1
-) &
+  cat /proc/sys/kernel/yama/ptrace_scope /proc/sys/kernel/core_pattern; id; command -v gdb
+) > $UPLOAD_PATH/env.log 2>&1
 (
   set +e +x
   n=0
@@ -69,11 +62,8 @@ GDBDIR=/tmp/gdbroot
         echo "tid ${t##*/} $(cat $t/comm) wchan=$(cat $t/wchan 2>/dev/null) syscall=$(cat $t/syscall 2>/dev/null)" >> $out
         cat $t/stack >> $out 2>/dev/null
       done
-      w=0
-      while [ ! -x $GDBDIR/usr/bin/gdb ] && [ $w -lt 300 ]; do sleep 5; w=$((w+5)); done
-      echo "waited ${w}s for gdb" >> $out
-      if [ -x $GDBDIR/usr/bin/gdb ]; then
-        LD_LIBRARY_PATH=$GDBDIR/usr/lib/x86_64-linux-gnu:$GDBDIR/lib/x86_64-linux-gnu PYTHONHOME= timeout 120 $GDBDIR/usr/bin/gdb -nx -batch -p $pid -ex "set pagination off" -ex "info threads" -ex "thread apply all bt full" >> $out 2>&1
+      if [ -x /usr/bin/gdb ]; then
+        timeout 300 /usr/bin/gdb -nx -batch -p $pid -ex "set pagination off" -ex "info threads" -ex "thread apply all bt full" -ex "info sharedlibrary" -ex "gcore $UPLOAD_PATH/core-$n-$pid" >> $out 2>&1; xz -T0 $UPLOAD_PATH/core-$n-$pid
       else
         echo "no gdb" >> $out
       fi

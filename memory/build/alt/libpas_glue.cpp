@@ -18,6 +18,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef __linux__
+#  include <sys/prctl.h>
+#endif
 #ifdef XP_WIN
 #  include <intrin.h>
 #  include <process.h>
@@ -697,6 +700,9 @@ extern "C" void _malloc_postfork(void) {
     pas_heap_lock_unlock();
     pas_scavenger_resume();
   } else {
+#  ifdef XP_LINUX
+    prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);
+#  endif
     pas_lock_construct(&pas_heap_lock);
     ResetLocksInChild();
     if (pas_scavenger_data* data = pas_scavenger_data_instance) {

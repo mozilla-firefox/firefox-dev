@@ -28,6 +28,7 @@ ADD topsrcdir/python/mozbuild/mozbuild/action/tooltool.py /builds/worker/scripts
 # %include taskcluster/docker/recipes/ubuntu2404-test-system-setup.sh
 ADD topsrcdir/taskcluster/docker/recipes/ubuntu2404-test-system-setup.sh /setup/system-setup.sh
 RUN     bash /setup/system-setup.sh
+RUN     apt-get update && apt-get install -y gdb && rm -rf /var/lib/apt/lists/*
 
 # %include taskcluster/scripts/tester/test-linux.sh
 ADD topsrcdir/taskcluster/scripts/tester/test-linux.sh /builds/worker/bin/test-linux.sh
