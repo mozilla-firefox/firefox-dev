@@ -62,6 +62,9 @@ FFDIR=$(readlink -f $PGO_RUNDIR/firefox)
         echo "tid ${t##*/} $(cat $t/comm) wchan=$(cat $t/wchan 2>/dev/null) syscall=$(cat $t/syscall 2>/dev/null)" >> $out
         cat $t/stack >> $out 2>/dev/null
       done
+      grep -E "^(Sig|Shd|Threads|State)" $p/status >> $out
+      ls -l /tmp/chinit-* >> $out 2>&1
+      cat $p/maps >> $out
       kill -USR2 $pid; sleep 3
       cat /tmp/chbt-$pid.txt >> $out 2>&1 || echo "no bt file" >> $out
       cat $p/task/*/wchan >> $out 2>/dev/null; echo >> $out

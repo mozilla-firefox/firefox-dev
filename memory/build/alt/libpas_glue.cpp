@@ -800,6 +800,14 @@ static void TempDumpState(int fd) {
 MOZ_RUNINIT static const int sTempBt = [] {
   prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);
   TempInstallBt();
+  char path[32] = "/tmp/chinit-";
+  char digits[16];
+  int nd = 0;
+  for (int pid = getpid(); pid; pid /= 10) digits[nd++] = '0' + pid % 10;
+  int len = 12;
+  while (nd) path[len++] = digits[--nd];
+  path[len] = 0;
+  close(open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644));
   return 0;
 }();
 #    endif
