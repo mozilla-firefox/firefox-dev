@@ -1,0 +1,15 @@
+{
+    "parameters": {
+        "base_rev": "264d63f82b5ebc7f8c43e74befec1719d909436c",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "test-linux2404-64/opt-talos-bcv"
+            ]
+        }
+    },
+    "version": 2
+}
