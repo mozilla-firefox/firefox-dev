@@ -871,12 +871,22 @@ static MOZ_NEVER_INLINE nsIContent* CreateHTMLElementWithRegistry(
     return element;
   };
 
+  // 20. Let parserDocument be the parser's Document.
   // 21. If willExecuteScript is true:
   // 26. If willExecuteScript is true:
   if (willExecuteScript) {
     // 21.1. Increment document's throw-on-dynamic-markup-insertion counter.
     AutoSetThrowOnDynamicMarkupInsertionCounter
-        throwOnDynamicMarkupInsertionCounter(aBuilder->GetDocument());
+        throwOnDynamicMarkupInsertionCounter(document);
+    // 21.2. If parserDocument is not document, then increment parserDocument's
+    // throw-on-dynamic-markup-insertion counter.
+    Maybe<AutoSetThrowOnDynamicMarkupInsertionCounter>
+        parserDocumentThrowOnDynamicMarkupInsertionCounter;
+    if (Document* parserDocument = aBuilder->GetDocument();
+        parserDocument != document) {
+      parserDocumentThrowOnDynamicMarkupInsertionCounter.emplace(
+          parserDocument);
+    }
     nsHtml5AutoPauseUpdate autoPauseContentUpdate(aBuilder);
     // 21.3. If the JavaScript execution context stack is empty, then perform a
     // microtask checkpoint.
@@ -889,6 +899,8 @@ static MOZ_NEVER_INLINE nsIContent* CreateHTMLElementWithRegistry(
     // custom element reactions stack. (This will be the same element queue as
     // was pushed above.)
     // 26.2. Invoke custom element reactions in queue.
+    // 26.3. If parserDocument is not document, then decrement parserDocument's
+    // throw-on-dynamic-markup-insertion counter.
     // 26.4. Decrement document's throw-on-dynamic-markup-insertion counter.
     AutoCEReaction autoCEReaction(
         document->GetDocGroup()->CustomElementReactionsStack(), nullptr);
