@@ -231,6 +231,26 @@ inline void EnsureScavenger() {}
 // allocated past PTRDIFF_MAX anyway, so refuse those sizes up front.
 inline bool TooLarge(size_t aSize) { return MOZ_UNLIKELY(aSize > PTRDIFF_MAX); }
 
+// libpas only reallocates in place when the new size fits in the block it
+// already has, so growing a block always allocates, copies and frees it.
+// mozjemalloc extends large blocks in place instead, and code that grows a
+// buffer in small steps relies on that. On macOS the GPU process's Metal
+// shader cache (libCoreFSCache's fscache_open_worker) grows its buffer that way
+// at every startup and fixes up pointers into it each time it moves; with
+// libpas that took ~40 more samples of Renderer time in every talos startup
+// profile, and ts_paint and sessionrestore regressed by ~50%. So when a block
+// of at least a page grows by less than half, allocate half as much again, as
+// the callers that grow geometrically (nsTArray, strings) already do.
+constexpr size_t kReallocSlackMinSize = 4096;
+
+inline size_t ReallocSize(size_t aOldSize, size_t aSize) {
+  if (aOldSize < kReallocSlackMinSize || aSize <= aOldSize) {
+    return aSize;
+  }
+  size_t grown = aOldSize + aOldSize / 2;
+  return grown > aSize && !TooLarge(grown) ? grown : aSize;
+}
+
 }  // namespace
 
 MOZ_MEMORY_API void* malloc_impl(size_t aSize) {
@@ -263,9 +283,16 @@ MOZ_MEMORY_API void* realloc_impl(void* aPtr, size_t aSize) {
   if (TooLarge(aSize)) {
     return nullptr;
   }
-  if (!aPtr || OwnedSize(aPtr)) {
-    return bmalloc_try_reallocate_inline(aPtr, aSize,
-                                         pas_reallocate_free_if_successful);
+  size_t oldSize = aPtr ? OwnedSize(aPtr) : 0;
+  if (!aPtr || oldSize) {
+    size_t size = ReallocSize(oldSize, aSize);
+    void* result = bmalloc_try_reallocate_inline(
+        aPtr, size, pas_reallocate_free_if_successful);
+    if (MOZ_UNLIKELY(!result && size != aSize)) {
+      result = bmalloc_try_reallocate_inline(aPtr, aSize,
+                                             pas_reallocate_free_if_successful);
+    }
+    return result;
   }
   return ForeignRealloc(aPtr, aSize, malloc_impl);
 }
@@ -385,9 +412,16 @@ MOZ_JEMALLOC_API void* moz_arena_realloc(arena_id_t aId, void* aPtr,
   if (TooLarge(aSize)) {
     return nullptr;
   }
-  if (!aPtr || OwnedSize(aPtr)) {
-    return bmalloc_try_reallocate_auxiliary_inline(
-        aPtr, ref, aSize, pas_reallocate_free_if_successful);
+  size_t oldSize = aPtr ? OwnedSize(aPtr) : 0;
+  if (!aPtr || oldSize) {
+    size_t size = ReallocSize(oldSize, aSize);
+    void* result = bmalloc_try_reallocate_auxiliary_inline(
+        aPtr, ref, size, pas_reallocate_free_if_successful);
+    if (MOZ_UNLIKELY(!result && size != aSize)) {
+      result = bmalloc_try_reallocate_auxiliary_inline(
+          aPtr, ref, aSize, pas_reallocate_free_if_successful);
+    }
+    return result;
   }
   return ForeignRealloc(aPtr, aSize, [ref](size_t aN) {
     return bmalloc_try_allocate_auxiliary_inline(ref, aN);
