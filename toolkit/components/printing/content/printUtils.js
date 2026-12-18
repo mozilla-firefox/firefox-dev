@@ -52,8 +52,15 @@ XPCOMUtils.defineLazyPreferenceGetter(
 );
 
 ChromeUtils.defineESModuleGetters(this, {
+  Downloads: "resource://gre/modules/Downloads.sys.mjs",
   PromptUtils: "resource://gre/modules/PromptUtils.sys.mjs",
 });
+
+if (AppConstants.MOZ_PLACES) {
+  ChromeUtils.defineESModuleGetters(this, {
+    DownloadHistory: "resource://gre/modules/DownloadHistory.sys.mjs",
+  });
+}
 
 var PrintUtils = {
   SAVE_TO_PDF_PRINTER: "Mozilla Save to PDF",
@@ -569,6 +576,34 @@ var PrintUtils = {
       Ci.nsIPrintSettings.kPrintDialogPersistSettings
     );
     return true;
+  },
+
+  /**
+   * Adds a file produced by Save to PDF to the downloads list, so that it
+   * shows up in the downloads panel and can be easily found afterwards.
+   *
+   * @param {string} aPath The path of the saved PDF file.
+   * @param {string} aSourceURI The URI of the document that was saved.
+   * @param {boolean} aIsPrivate Whether the source document was private.
+   */
+  async addSavedPdfToDownloads(aPath, aSourceURI, aIsPrivate) {
+    let download = await Downloads.createDownload({
+      source: { url: aSourceURI, isPrivate: aIsPrivate },
+      target: { path: aPath },
+      succeeded: true,
+      contentType: "application/pdf",
+      startTime: new Date(),
+    });
+    let list = await Downloads.getList(
+      aIsPrivate ? Downloads.PRIVATE : Downloads.PUBLIC
+    );
+    await list.add(download);
+    // This picks up the file size and notifies the download views.
+    await download.refresh();
+    if (AppConstants.MOZ_PLACES) {
+      await DownloadHistory.addDownloadToHistory(download);
+      await DownloadHistory.updateMetaData(download);
+    }
   },
 };
 

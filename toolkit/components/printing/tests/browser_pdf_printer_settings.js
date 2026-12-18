@@ -122,5 +122,20 @@ add_task(async function testPDFFile() {
 
     is(await IOUtils.exists(filePath), true, "Saved pdf file exists");
     ok(await IOUtils.read(filePath), "Saved pdf file is not empty");
+
+    let list = await Downloads.getList(Downloads.PUBLIC);
+    let download;
+    await TestUtils.waitForCondition(async () => {
+      download = (await list.getAll()).find(d => d.target.path == filePath);
+      return download?.target.exists;
+    }, "Saved pdf should be added to the downloads list");
+    ok(download.succeeded, "Download should be marked as succeeded");
+    is(download.contentType, "application/pdf", "Download is a PDF");
+    is(
+      download.source.url,
+      helper.sourceBrowser.currentURI.spec,
+      "Download source should be the printed page"
+    );
+    ok(!download.source.isPrivate, "Download should not be private");
   });
 });

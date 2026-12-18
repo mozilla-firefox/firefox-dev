@@ -3,7 +3,10 @@ support-files = [
   "head.js",
   "simplifyArticleSample.html",
 ]
-prefs = ["sidebar.revamp=false"]
+prefs = [
+  "browser.download.alwaysOpenPanel=false",
+  "sidebar.revamp=false",
+]
 
 ["browser_cancel_close_print.js"]
 

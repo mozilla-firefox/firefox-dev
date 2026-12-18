@@ -1,6 +1,17 @@
 const PRINT_DOCUMENT_URI = "chrome://global/content/print.html";
 const DEFAULT_PRINTER_NAME = "Mozilla Save to PDF";
 const { MockFilePicker } = SpecialPowers;
+const { Downloads } = ChromeUtils.importESModule(
+  "resource://gre/modules/Downloads.sys.mjs"
+);
+
+registerCleanupFunction(async function () {
+  let list = await Downloads.getList(Downloads.ALL);
+  for (let download of await list.getAll()) {
+    await list.remove(download);
+    await download.finalize();
+  }
+});
 
 let pickerMocked = false;
 

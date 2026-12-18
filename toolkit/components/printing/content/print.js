@@ -141,6 +141,7 @@ var PrintEventHandler = {
   topCurrentURI: null,
   activeContentTitle: null,
   activeCurrentURI: null,
+  sourceIsPrivate: false,
 
   get activeURI() {
     return this.viewSettings.sourceVersion == "selection"
@@ -193,6 +194,7 @@ var PrintEventHandler = {
     this.topContentTitle = topWindowContext.documentTitle;
     this.topCurrentURI = topWindowContext.documentURI.spec;
     this.isReader = this.topCurrentURI.startsWith("about:reader");
+    this.sourceIsPrivate = sourceBrowsingContext.usePrivateBrowsing;
 
     let canSimplify = !this.isReader && this.isArticle;
     if (!this.hasSelection && !canSimplify) {
@@ -420,6 +422,13 @@ var PrintEventHandler = {
       this.printProgressIndicator.hidden = false;
       let bc = this.printPreviewEl.currentBrowsingContext;
       await this._doPrint(bc, settings);
+      if (settings.printerName == PrintUtils.SAVE_TO_PDF_PRINTER) {
+        PrintUtils.addSavedPdfToDownloads(
+          settings.toFileName,
+          this.activeURI,
+          this.sourceIsPrivate
+        ).catch(console.error);
+      }
     } catch (e) {
       console.error(e);
     }
