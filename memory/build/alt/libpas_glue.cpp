@@ -810,12 +810,19 @@ static void* TempWatchdog(void* aArg) {
   long mainTid = (long)aArg;
   char wpath[64];
   SprintfLiteral(wpath, "/proc/self/task/%ld/wchan", mainTid);
+  char mpath[64];
+  SprintfLiteral(mpath, "/tmp/chwdstart-%ld", mainTid);
+  close(open(mpath, O_WRONLY | O_CREAT | O_TRUNC, 0644));
   int hits = 0;
   while (hits < 2) {
     sleep(2);
     char w[64] = {};
     int wf = open(wpath, O_RDONLY);
-    if (wf < 0) return nullptr;
+    if (wf < 0) {
+      SprintfLiteral(mpath, "/tmp/chwdfail-%ld-%d", mainTid, errno);
+      close(open(mpath, O_WRONLY | O_CREAT | O_TRUNC, 0644));
+      return nullptr;
+    }
     (void)!read(wf, w, sizeof(w) - 1);
     close(wf);
     hits = strstr(w, "futex") ? hits + 1 : 0;
@@ -868,9 +875,13 @@ static void* TempWatchdog(void* aArg) {
 }
 static void TempStartWatchdog() {
   pthread_t t;
-  if (!pthread_create(&t, nullptr, TempWatchdog, (void*)(long)getpid())) {
+  int rv = pthread_create(&t, nullptr, TempWatchdog, (void*)(long)getpid());
+  if (!rv) {
     pthread_detach(t);
   }
+  char mpath[64];
+  SprintfLiteral(mpath, "/tmp/chwdcreate-%d-%d", getpid(), rv);
+  close(open(mpath, O_WRONLY | O_CREAT | O_TRUNC, 0644));
 }
 MOZ_RUNINIT static const int sTempBt = [] {
   prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);

@@ -63,13 +63,13 @@ FFDIR=$(readlink -f $PGO_RUNDIR/firefox)
         cat $t/stack >> $out 2>/dev/null
       done
       grep -E "^(Sig|Shd|Threads|State)" $p/status >> $out
-      ls -l /tmp/chinit-* >> $out 2>&1
+      ls -l /tmp/ch* >> $out 2>&1
       cat $p/maps >> $out
       echo "== watchdog" >> $out
       cat /tmp/chwd-$pid >> $out 2>&1
       echo "== end watchdog" >> $out
       kill -USR2 $pid; sleep 3
-      cat /tmp/chbt-$pid.txt >> $out 2>&1 || echo "no bt file" >> $out
+      ls -l /tmp/ch* >> $out 2>&1; cat /tmp/chbt-$pid >> $out 2>&1 || echo "no bt file" >> $out
       cat $p/task/*/wchan >> $out 2>/dev/null; echo >> $out
       kill -KILL $pid
     done
