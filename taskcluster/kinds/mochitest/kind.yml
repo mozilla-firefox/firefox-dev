@@ -1176,7 +1176,6 @@ tasks:
         variants:
             - media-gpu
             - no-fission
-            - no-gpu-process
             - webrender-sw+no-fission
             - webrender-sw
             - wmf-media-engine

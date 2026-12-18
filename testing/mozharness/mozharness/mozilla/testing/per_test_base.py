@@ -393,10 +393,6 @@ class SingleTestMixin:
             in self.config.get("extra_prefs", [])
         })
         mozinfo.update({"mda_gpu": "media-gpu" in self.config.get("test_tags", [])})
-        mozinfo.update({
-            "nogpu": "layers.gpu-process.enabled=false"
-            in self.config.get("extra_prefs", [])
-        })
         mozinfo.update({"msix": "msix" in self.config.get("variant", "")})
         mozinfo.update({
             "vertical_tab": "vertical-tabs" in self.config.get("test_tags", [])

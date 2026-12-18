@@ -288,7 +288,6 @@ tasks:
             - draw-snapshot
             - geckoview-isolated-process
             - no-fission
-            - no-gpu-process
             - webrender-dcomp-disabled
             - webrender-dcomp-present
             - webrender-dcomp-overlays
@@ -326,13 +325,6 @@ tasks:
                     by-test-platform:
                         android-em.*/debug: built-projects
                         default: []
-                no-gpu-process:
-                    by-test-platform:
-                        android.*: []
-                        .*-wayland.*: []
-                        linux.*-asan.*/opt: []
-                        windows.*: []
-                        default: built-projects
                 default:
                     by-test-platform:
                         .*-wayland.*: []
@@ -374,12 +366,7 @@ tasks:
                 default: default
         chunks: 2
         test-manifest-loader: null  # don't load tests in the taskgraph
-        variants:
-            - no-gpu-process
-        run-on-projects:
-            by-variant:
-                no-gpu-process: built-projects
-                default: built-projects
+        run-on-projects: built-projects
         max-run-time: 2400
         mozharness:
             chunked: true

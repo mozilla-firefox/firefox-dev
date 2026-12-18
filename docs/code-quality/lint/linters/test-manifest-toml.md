@@ -59,7 +59,6 @@ Expression ranks:
    - inc_origin_init
    - mda_gpu
    - msix
-   - nogpu
    - nova
    - privateBrowsing
    - remote_async

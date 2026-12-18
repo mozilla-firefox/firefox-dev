@@ -1970,7 +1970,6 @@ class Skipfails:
             no_fission = "!fission" not in runtimes
             snapshot = "snapshot" in runtimes
             swgl = "swgl" in runtimes
-            nogpu = "nogpu" in runtimes
             if not self.implicit_vars and no_fission:
                 skip_if += aa + "fission"
             elif not no_fission:  # implicit default: fission
@@ -1984,11 +1983,6 @@ class Skipfails:
                 skip_if += aa + nn + "swgl"
             elif swgl:  # implicit default: !swgl
                 skip_if += aa + "swgl"
-
-            if not self.implicit_vars and not nogpu:
-                skip_if += aa + nn + "nogpu"
-            elif nogpu:  # implicit default: !swgl
-                skip_if += aa + "nogpu"
 
             if os == "gtkWidget":
                 if not self.implicit_vars and not snapshot:

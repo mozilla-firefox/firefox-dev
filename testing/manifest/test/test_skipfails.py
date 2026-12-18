@@ -1032,7 +1032,7 @@ def test_task_to_skip_if_reftest3():
     sf.tasks[task_id] = task_details
     # function under test
     skip_if = sf.task_to_skip_if("", task_id, Kind.LIST, "test-path", False)
-    assert skip_if == "winWidget&&isDebugBuild&&fission&&!is64Bit&&!swgl&&!nogpu"
+    assert skip_if == "winWidget&&isDebugBuild&&fission&&!is64Bit&&!swgl"
 
 
 def test_task_to_skip_if_reftest4():
@@ -1055,7 +1055,7 @@ def test_task_to_skip_if_reftest4():
     sf.tasks[task_id] = task_details
     # function under test
     skip_if = sf.task_to_skip_if("", task_id, Kind.LIST, "test-path", False)
-    assert skip_if == "gtkWidget&&ThreadSanitizer&&fission&&!swgl&&!nogpu"
+    assert skip_if == "gtkWidget&&ThreadSanitizer&&fission&&!swgl"
 
 
 def test_wpt_add_skip_if():
