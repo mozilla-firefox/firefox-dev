@@ -32,6 +32,8 @@ var prefs = [
   // Disable touch resampling so that touch events are processed without delay
   // and we don't zoom more than expected due to overprediction.
   ["android.touch_resampling.enabled", false],
+  // Swipe detection interferes with the long-drags that should trigger zoom.
+  ["widget.swipe.touchscreen.enabled", false],
 ];
 
 var instant_repaint_prefs = [
