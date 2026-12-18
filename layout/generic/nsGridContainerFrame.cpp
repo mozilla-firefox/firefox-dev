@@ -10318,6 +10318,24 @@ nscoord nsGridContainerFrame::ComputeIntrinsicISize(
     return gridRI.mCols.TotalTrackSizeWithoutAlignment(this);
   }
 
+  // The row sizes resolved below only feed into the re-resolved column sizes
+  // through the items' block-axis percentage basis. If no descendant has an
+  // intrinsic inline-size that depends on its block-size (which the first
+  // column pass above would have discovered), the re-resolved columns would
+  // come out the same, so skip both passes. Items with an aspect-ratio,
+  // orthogonal items, subgrids and subgrid descendants depend on the row sizes
+  // in ways that state bit doesn't track, so keep the passes for them.
+  if (!HasAnyStateBits(NS_FRAME_DESCENDANT_INTRINSIC_ISIZE_DEPENDS_ON_BSIZE) &&
+      std::none_of(gridRI.mGridItems.begin(), gridRI.mGridItems.end(),
+                   [&](const GridItemInfo& aItem) {
+                     nsIFrame* f = aItem.mFrame;
+                     return aItem.IsSubgrid() || f->GetParent() != this ||
+                            f->GetWritingMode().IsOrthogonalTo(gridRI.mWM) ||
+                            f->GetAspectRatio();
+                   })) {
+    return gridRI.mCols.TotalTrackSizeWithoutAlignment(this);
+  }
+
   // Resolve row sizes so that when we re-resolve the column sizes, grid items
   // with percent-valued block-sizes (and aspect ratios) have definite row
   // sizes as the percentage basis. Their resolved block-size can then
