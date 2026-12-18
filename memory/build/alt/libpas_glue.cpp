@@ -174,14 +174,27 @@ namespace {
 // EnsureScavenger after gScavengerNeedsStart was cleared.
 std::atomic<bool> gAtForkRegistered{false};
 
+// The scavenger is also held back until XPCOM starts, as on macOS (see
+// below), by jemalloc_set_main_thread. The fork server never starts XPCOM, so
+// it never runs a scavenger thread, and _malloc_prefork has no thread to stop
+// and wait for on each of its forks. Before this, content process startup
+// (talos cpstartup) was 15% slower than with mozjemalloc on Linux, the only
+// platform with a fork server. Children that start XPCOM get a scavenger
+// then; children of processes that already had one restart it on their first
+// allocation (see _malloc_postfork).
+std::atomic<bool> gScavengerSuspended{false};
+
 MOZ_NEVER_INLINE void StartScavenger() {
   gScavengerNeedsStart.store(false, std::memory_order_relaxed);
   if (!gAtForkRegistered.exchange(true)) {
     pthread_atfork(_malloc_prefork, _malloc_postfork, _malloc_postfork);
-  }
 #  ifdef XP_LINUX
-  pas_scavenger_did_start_callback = ScavengerDidStart;
+    pas_scavenger_did_start_callback = ScavengerDidStart;
 #  endif
+    pas_scavenger_suspend();
+    gScavengerSuspended.store(true);
+    return;
+  }
   if (pas_scavenger_did_create_eligible()) {
     pas_scavenger_notify_eligibility_if_needed();
   }
@@ -534,7 +547,7 @@ MOZ_JEMALLOC_API void jemalloc_stats_lite(jemalloc_stats_lite_t* aStats) {
 }
 
 MOZ_JEMALLOC_API void jemalloc_set_main_thread() {
-#ifdef XP_DARWIN
+#ifndef XP_WIN
   EnsureScavenger();
   if (gScavengerSuspended.exchange(false)) {
     pas_scavenger_resume();
@@ -601,7 +614,9 @@ ALT_DEFINE_PROFILER_CALLBACKS_STUB()
 // Firefox assumes is single-threaded but which runs the scavenger with libpas.
 // The forked processes hung without a crash report (they are the fork
 // server's children, so the harness does not dump them) and most browser
-// tests timed out. So stop the scavenger before taking the heap lock.
+// tests timed out. So stop the scavenger before taking the heap lock. (The
+// fork server no longer runs a scavenger at all, see StartScavenger, but other
+// processes that fork still can.)
 //
 // pas_scavenger_suspend returns as soon as the scavenger thread has marked
 // itself as gone, but the thread (detached, so it can't be joined) still has
@@ -761,7 +776,8 @@ extern "C" void _malloc_postfork(void) {
     pas_scavenger_should_suspend_count--;
     pas_scavenger_current_state = pas_scavenger_state_no_thread;
 #  ifndef XP_DARWIN
-    gScavengerNeedsStart.store(true, std::memory_order_relaxed);
+    gScavengerNeedsStart.store(!gScavengerSuspended.load(),
+                               std::memory_order_relaxed);
 #  endif
 #  ifdef XP_LINUX
     for (auto& slot : gScavengerTids) {
