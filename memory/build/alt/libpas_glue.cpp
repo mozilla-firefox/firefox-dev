@@ -20,6 +20,33 @@
 #include <time.h>
 #ifdef __linux__
 #  include <sys/prctl.h>
+#  include <execinfo.h>
+#  include <fcntl.h>
+#  include <signal.h>
+static void TempBtHandler(int) {
+  char path[32] = "/tmp/chbt-";
+  char digits[16];
+  int nd = 0;
+  for (int pid = getpid(); pid; pid /= 10) digits[nd++] = '0' + pid % 10;
+  int len = 10;
+  while (nd) path[len++] = digits[--nd];
+  path[len] = 0;
+  int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  void* frames[128];
+  int n = backtrace(frames, 128);
+  backtrace_symbols_fd(frames, n, fd);
+  int maps = open("/proc/self/maps", O_RDONLY);
+  char buf[4096];
+  ssize_t r;
+  while ((r = read(maps, buf, sizeof(buf))) > 0) write(fd, buf, r);
+  close(maps);
+  close(fd);
+}
+static void TempInstallBt() {
+  void* f[2];
+  backtrace(f, 2);
+  signal(SIGUSR2, TempBtHandler);
+}
 #endif
 #ifdef XP_WIN
 #  include <intrin.h>
@@ -702,6 +729,7 @@ extern "C" void _malloc_postfork(void) {
   } else {
 #  ifdef XP_LINUX
     prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);
+    TempInstallBt();
 #  endif
     pas_lock_construct(&pas_heap_lock);
     ResetLocksInChild();
