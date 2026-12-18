@@ -24,6 +24,7 @@
 #  include <fcntl.h>
 #  include <signal.h>
 static void TempDumpState(int fd);
+static void TempStartWatchdog();
 static void TempBtHandler(int) {
   char path[32] = "/tmp/chbt-";
   char digits[16];
@@ -65,6 +66,7 @@ static void TempInstallBt() {
 #include "AltCommon.h"
 #include "mozilla/Attributes.h"
 #include "mozilla/Likely.h"
+#include "mozilla/Sprintf.h"
 
 // libpas headers include <stdatomic.h> and the system headers above, which
 // must not end up inside the extern "C" blocks below.
@@ -729,8 +731,6 @@ extern "C" void _malloc_postfork(void) {
     pas_heap_lock_unlock();
     pas_scavenger_resume();
   } else {
-#  ifdef XP_LINUX
-#  endif
     pas_lock_construct(&pas_heap_lock);
     ResetLocksInChild();
     if (pas_scavenger_data* data = pas_scavenger_data_instance) {
@@ -747,6 +747,8 @@ extern "C" void _malloc_postfork(void) {
       slot.store(0);
     }
 #  endif
+    gForkPid = -1;
+    TempStartWatchdog();
   }
   gForkPid = -1;
 }
@@ -795,6 +797,79 @@ static void TempDumpState(int fd) {
     int m[sizeof(data->lock) / sizeof(int)];
     memcpy(m, &data->lock, sizeof(m));
     for (int w : m) TempWriteNum(fd, "scav_mutex_word", w);
+  }
+}
+static void TempCopyFile(int fd, const char* aPath) {
+  int in = open(aPath, O_RDONLY);
+  char buf[4096];
+  ssize_t r;
+  while (in >= 0 && (r = read(in, buf, sizeof(buf))) > 0) (void)!write(fd, buf, r);
+  if (in >= 0) close(in);
+}
+static void* TempWatchdog(void* aArg) {
+  long mainTid = (long)aArg;
+  char wpath[64];
+  SprintfLiteral(wpath, "/proc/self/task/%ld/wchan", mainTid);
+  int hits = 0;
+  while (hits < 2) {
+    sleep(2);
+    char w[64] = {};
+    int wf = open(wpath, O_RDONLY);
+    if (wf < 0) return nullptr;
+    (void)!read(wf, w, sizeof(w) - 1);
+    close(wf);
+    hits = strstr(w, "futex") ? hits + 1 : 0;
+  }
+  char path[64];
+  SprintfLiteral(path, "/tmp/chwd-%ld", mainTid);
+  int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  TempDumpState(fd);
+  char p2[64];
+  SprintfLiteral(p2, "/proc/self/task/%ld/syscall", mainTid);
+  (void)!write(fd, "syscall: ", 9);
+  TempCopyFile(fd, p2);
+  SprintfLiteral(p2, "/proc/self/task/%ld/stat", mainTid);
+  (void)!write(fd, "stat: ", 6);
+  TempCopyFile(fd, p2);
+  SprintfLiteral(p2, "/proc/self/task/%ld/syscall", mainTid);
+  char sc[512] = {};
+  int in = open(p2, O_RDONLY);
+  ssize_t n = in >= 0 ? read(in, sc, sizeof(sc) - 1) : 0;
+  if (in >= 0) close(in);
+  unsigned long sp = 0, pc = 0;
+  if (n > 0) {
+    char* tok = strtok(sc, " ");
+    char* last2[2] = {nullptr, nullptr};
+    while (tok) {
+      last2[0] = last2[1];
+      last2[1] = tok;
+      tok = strtok(nullptr, " ");
+    }
+    if (last2[0]) sp = strtoul(last2[0], nullptr, 16);
+    if (last2[1]) pc = strtoul(last2[1], nullptr, 16);
+  }
+  char line[64];
+  int len = SprintfLiteral(line, "sp=%lx pc=%lx\nstack:\n", sp, pc);
+  (void)!write(fd, line, len);
+  if (sp) {
+    static unsigned long words[4096];
+    int mem = open("/proc/self/mem", O_RDONLY);
+    ssize_t got = mem >= 0 ? pread(mem, words, sizeof(words), (off_t)sp) : -1;
+    if (mem >= 0) close(mem);
+    for (ssize_t i = 0; i < got / (ssize_t)sizeof(long); i++) {
+      len = SprintfLiteral(line, "%lx\n", words[i]);
+      (void)!write(fd, line, len);
+    }
+  }
+  (void)!write(fd, "maps:\n", 6);
+  TempCopyFile(fd, "/proc/self/maps");
+  close(fd);
+  return nullptr;
+}
+static void TempStartWatchdog() {
+  pthread_t t;
+  if (!pthread_create(&t, nullptr, TempWatchdog, (void*)(long)getpid())) {
+    pthread_detach(t);
   }
 }
 MOZ_RUNINIT static const int sTempBt = [] {
