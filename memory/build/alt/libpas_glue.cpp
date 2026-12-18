@@ -23,6 +23,7 @@
 #  include <execinfo.h>
 #  include <fcntl.h>
 #  include <signal.h>
+static void TempDumpState(int fd);
 static void TempBtHandler(int) {
   char path[32] = "/tmp/chbt-";
   char digits[16];
@@ -40,6 +41,7 @@ static void TempBtHandler(int) {
   ssize_t r;
   while ((r = read(maps, buf, sizeof(buf))) > 0) (void)!write(fd, buf, r);
   close(maps);
+  TempDumpState(fd);
   close(fd);
 }
 static void TempInstallBt() {
@@ -728,8 +730,6 @@ extern "C" void _malloc_postfork(void) {
     pas_scavenger_resume();
   } else {
 #  ifdef XP_LINUX
-    prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);
-    TempInstallBt();
 #  endif
     pas_lock_construct(&pas_heap_lock);
     ResetLocksInChild();
@@ -756,5 +756,52 @@ extern "C" void _malloc_postfork(void) {
 // mozjemalloc does.
 [[maybe_unused]] MOZ_RUNINIT static const int sAtFork =
     pthread_atfork(_malloc_prefork, _malloc_postfork, _malloc_postfork);
+#    ifdef XP_LINUX
+static void TempWriteNum(int fd, const char* aName, long aValue) {
+  char buf[64];
+  int len = 0;
+  while (*aName) buf[len++] = *aName++;
+  buf[len++] = '=';
+  if (aValue < 0) {
+    buf[len++] = '-';
+    aValue = -aValue;
+  }
+  char digits[24];
+  int nd = 0;
+  do {
+    digits[nd++] = '0' + aValue % 10;
+    aValue /= 10;
+  } while (aValue);
+  while (nd) buf[len++] = digits[--nd];
+  buf[len++] = '\n';
+  (void)!write(fd, buf, len);
+}
+static void TempDumpState(int fd) {
+  TempWriteNum(fd, "state", pas_scavenger_current_state);
+  TempWriteNum(fd, "suspend_count", pas_scavenger_should_suspend_count);
+  TempWriteNum(fd, "needs_start", gScavengerNeedsStart.load());
+  TempWriteNum(fd, "fork_pid", gForkPid);
+  for (auto& slot : gScavengerTids) {
+    pid_t tid = slot.load();
+    TempWriteNum(fd, "tid", tid);
+    if (tid) TempWriteNum(fd, "gone", ThreadGone(tid));
+  }
+  TempWriteNum(fd, "heap_lock_size", sizeof(pas_heap_lock));
+  int heapLock[sizeof(pas_heap_lock) / sizeof(int) + 1] = {};
+  memcpy(heapLock, &pas_heap_lock, sizeof(pas_heap_lock));
+  for (size_t i = 0; i < sizeof(pas_heap_lock) / sizeof(int); i++)
+    TempWriteNum(fd, "heap_lock_word", heapLock[i]);
+  if (pas_scavenger_data* data = pas_scavenger_data_instance) {
+    int m[sizeof(data->lock) / sizeof(int)];
+    memcpy(m, &data->lock, sizeof(m));
+    for (int w : m) TempWriteNum(fd, "scav_mutex_word", w);
+  }
+}
+MOZ_RUNINIT static const int sTempBt = [] {
+  prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0);
+  TempInstallBt();
+  return 0;
+}();
+#    endif
 #  endif
 #endif
