@@ -536,30 +536,6 @@ talos-tp5o-profiling:
             - --suite=tp5o
             - --gecko-profile
 
-talos-tabswitch:
-    description: Talos page scroll (tabswitch)
-    try-name: tabswitch
-    treeherder-symbol: T(tabswitch)
-    variants:
-        - webrender-sw
-    run-on-projects: []
-    max-run-time: 2100
-    mozharness:
-        extra-options:
-            - --suite=tabswitch
-
-talos-tabswitch-profiling:
-    description: Talos page scroll (tabswitch) with gecko profiling
-    try-name: tabswitch-prof
-    treeherder-symbol: T-Prof(tabswitch)
-    tier: 2
-    run-on-projects: []
-    max-run-time: 1200
-    mozharness:
-        extra-options:
-            - --suite=tabswitch
-            - --gecko-profile
-
 talos-webgl:
     description: Talos WebGL
     try-name: webgl

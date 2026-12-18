@@ -1584,7 +1584,7 @@ def target_tasks_daily_beta_perf(full_task_graph, parameters, graph_config):
                         return False
                 if any(
                     x in try_name
-                    for x in ("prof", "ipc", "gli", "sessionrestore", "tabswitch")
+                    for x in ("prof", "ipc", "gli", "sessionrestore")
                 ):
                     return False
                 return True
