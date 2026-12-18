@@ -730,21 +730,21 @@ static MOZ_NEVER_INLINE nsIContent* CreateHTMLElementWithRegistry(
   // 1. If the active speculative HTML parser is not null, then return the
   // result of creating a speculative mock element given namespace, token's tag
   // name, and token's attributes.
-  // 2. Otherwise, optionally create a speculative mock element given namespace,
-  // token's tag name, and token's attributes.
-  // (Speculative mocks handled elsewhere).
+  // 13. Otherwise, optionally create a speculative mock element given
+  // namespace, token's tag name, and token's attributes. (Speculative mocks
+  // handled elsewhere).
   RefPtr<NodeInfo> nodeInfo = aNodeInfoManager->GetNodeInfo(
       aName, nullptr, kNameSpaceID_XHTML, nsINode::ELEMENT_NODE);
   NS_ASSERTION(nodeInfo, "Got null nodeinfo.");
 
-  // 3. Let document be intendedParent's node document.
+  // 6. Let document be intendedParent's node document.
   Document* document = nodeInfo->GetDocument();
 
-  // 4. Let localName be token's tag name.
+  // 7. Let localName be token's tag name.
   // (this is `aName`).
 
-  // 5. Let is be the value of the "is" attribute in token, if such an attribute
-  // exists; otherwise null.
+  // 14. Let is be the value of the "is" attribute in token, if such an
+  // attribute exists; otherwise null.
   RefPtr<nsAtom> isAtom;
   if (aAttributes) {
     nsHtml5String is = aAttributes->getValue(nsHtml5AttributeName::ATTR_IS);
@@ -755,7 +755,7 @@ static MOZ_NEVER_INLINE nsIContent* CreateHTMLElementWithRegistry(
     }
   }
 
-  // 6. Let registry be the result of looking up a custom element registry given
+  // 5. Let registry be the result of looking up a custom element registry given
   // intendedParent.
   //
   // (intendedParent may specify its own registry (the common case during
@@ -773,7 +773,7 @@ static MOZ_NEVER_INLINE nsIContent* CreateHTMLElementWithRegistry(
 
   // https://github.com/whatwg/html/pull/12000
   // https://html.spec.whatwg.org/#create-an-element-for-the-token
-  // Step 6: "If token has a customelementregistry attribute, then set registry
+  // Step 16: "If token has a customelementregistry attribute, then set registry
   // to null." This opts the element (and its descendants, which inherit via
   // intendedParent) out of all registries, overriding any inherited or context
   // registry.
@@ -783,7 +783,7 @@ static MOZ_NEVER_INLINE nsIContent* CreateHTMLElementWithRegistry(
     customElementRegistry = Some(RefPtr<CustomElementRegistry>(nullptr));
   }
 
-  // 7. Let definition be the result of looking up a custom element definition
+  // 18. Let definition be the result of looking up a custom element definition
   // given registry, namespace, localName, and is.
   const bool isCustomElementName = !aCreator;
   const bool isCustomElement = isCustomElementName || isAtom;
@@ -799,7 +799,7 @@ static MOZ_NEVER_INLINE nsIContent* CreateHTMLElementWithRegistry(
 
     MOZ_ASSERT(nodeInfo->NameAtom()->Equals(nodeInfo->LocalName()));
     // https://html.spec.whatwg.org/#create-an-element-for-the-token
-    // Step 7: "Let definition be the result of looking up a custom element
+    // Step 18: "Let definition be the result of looking up a custom element
     // definition given registry, namespace, localName, and is."
     // https://html.spec.whatwg.org/#look-up-a-custom-element-definition
     // Step 1: "If registry is null, then return null."
@@ -812,14 +812,14 @@ static MOZ_NEVER_INLINE nsIContent* CreateHTMLElementWithRegistry(
     }
   }
 
-  // 8. Let willExecuteScript be true if definition is non-null and the parser
+  // 19. Let willExecuteScript be true if definition is non-null and the parser
   // was not created as part of the HTML fragment parsing algorithm; otherwise
   // false.
   const bool willExecuteScript =
       customElementDefinition && aFromParser != FROM_PARSER_FRAGMENT;
 
   auto DoCreateElement = [&](HTMLContentCreatorFunction aCreator) -> Element* {
-    // 10. Let element be the result of creating an element given document,
+    // 22. Let element be the result of creating an element given document,
     // localName, namespace, null, is, willExecuteScript, and registry.
     nsCOMPtr<Element> newElement;
     if (aCreator) {
@@ -858,7 +858,7 @@ static MOZ_NEVER_INLINE nsIContent* CreateHTMLElementWithRegistry(
       return element;
     }
 
-    // 11. Append each attribute in the given token to element.
+    // 25. Append each attribute in the given token to element.
     //
     // aCreator is nullptr if this is a custom element. We can use
     // the fast path when we have a non-custom (HTML) element.
@@ -871,25 +871,25 @@ static MOZ_NEVER_INLINE nsIContent* CreateHTMLElementWithRegistry(
     return element;
   };
 
-  // 9. If willExecuteScript is true:
-  // 12. If willExecuteScript is true:
+  // 21. If willExecuteScript is true:
+  // 26. If willExecuteScript is true:
   if (willExecuteScript) {
-    // 9.1. Increment document's throw-on-dynamic-markup-insertion counter.
+    // 21.1. Increment document's throw-on-dynamic-markup-insertion counter.
     AutoSetThrowOnDynamicMarkupInsertionCounter
         throwOnDynamicMarkupInsertionCounter(aBuilder->GetDocument());
     nsHtml5AutoPauseUpdate autoPauseContentUpdate(aBuilder);
-    // 9.2. If the JavaScript execution context stack is empty, then perform a
+    // 21.3. If the JavaScript execution context stack is empty, then perform a
     // microtask checkpoint.
     {
       nsAutoMicroTaskForDocument mt(document);
     }
-    // 9.3. Push a new element queue onto document's relevant agent's custom
+    // 21.4. Push a new element queue onto document's relevant agent's custom
     // element reactions stack.
-    // 12.1. Let queue be the result of popping from document's relevant agent's
+    // 26.1. Let queue be the result of popping from document's relevant agent's
     // custom element reactions stack. (This will be the same element queue as
     // was pushed above.)
-    // 12.2. Invoke custom element reactions in queue.
-    // 12.3. Decrement document's throw-on-dynamic-markup-insertion counter.
+    // 26.2. Invoke custom element reactions in queue.
+    // 26.4. Decrement document's throw-on-dynamic-markup-insertion counter.
     AutoCEReaction autoCEReaction(
         document->GetDocGroup()->CustomElementReactionsStack(), nullptr);
     return DoCreateElement(nullptr);
