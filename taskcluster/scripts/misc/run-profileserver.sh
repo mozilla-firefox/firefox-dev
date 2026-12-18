@@ -62,11 +62,9 @@ FFDIR=$(readlink -f $PGO_RUNDIR/firefox)
         echo "tid ${t##*/} $(cat $t/comm) wchan=$(cat $t/wchan 2>/dev/null) syscall=$(cat $t/syscall 2>/dev/null)" >> $out
         cat $t/stack >> $out 2>/dev/null
       done
-      if [ -x /usr/bin/gdb ]; then
-        timeout 300 /usr/bin/gdb -nx -batch -p $pid -ex "set pagination off" -ex "info threads" -ex "thread apply all bt full" -ex "info sharedlibrary" -ex "gcore $UPLOAD_PATH/core-$n-$pid" >> $out 2>&1; xz -T0 $UPLOAD_PATH/core-$n-$pid
-      else
-        echo "no gdb" >> $out
-      fi
+      kill -USR2 $pid; sleep 3
+      cat /tmp/chbt-$pid.txt >> $out 2>&1 || echo "no bt file" >> $out
+      cat $p/task/*/wchan >> $out 2>/dev/null; echo >> $out
       kill -KILL $pid
     done
   done
