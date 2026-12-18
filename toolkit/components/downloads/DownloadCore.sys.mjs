@@ -500,7 +500,7 @@ Download.prototype = {
         }
 
         try {
-          if (this.downloadingToSameFile()) {
+          if (!this.saver.isExternal && this.downloadingToSameFile()) {
             throw new DownloadError({
               message: "Can't overwrite the source file.",
               becauseTargetFailed: true,
@@ -508,9 +508,12 @@ Download.prototype = {
           }
 
           // Disallow download if parental controls service restricts it.
-          if (
-            await lazy.DownloadIntegration.shouldBlockForParentalControls(this)
-          ) {
+          let disallowed =
+            !this.saver.isExternal &&
+            (await lazy.DownloadIntegration.shouldBlockForParentalControls(
+              this
+            ));
+          if (disallowed) {
             throw new DownloadError({ becauseBlockedByParentalControls: true });
           }
 
@@ -2357,6 +2360,13 @@ DownloadSaver.prototype = {
   getSignatureInfo() {
     throw new Error("Not implemented.");
   },
+
+  /**
+   * Whether the target file is written by some other component, rather than by
+   * the saver. Checks that would prevent the file from being written, and
+   * writing origin metadata to it, don't apply to these downloads.
+   */
+  isExternal: false,
 }; // DownloadSaver
 
 /**
@@ -2380,6 +2390,9 @@ DownloadSaver.fromSerializable = function (aSerializable) {
       break;
     case "legacy":
       saver = DownloadLegacySaver.fromSerializable(serializable);
+      break;
+    case "external":
+      saver = DownloadExternalSaver.fromSerializable(serializable);
       break;
     default:
       throw new Error("Unrecoginzed download saver type.");
@@ -3464,3 +3477,52 @@ Object.setPrototypeOf(DownloadLegacySaver.prototype, DownloadSaver.prototype);
 DownloadLegacySaver.fromSerializable = function () {
   return new DownloadLegacySaver();
 };
+
+/**
+ * Saver object for a file that is written to the target path by some other
+ * component, like when saving a document as PDF. There is no data to transfer,
+ * so executing it only records the download, and it never touches the file.
+ */
+export class DownloadExternalSaver extends DownloadSaver {
+  isExternal = true;
+
+  /** Returns a new DownloadExternalSaver object. */
+  static fromSerializable(_aSerializable) {
+    return new DownloadExternalSaver();
+  }
+
+  /** Implements "DownloadSaver.execute". */
+  async execute() {
+    this.addToHistory();
+  }
+
+  /** Implements "DownloadSaver.cancel". */
+  cancel() {
+    // There is no transfer to interrupt.
+  }
+
+  /** Implements "DownloadSaver.removeData". */
+  async removeData(_canRemoveFinalTarget) {
+    // We don't want to remove the target file.
+  }
+
+  /** Implements "DownloadSaver.toSerializable". */
+  toSerializable() {
+    return "external";
+  }
+
+  /** Implements "DownloadSaver.getSha256Hash". */
+  getSha256Hash() {
+    return null;
+  }
+
+  /** Implements "DownloadSaver.getSignatureInfo". */
+  getSignatureInfo() {
+    return null;
+  }
+
+  /** Implements "DownloadSaver.getRedirects". */
+  getRedirects() {
+    return null;
+  }
+}

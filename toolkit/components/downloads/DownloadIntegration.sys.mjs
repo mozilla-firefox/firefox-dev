@@ -696,16 +696,18 @@ export var DownloadIntegration = {
     // the one worth recording in the file metadata.
     const sourceUrl = aDownload.source.originalUrl ?? aDownload.source.url;
 
-    try {
-      await lazy.gDownloadPlatform.maybeWriteDownloadOriginInformation(
-        new lazy.FileUtils.File(aDownload.target.path),
-        lazy.NetUtil.newURI(sourceUrl),
-        aDownload.source.referrerInfo,
-        aDownload.source.isPrivate
-      );
-    } catch (ex) {
-      // Just swallow the error.
-      console.error(ex);
+    if (!aDownload.saver.isExternal) {
+      try {
+        await lazy.gDownloadPlatform.maybeWriteDownloadOriginInformation(
+          new lazy.FileUtils.File(aDownload.target.path),
+          lazy.NetUtil.newURI(sourceUrl),
+          aDownload.source.referrerInfo,
+          aDownload.source.isPrivate
+        );
+      } catch (ex) {
+        // Just swallow the error.
+        console.error(ex);
+      }
     }
 
     // The file with the partially downloaded data has restrictive permissions

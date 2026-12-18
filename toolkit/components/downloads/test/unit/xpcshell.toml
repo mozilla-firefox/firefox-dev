@@ -17,6 +17,8 @@ skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11'", # Bug 1968548
 ]
 
+["test_DownloadExternalSaver.js"]
+
 ["test_DownloadHistory.js"]
 
 ["test_DownloadHistory_initialization.js"]
