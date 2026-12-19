@@ -29,6 +29,10 @@
 #  include <errno.h>
 #  include <sys/syscall.h>
 #endif
+#ifdef XP_DARWIN
+#  include <sched.h>
+#  include <sys/mman.h>
+#endif
 
 #include "AltCommon.h"
 #include "mozilla/Attributes.h"
@@ -100,7 +104,7 @@ void pas_system_heap_free(void*) { MOZ_CRASH("no system heap"); }
 
 namespace {
 
-inline size_t OwnedSize(const void* aPtr) {
+inline size_t LibpasSize(const void* aPtr) {
   return aPtr ? bmalloc_get_allocation_size(const_cast<void*>(aPtr)) : 0;
 }
 
@@ -264,6 +268,194 @@ inline size_t ReallocSize(size_t aOldSize, size_t aSize) {
   return grown > aSize && !TooLarge(grown) ? grown : aSize;
 }
 
+#ifdef XP_DARWIN
+// The slack above halved the shader cache's cost, but it still took ~15 more
+// Renderer samples per startup than with mozjemalloc: the buffer grows to
+// several megabytes, and each move copies all of it and relocates the
+// pointers into it. mozjemalloc grows such huge blocks in place, by mapping
+// the address space that follows them. So once a block grows past
+// kBigBlockMinSize, it moves to a mapping of its own, twice as large as needed
+// (address space only; pages are faulted in as they are used), where it then
+// grows in place, and which is extended in place when the following address
+// space is free.
+constexpr size_t kBigBlockMinSize = 1024 * 1024;
+constexpr size_t kMaxBigBlocks = 512;
+
+struct BigBlock {
+  char* mBase;
+  size_t mSize;
+  size_t mReserved;
+};
+
+BigBlock gBigBlocks[kMaxBigBlocks];
+std::atomic<size_t> gBigBlockCount{0};
+std::atomic_flag gBigBlockLock = ATOMIC_FLAG_INIT;
+
+void LockBigBlocks() {
+  while (gBigBlockLock.test_and_set(std::memory_order_acquire)) {
+    sched_yield();
+  }
+}
+
+void UnlockBigBlocks() { gBigBlockLock.clear(std::memory_order_release); }
+
+// Called with the lock held.
+BigBlock* FindBigBlock(const void* aPtr) {
+  size_t count = gBigBlockCount.load(std::memory_order_relaxed);
+  for (size_t i = 0; i < count; i++) {
+    if (gBigBlocks[i].mBase == aPtr) {
+      return &gBigBlocks[i];
+    }
+  }
+  return nullptr;
+}
+
+size_t BigBlockSize(const void* aPtr) {
+  if (!gBigBlockCount.load(std::memory_order_relaxed)) {
+    return 0;
+  }
+  LockBigBlocks();
+  BigBlock* block = FindBigBlock(aPtr);
+  size_t size = block ? block->mSize : 0;
+  UnlockBigBlocks();
+  return size;
+}
+
+size_t BigBlockReservation(size_t aSize) {
+  constexpr size_t mask = kBigBlockMinSize - 1;
+  if (aSize > (PTRDIFF_MAX - mask) / 2) {
+    return 0;
+  }
+  return (aSize * 2 + mask) & ~mask;
+}
+
+char* MapBigBlock(size_t aSize, void* aHint = nullptr) {
+  void* p =
+      mmap(aHint, aSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+  return p == MAP_FAILED ? nullptr : static_cast<char*>(p);
+}
+
+// Copies aOldSize bytes of aOld into a new big block, or returns null.
+void* NewBigBlock(const void* aOld, size_t aOldSize, size_t aSize) {
+  size_t reserved = BigBlockReservation(aSize);
+  char* base = reserved ? MapBigBlock(reserved) : nullptr;
+  if (!base) {
+    return nullptr;
+  }
+  LockBigBlocks();
+  size_t count = gBigBlockCount.load(std::memory_order_relaxed);
+  if (count == kMaxBigBlocks) {
+    UnlockBigBlocks();
+    munmap(base, reserved);
+    return nullptr;
+  }
+  gBigBlocks[count] = {base, aSize, reserved};
+  gBigBlockCount.store(count + 1, std::memory_order_relaxed);
+  UnlockBigBlocks();
+  memcpy(base, aOld, aOldSize < aSize ? aOldSize : aSize);
+  return base;
+}
+
+bool FreeBigBlock(void* aPtr) {
+  if (!gBigBlockCount.load(std::memory_order_relaxed)) {
+    return false;
+  }
+  LockBigBlocks();
+  BigBlock* block = FindBigBlock(aPtr);
+  if (!block) {
+    UnlockBigBlocks();
+    return false;
+  }
+  size_t reserved = block->mReserved;
+  size_t count = gBigBlockCount.load(std::memory_order_relaxed) - 1;
+  *block = gBigBlocks[count];
+  gBigBlockCount.store(count, std::memory_order_relaxed);
+  UnlockBigBlocks();
+  munmap(aPtr, reserved);
+  return true;
+}
+
+// aPtr is a big block. Small enough sizes go back to libpas; others stay in
+// the mapping, which grows in place when it can.
+void* ReallocBigBlock(void* aPtr, size_t aSize) {
+  LockBigBlocks();
+  BigBlock* block = FindBigBlock(aPtr);
+  MOZ_RELEASE_ASSERT(block);
+  size_t oldSize = block->mSize;
+  size_t reserved = block->mReserved;
+  if (aSize >= kBigBlockMinSize / 2 && aSize <= reserved) {
+    block->mSize = aSize;
+    UnlockBigBlocks();
+    size_t page = PageSize();
+    size_t keep = (aSize + page - 1) & ~(page - 1);
+    size_t used = (oldSize + page - 1) & ~(page - 1);
+    if (used > keep) {
+      madvise(static_cast<char*>(aPtr) + keep, used - keep, MADV_FREE);
+    }
+    return aPtr;
+  }
+  if (aSize > reserved) {
+    size_t newReserved = BigBlockReservation(aSize);
+    char* end = static_cast<char*>(aPtr) + reserved;
+    char* extension =
+        newReserved ? MapBigBlock(newReserved - reserved, end) : nullptr;
+    if (extension == end) {
+      block->mSize = aSize;
+      block->mReserved = newReserved;
+      UnlockBigBlocks();
+      return aPtr;
+    }
+    UnlockBigBlocks();
+    if (extension) {
+      munmap(extension, newReserved - reserved);
+    }
+    char* base = newReserved ? MapBigBlock(newReserved) : nullptr;
+    if (!base) {
+      return nullptr;
+    }
+    memcpy(base, aPtr, oldSize);
+    LockBigBlocks();
+    block = FindBigBlock(aPtr);
+    *block = {base, aSize, newReserved};
+    UnlockBigBlocks();
+    munmap(aPtr, reserved);
+    return base;
+  }
+  UnlockBigBlocks();
+  void* p = bmalloc_try_allocate_inline(aSize);
+  if (p) {
+    memcpy(p, aPtr, aSize);
+    FreeBigBlock(aPtr);
+  }
+  return p;
+}
+
+void BigBlockTotals(size_t* aAllocated, size_t* aMapped) {
+  size_t page = PageSize();
+  LockBigBlocks();
+  size_t count = gBigBlockCount.load(std::memory_order_relaxed);
+  for (size_t i = 0; i < count; i++) {
+    *aAllocated += gBigBlocks[i].mSize;
+    *aMapped += (gBigBlocks[i].mSize + page - 1) & ~(page - 1);
+  }
+  UnlockBigBlocks();
+}
+#else
+constexpr size_t kBigBlockMinSize = SIZE_MAX;
+inline void LockBigBlocks() {}
+inline void UnlockBigBlocks() {}
+inline size_t BigBlockSize(const void*) { return 0; }
+inline void* NewBigBlock(const void*, size_t, size_t) { return nullptr; }
+inline bool FreeBigBlock(void*) { return false; }
+inline void* ReallocBigBlock(void*, size_t) { MOZ_CRASH(); }
+inline void BigBlockTotals(size_t*, size_t*) {}
+#endif
+
+inline size_t OwnedSize(const void* aPtr) {
+  size_t size = LibpasSize(aPtr);
+  return size || !aPtr ? size : BigBlockSize(aPtr);
+}
+
 }  // namespace
 
 MOZ_MEMORY_API void* malloc_impl(size_t aSize) {
@@ -285,7 +477,7 @@ MOZ_MEMORY_API void* calloc_impl(size_t aNum, size_t aSize) {
 
 MOZ_MEMORY_API void free_impl(void* aPtr) {
   if (!aPtr || bmalloc_try_deallocate_inline_only(aPtr) ||
-      bmalloc_try_deallocate_casual(aPtr)) {
+      bmalloc_try_deallocate_casual(aPtr) || FreeBigBlock(aPtr)) {
     return;
   }
   ForeignFree(aPtr);
@@ -296,9 +488,15 @@ MOZ_MEMORY_API void* realloc_impl(void* aPtr, size_t aSize) {
   if (TooLarge(aSize)) {
     return nullptr;
   }
-  size_t oldSize = aPtr ? OwnedSize(aPtr) : 0;
+  size_t oldSize = LibpasSize(aPtr);
   if (!aPtr || oldSize) {
     size_t size = ReallocSize(oldSize, aSize);
+    if (size >= kBigBlockMinSize && aSize > oldSize && aPtr) {
+      if (void* result = NewBigBlock(aPtr, oldSize, aSize)) {
+        free_impl(aPtr);
+        return result;
+      }
+    }
     void* result = bmalloc_try_reallocate_inline(
         aPtr, size, pas_reallocate_free_if_successful);
     if (MOZ_UNLIKELY(!result && size != aSize)) {
@@ -306,6 +504,9 @@ MOZ_MEMORY_API void* realloc_impl(void* aPtr, size_t aSize) {
                                              pas_reallocate_free_if_successful);
     }
     return result;
+  }
+  if (BigBlockSize(aPtr)) {
+    return ReallocBigBlock(aPtr, aSize);
   }
   return ForeignRealloc(aPtr, aSize, malloc_impl);
 }
@@ -425,7 +626,7 @@ MOZ_JEMALLOC_API void* moz_arena_realloc(arena_id_t aId, void* aPtr,
   if (TooLarge(aSize)) {
     return nullptr;
   }
-  size_t oldSize = aPtr ? OwnedSize(aPtr) : 0;
+  size_t oldSize = LibpasSize(aPtr);
   if (!aPtr || oldSize) {
     size_t size = ReallocSize(oldSize, aSize);
     void* result = bmalloc_try_reallocate_auxiliary_inline(
@@ -517,6 +718,7 @@ MOZ_JEMALLOC_API void jemalloc_stats_internal(jemalloc_stats_t* aStats,
   aStats->real_page_size = PageSize();
   aStats->mapped = s.committed + s.decommitted;
   aStats->allocated = s.allocated;
+  BigBlockTotals(&aStats->allocated, &aStats->mapped);
   aStats->waste = s.free_ineligible_for_decommit;
   aStats->pages_dirty = s.free_eligible_for_decommit;
   aStats->pages_madvised = s.decommitted;
@@ -758,11 +960,13 @@ void StopScavengerForFork() {
 
 extern "C" void _malloc_prefork(void) {
   StopScavengerForFork();
+  LockBigBlocks();
   pas_heap_lock_lock();
   gForkPid = getpid();
 }
 
 extern "C" void _malloc_postfork(void) {
+  UnlockBigBlocks();
   if (getpid() == gForkPid) {
     pas_heap_lock_unlock();
     pas_scavenger_resume();
