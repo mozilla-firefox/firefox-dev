@@ -352,7 +352,9 @@ size_t gFreeArenaCount = 0;
 
 // Thread cache slots of the "JS malloc" arenas, which SpiderMonkey creates
 // in this order. Slot 0 is the main root's; slot 1, the shim's second
-// partition in Chromium, is left unused.
+// partition in Chromium, is the main thread's root's (see
+// jemalloc_set_main_thread).
+constexpr size_t kMainThreadCacheIndex = 1;
 constexpr size_t kMallocArenaCacheIndex = 2;
 constexpr size_t kBackgroundMallocArenaCacheIndex = 3;
 static_assert(pa::kNumPartitions == 2 &&
@@ -385,6 +387,20 @@ bool IsCachedArena(arena_id_t aId) {
     }
   }
   return false;
+}
+
+std::atomic<pa::PartitionRoot*> gMainThreadRoot{nullptr};
+
+// The root malloc and friends use on the current thread. Only the main thread
+// ever allocates from gMainThreadRoot, so only it has a thread cache in that
+// slot, which tells it apart using PartitionAlloc's own TLS.
+MOZ_ALWAYS_INLINE pa::PartitionRoot* MallocRootOrNull() {
+  pa::PartitionRoot* mainThreadRoot =
+      gMainThreadRoot.load(std::memory_order_relaxed);
+  if (mainThreadRoot && pa::internal::ThreadCache::Get(kMainThreadCacheIndex)) {
+    return mainThreadRoot;
+  }
+  return MainRootOrNull();
 }
 
 inline pa::PartitionRoot* RootForArena(arena_id_t aId) {
@@ -626,7 +642,7 @@ __attribute__((constructor)) static void FinishMainRootSetup() {
 }
 
 MOZ_MEMORY_API void* malloc_impl(size_t aSize) {
-  pa::PartitionRoot* root = MainRootOrNull();
+  pa::PartitionRoot* root = MallocRootOrNull();
   if (MOZ_UNLIKELY(!root)) {
     return EarlyMalloc(aSize);
   }
@@ -638,7 +654,7 @@ MOZ_MEMORY_API void* calloc_impl(size_t aNum, size_t aSize) {
   if (__builtin_mul_overflow(aNum, aSize, &total)) {
     return nullptr;
   }
-  pa::PartitionRoot* root = MainRootOrNull();
+  pa::PartitionRoot* root = MallocRootOrNull();
   if (MOZ_UNLIKELY(!root)) {
     return EarlyCalloc(aNum, aSize);
   }
@@ -654,7 +670,7 @@ MOZ_MEMORY_API void free_impl(void* aPtr) {
 }
 
 MOZ_MEMORY_API void* realloc_impl(void* aPtr, size_t aSize) {
-  pa::PartitionRoot* root = MainRootOrNull();
+  pa::PartitionRoot* root = MallocRootOrNull();
   if (MOZ_UNLIKELY(!root)) {
     return EarlyRealloc(aPtr, aSize);
   }
@@ -665,7 +681,7 @@ MOZ_MEMORY_API void* realloc_impl(void* aPtr, size_t aSize) {
 }
 
 MOZ_MEMORY_API void* memalign_impl(size_t aAlignment, size_t aSize) {
-  pa::PartitionRoot* root = MainRootOrNull();
+  pa::PartitionRoot* root = MallocRootOrNull();
   if (MOZ_UNLIKELY(!root)) {
     return EarlyMemalign(aAlignment, aSize);
   }
@@ -891,7 +907,41 @@ MOZ_JEMALLOC_API void jemalloc_stats_lite(jemalloc_stats_lite_t* aStats) {
   aStats->num_operations = 0;
 }
 
-MOZ_JEMALLOC_API void jemalloc_set_main_thread() {}
+// mozjemalloc gives the main thread an arena of its own (see the
+// jemalloc_thread_local_arena call next to this one's), so that it never waits
+// for the arena lock while other threads allocate. Without that, a content
+// process main thread spent much of tsvgr_opacity's small-group-opacity test
+// in ThreadCache::FillBucket waiting for the main root's lock, held by Stylo
+// threads refilling their own thread caches. The main thread here gets its own
+// root, with a thread cache in the slot Chromium's shim uses for its second
+// partition. It needs to exist before FinishThreadCacheSetup.
+MOZ_JEMALLOC_API void jemalloc_set_main_thread() {
+  MainRoot();
+  gArenaLock.Lock();
+  if (gThreadCacheSetupDone || gCachedArenas[kMainThreadCacheIndex] ||
+      gArenaCount >= kMaxArenas) {
+    gArenaLock.Unlock();
+    return;
+  }
+  arena_id_t id = gArenaCount++;
+  gCachedArenas[kMainThreadCacheIndex] = id;
+  pa::PartitionOptions opts;
+  opts.thread_cache = pa::PartitionOptions::kEnabled;
+  opts.thread_cache_index = kMainThreadCacheIndex;
+  opts.backup_ref_ptr = pa::PartitionOptions::kDisabled;
+  opts.allow_giga_allocations = pa::PartitionOptions::kAllowed;
+  // A PartitionRoot rather than a PartitionAllocator, which refuses the slots
+  // of Chromium's malloc partitions.
+  static_assert(sizeof(pa::PartitionRoot) <= sizeof(gArenaStorage[0]));
+  pa::PartitionRoot* root = new (gArenaStorage[id]) pa::PartitionRoot(opts);
+  ConfigureMallocRoot(root);
+  __atomic_store_n(&gArenaRoots[id], root, __ATOMIC_RELEASE);
+  gArenaLock.Unlock();
+  pa::MemoryReclaimer::Instance()->RegisterPartition(root);
+  // Creates the main thread's thread cache in that slot.
+  pa::PartitionRoot::FreeInUnknownRoot(root->Alloc<kAllocFlags>(1));
+  gMainThreadRoot.store(root, std::memory_order_relaxed);
+}
 
 MOZ_JEMALLOC_API void jemalloc_purge_freed_pages() {
   pa::ThreadCache::PurgeCurrentThread();
