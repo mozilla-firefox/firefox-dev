@@ -939,6 +939,16 @@ void nsWindow::Show(bool aState) {
   // If someone is hiding this widget, clear any needing show flag.
   if (!aState) mNeedsShow = false;
 
+  // Roll up this window's popups while they can still fire their events.
+  if (!aState && IsTopLevelWidget()) {
+    if (nsIRollupListener* rollupListener = GetActiveRollupListener()) {
+      nsCOMPtr<nsIWidget> rollupWidget = rollupListener->GetRollupWidget();
+      if (rollupWidget && rollupWidget->GetTopLevelWidget() == this) {
+        rollupListener->Rollup({});
+      }
+    }
+  }
+
 #ifdef ACCESSIBILITY
   if (aState && a11y::ShouldA11yBeEnabled()) {
     CreateRootAccessible();
