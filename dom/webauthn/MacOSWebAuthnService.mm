@@ -16,6 +16,7 @@
 #include "mozilla/dom/CanonicalBrowsingContext.h"
 #include "nsCocoaUtils.h"
 #include "nsIWebAuthnPromise.h"
+#include "nsObjCExceptions.h"
 #include "nsThreadUtils.h"
 
 // The documentation for the platform APIs used here can be found at:
@@ -672,6 +673,8 @@ void MacOSWebAuthnService::AbortTransaction(uint64_t aTransactionId,
   NS_DispatchToMainThread(NS_NewRunnableFunction(
       "MacOSWebAuthnService::AbortTransaction",
       [self = RefPtr{this}, aTransactionId, aError]() {
+        NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
         MOZ_ASSERT(NS_IsMainThread());
         if (self->mTransactionId.isNothing() ||
             self->mTransactionId.ref() != aTransactionId) {
@@ -681,6 +684,8 @@ void MacOSWebAuthnService::AbortTransaction(uint64_t aTransactionId,
           return;
         }
         self->AbortTransaction(aError);
+
+        NS_OBJC_END_TRY_ABORT_BLOCK;
       }));
 }
 
@@ -694,6 +699,8 @@ MacOSWebAuthnService::MakeCredential(uint64_t aTransactionId,
                                      uint64_t aBrowsingContextId,
                                      nsIWebAuthnRegisterArgs* aArgs,
                                      nsIWebAuthnRegisterPromise* aPromise) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MOZ_ASSERT(NS_IsMainThread());
   MOZ_ASSERT(mTransactionId.isNothing(),
              "WebAuthnService should reset the platform service before "
@@ -954,6 +961,8 @@ MacOSWebAuthnService::MakeCredential(uint64_t aTransactionId,
                   std::move(excludeList), std::move(excludeListTransports),
                   aBrowsingContextId);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void MacOSWebAuthnService::PerformRequests(
@@ -1014,6 +1023,8 @@ void MacOSWebAuthnService::FinishMakeCredential(
        authenticatorAttachment = std::move(aAuthenticatorAttachment),
        largeBlobSupported = aLargeBlobSupported, prfSupported = aPrfSupported,
        prfFirst = std::move(aPrfFirst), prfSecond = std::move(aPrfSecond)]() {
+        NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
         MOZ_ASSERT(NS_IsMainThread());
         if (self->mTransactionId.isNothing() ||
             self->mTransactionId.ref() != aTransactionId) {
@@ -1032,6 +1043,8 @@ void MacOSWebAuthnService::FinishMakeCredential(
         (void)self->mRegisterPromise->Resolve(result);
         self->mRegisterPromise = nullptr;
         self->ReleasePlatformResources();
+
+        NS_OBJC_END_TRY_ABORT_BLOCK;
       }));
 }
 
@@ -1040,6 +1053,8 @@ MacOSWebAuthnService::GetAssertion(uint64_t aTransactionId,
                                    uint64_t aBrowsingContextId,
                                    nsIWebAuthnSignArgs* aArgs,
                                    nsIWebAuthnSignPromise* aPromise) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MOZ_ASSERT(NS_IsMainThread());
   MOZ_ASSERT(mTransactionId.isNothing(),
              "WebAuthnService should reset the platform service before "
@@ -1268,6 +1283,8 @@ MacOSWebAuthnService::GetAssertion(uint64_t aTransactionId,
                   std::move(clientDataHash), std::move(allowList),
                   std::move(allowListTransports), aBrowsingContextId);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void MacOSWebAuthnService::FinishGetAssertion(
@@ -1290,6 +1307,8 @@ void MacOSWebAuthnService::FinishGetAssertion(
        usedAppId = aUsedAppId, largeBlobValue = std::move(aLargeBlobValue),
        largeBlobWritten = aLargeBlobWritten, prfFirst = std::move(aPrfFirst),
        prfSecond = std::move(aPrfSecond)]() {
+        NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
         MOZ_ASSERT(NS_IsMainThread());
         if (self->mTransactionId.isNothing() ||
             self->mTransactionId.ref() != aTransactionId) {
@@ -1308,6 +1327,8 @@ void MacOSWebAuthnService::FinishGetAssertion(
         (void)self->mSignPromise->Resolve(result);
         self->mSignPromise = nullptr;
         self->ReleasePlatformResources();
+
+        NS_OBJC_END_TRY_ABORT_BLOCK;
       }));
 }
 
@@ -1326,12 +1347,16 @@ void MacOSWebAuthnService::ReleasePlatformResources() {
 
 NS_IMETHODIMP
 MacOSWebAuthnService::Reset() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MOZ_ASSERT(NS_IsMainThread());
   if (mAuthorizationController) {
     [mAuthorizationController cancel];
   }
   AbortTransaction(NS_ERROR_DOM_ABORT_ERR);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
@@ -1392,6 +1417,8 @@ NS_IMETHODIMP
 MacOSWebAuthnService::GetAutoFillEntriesForRpId(
     const nsAString& aRpId, const nsTArray<nsTArray<uint8_t>>& aAllowList,
     nsIWebAuthnAutoFillEntriesCallback* aCallback) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MOZ_ASSERT(NS_IsMainThread());
 
   // Apple's completion blocks aren't guaranteed to run on the main thread,
@@ -1446,6 +1473,8 @@ MacOSWebAuthnService::GetAutoFillEntriesForRpId(
       requestAuthorizationForPublicKeyCredentials:authorizationHandler];
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
