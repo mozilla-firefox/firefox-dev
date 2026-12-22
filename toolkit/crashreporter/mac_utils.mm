@@ -8,7 +8,7 @@
 #include "nsXPCOM.h"
 #include "mozilla/MacStringHelpers.h"
 
-void GetObjCExceptionInfo(void* inException, nsACString& outString) {
+static void AppendObjCExceptionInfo(void* inException, nsACString& outString) {
   NSException* e = (NSException*)inException;
 
   NSString* name = [e name];
@@ -24,4 +24,12 @@ void GetObjCExceptionInfo(void* inException, nsACString& outString) {
     outString.AppendPrintf("0x%lx\n", [address unsignedIntegerValue]);
   }
   outString.AppendLiteral("\n");
+}
+
+void GetObjCExceptionInfo(void* inException, nsACString& outString) {
+  @try {
+    AppendObjCExceptionInfo(inException, outString);
+  } @catch (NSException* aOther) {
+    outString.AppendLiteral("(failed to read the exception details)\n");
+  }
 }

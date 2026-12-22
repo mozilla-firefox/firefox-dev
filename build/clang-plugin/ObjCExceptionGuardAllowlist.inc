@@ -35,7 +35,6 @@ ALLOW("ipc/glue/MessagePump_mac.mm", "mozilla::ipc::MessagePumpForNonMainUIThrea
 ALLOW("netwerk/protocol/http/MicrosoftEntraSSOUtils.mm", "mozilla::net::AddMicrosoftEntraSSO")
 ALLOW("netwerk/system/mac/nsNetworkLinkService.mm", "nsNetworkLinkService::Init")
 ALLOW("security/manager/ssl/OSReauthenticatorDarwin.mm", "ReauthenticateUserMacOS")
-ALLOW("toolkit/crashreporter/mac_utils.mm", "GetObjCExceptionInfo")
 ALLOW("toolkit/mozapps/macos-frameworks/ChannelPrefsUtil.mm", "ChannelPrefsUtil::GetChannelPrefValue")
 ALLOW("toolkit/mozapps/update/updater/macos-frameworks/UpdateSettingsUtil.mm", "UpdateSettingsUtil::GetAcceptedMARChannelsValue")
 ALLOW("toolkit/mozapps/update/updater/progressui_osx.mm", "ShowProgressUI")
