@@ -826,16 +826,16 @@ bool nsXULPopupManager::ShowNativeMenuInternal(
     return false;
   }
 
-  // Hide the menu from our accessibility code so that we don't dispatch custom
-  // accessibility notifications which would conflict with the system ones.
-  aPopup->SetAttr(kNameSpaceID_None, nsGkAtoms::aria_hidden, u"true"_ns, true,
-                  IsKnownNewAttr::No);
-
   nsMenuPopupFrame* popupFrame = GetPopupFrameForContent(aPopup, true);
   if (!popupFrame) {
     // If there is no frame, we cannot show a native or a non-native menu.
     return true;
   }
+
+  // Hide the menu from our accessibility code so that we don't dispatch custom
+  // accessibility notifications which would conflict with the system ones.
+  aPopup->SetAttr(kNameSpaceID_None, nsGkAtoms::aria_hidden, u"true"_ns, true,
+                  IsKnownNewAttr::No);
 
   PendingPopup pendingPopup(aPopup, aTriggerEvent);
   nsCOMPtr<nsIContent> triggerContent = pendingPopup.GetTriggerContent();
@@ -845,29 +845,30 @@ bool nsXULPopupManager::ShowNativeMenuInternal(
   RefPtr<nsPresContext> presContext = popupFrame->PresContext();
   nsEventStatus status = FirePopupShowingEvent(pendingPopup, presContext);
 
-  if ((popupFrame = GetPopupFrameForContent(aPopup, true))) {
-    // if the event was cancelled, don't open the popup, reset its state back
-    // to closed and clear its trigger content.
-    if (status == nsEventStatus_eConsumeNoDefault) {
+  popupFrame = GetPopupFrameForContent(aPopup, true);
+  if (!popupFrame || status == nsEventStatus_eConsumeNoDefault) {
+    // The popup won't open, either because the event was cancelled or because
+    // the popupshowing handler destroyed its frame.
+    if (popupFrame) {
       popupFrame->SetPopupState(ePopupClosed);
       popupFrame->ClearTriggerContent();
       popupFrame->ClearAnchorContent();
-      return true;
     }
-
-    mNativeMenu = menu;
-
-    if (!aClickedFrame) {
-      aClickedFrame =
-          popupFrame->PresContext()->PresShell()->GetCurrentEventFrame();
-      if (!aClickedFrame) {
-        aClickedFrame = popupFrame->PresContext()->PresShell()->GetRootFrame();
-      }
-    }
-
-    aShowFn(menu, popupFrame, aClickedFrame);
+    aPopup->UnsetAttr(kNameSpaceID_None, nsGkAtoms::aria_hidden, true);
+    return true;
   }
 
+  mNativeMenu = menu;
+
+  if (!aClickedFrame) {
+    aClickedFrame =
+        popupFrame->PresContext()->PresShell()->GetCurrentEventFrame();
+    if (!aClickedFrame) {
+      aClickedFrame = popupFrame->PresContext()->PresShell()->GetRootFrame();
+    }
+  }
+
+  aShowFn(menu, popupFrame, aClickedFrame);
   return true;
 }
 
