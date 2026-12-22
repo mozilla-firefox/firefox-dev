@@ -15,6 +15,7 @@
 #include "nsServiceManagerUtils.h"
 #include "nsShellService.h"
 #include "nsString.h"
+#include "nsObjCExceptions.h"
 #include "nsURLHelper.h"
 #include "nsIDocShell.h"
 #include "nsILoadContext.h"
@@ -85,6 +86,8 @@ NS_IMETHODIMP
 nsMacShellService::SetDefaultBrowser(bool aForAllUsers) {
   // Note: We don't support aForAllUsers on Mac OS X.
 
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (@available(macOS 27.0, *)) {
     // macOS 27 raises a separate prompt for each LSSetDefault* call below
     // resulting in multiple default browser change confirmation prompts.
@@ -128,12 +131,16 @@ nsMacShellService::SetDefaultBrowser(bool aForAllUsers) {
   }
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsMacShellService::SetDesktopBackgroundFile(nsIFile* aFile, int32_t aPosition) {
   // Note: We don't support aPosition on OS X.
   (void)aPosition;
+
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
 
   nsCOMPtr<nsIObserverService> os(
       do_GetService("@mozilla.org/observer-service;1"));
@@ -143,6 +150,8 @@ nsMacShellService::SetDesktopBackgroundFile(nsIFile* aFile, int32_t aPosition) {
   SetDesktopImage(aFile);
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
@@ -338,6 +347,8 @@ NS_IMETHODIMP
 nsMacShellService::SetAsDefaultHandlerFor(
     const nsAString& aFileExtensionOrProtocol, JSContext* aCx,
     mozilla::dom::Promise** aPromise) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!NS_IsMainThread()) {
     return NS_ERROR_NOT_SAME_THREAD;
   }
@@ -406,20 +417,28 @@ nsMacShellService::SetAsDefaultHandlerFor(
 
   promise.forget(aPromise);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsMacShellService::IsDefaultHandlerFor(
     const nsAString& aFileExtensionOrProtocol, bool* aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NSURL* selfURL = [[NSBundle mainBundle] bundleURL];
   NSURL* defaultApp = DefaultApplicationForHandler(aFileExtensionOrProtocol);
   *aResult = selfURL && defaultApp && [defaultApp isEqual:selfURL];
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsMacShellService::IsDefaultHandlerAWebBrowserFor(
     const nsAString& aFileExtensionOrProtocol, bool* aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   *aResult = false;
 
   if (@available(macOS 12.0, *)) {
@@ -444,6 +463,8 @@ nsMacShellService::IsDefaultHandlerAWebBrowserFor(
   }
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // For OS versions >= 13.0 we use the newest available API (SMAppService)
@@ -478,6 +499,8 @@ static bool EnableLaunchOnLoginBefore13() {
 
 NS_IMETHODIMP
 nsMacShellService::EnableLaunchOnLogin(bool* aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (@available(macOS 13.0, *)) {
     *aResult = [[SMAppService mainAppService] registerAndReturnError:nil];
   } else {
@@ -485,6 +508,8 @@ nsMacShellService::EnableLaunchOnLogin(bool* aResult) {
   }
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 #define kLSSharesFileListEmptyOptions 0
@@ -555,16 +580,22 @@ static bool FindAndMaybeRemoveBundleBefore13(bool aAlsoRemove) {
 
 NS_IMETHODIMP
 nsMacShellService::DisableLaunchOnLogin(bool* aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (@available(macOS 13.0, *)) {
     *aResult = [[SMAppService mainAppService] unregisterAndReturnError:nil];
   } else {
     *aResult = FindAndMaybeRemoveBundleBefore13(true);
   }
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsMacShellService::GetLaunchOnLoginEnabled(bool* aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (@available(macOS 13.0, *)) {
     SMAppServiceStatus status = [[SMAppService mainAppService] status];
     *aResult = (status == SMAppServiceStatusEnabled);
@@ -572,4 +603,6 @@ nsMacShellService::GetLaunchOnLoginEnabled(bool* aResult) {
     *aResult = FindAndMaybeRemoveBundleBefore13(false);
   }
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

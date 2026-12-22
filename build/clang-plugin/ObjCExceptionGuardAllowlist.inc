@@ -7,15 +7,6 @@
 // add new entries.
 //
 // ALLOW("path relative to the top source directory", "qualified name")
-ALLOW("browser/components/migration/nsKeychainMigrationUtils.mm", "nsKeychainMigrationUtils::GetGenericPassword")
-ALLOW("browser/components/shell/nsMacShellService.mm", "nsMacShellService::DisableLaunchOnLogin")
-ALLOW("browser/components/shell/nsMacShellService.mm", "nsMacShellService::EnableLaunchOnLogin")
-ALLOW("browser/components/shell/nsMacShellService.mm", "nsMacShellService::GetLaunchOnLoginEnabled")
-ALLOW("browser/components/shell/nsMacShellService.mm", "nsMacShellService::IsDefaultHandlerAWebBrowserFor")
-ALLOW("browser/components/shell/nsMacShellService.mm", "nsMacShellService::IsDefaultHandlerFor")
-ALLOW("browser/components/shell/nsMacShellService.mm", "nsMacShellService::SetAsDefaultHandlerFor")
-ALLOW("browser/components/shell/nsMacShellService.mm", "nsMacShellService::SetDefaultBrowser")
-ALLOW("browser/components/shell/nsMacShellService.mm", "nsMacShellService::SetDesktopBackgroundFile")
 ALLOW("ipc/chromium/src/base/message_pump_mac.mm", "base::MessagePumpCFRunLoop::DoRun")
 ALLOW("ipc/chromium/src/base/message_pump_mac.mm", "base::MessagePumpCFRunLoopBase::RunDelayedWork")
 ALLOW("ipc/chromium/src/base/message_pump_mac.mm", "base::MessagePumpCFRunLoopBase::RunIdleWork")

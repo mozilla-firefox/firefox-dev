@@ -9,6 +9,7 @@
 #include "mozilla/Logging.h"
 
 #include "nsCocoaUtils.h"
+#include "nsObjCExceptions.h"
 #include "nsString.h"
 
 using namespace mozilla;
@@ -21,6 +22,8 @@ NS_IMETHODIMP
 nsKeychainMigrationUtils::GetGenericPassword(const nsACString& aServiceName,
                                              const nsACString& aAccountName,
                                              nsACString& aKey) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // To retrieve a secret, we create a CFDictionary of the form:
   // { class: generic password,
   //   service: the given service name
@@ -65,4 +68,6 @@ nsKeychainMigrationUtils::GetGenericPassword(const nsACString& aServiceName,
   }
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
