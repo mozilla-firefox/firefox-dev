@@ -39,6 +39,7 @@
 #include "NonParamInsideFunctionDeclChecker.h"
 #include "NonTrivialTypeInFfiChecker.h"
 #include "NoUsingNamespaceMozillaJavaChecker.h"
+#include "ObjCExceptionGuardChecker.h"
 #include "OverrideBaseCallChecker.h"
 #include "OverrideBaseCallUsageChecker.h"
 #include "ParamTraitsEnumChecker.h"

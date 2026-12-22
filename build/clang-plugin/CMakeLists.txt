@@ -75,6 +75,7 @@ set(PLUGIN_SOURCES
   NonTrivialTypeInFfiChecker.cpp
   NoPrincipalGetURI.cpp
   NoUsingNamespaceMozillaJavaChecker.cpp
+  ObjCExceptionGuardChecker.cpp
   OverrideBaseCallChecker.cpp
   OverrideBaseCallUsageChecker.cpp
   ParamTraitsEnumChecker.cpp

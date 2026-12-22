@@ -67,6 +67,11 @@ if CONFIG["OS_ARCH"] == "WINNT":
         "TestLoadLibraryUsage.cpp",
     ]
 
+if CONFIG["OS_ARCH"] == "Darwin":
+    SOURCES += [
+        "TestObjCExceptionGuard.mm",
+    ]
+
 if CONFIG["MOZ_BUILD_APP"] != "js":
     SOURCES += [
         "TestSupportsWeakPtrCycleCollection.cpp",
