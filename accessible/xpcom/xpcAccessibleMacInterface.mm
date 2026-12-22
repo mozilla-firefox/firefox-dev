@@ -30,11 +30,19 @@ NS_IMPL_ISUPPORTS(xpcAccessibleMacNSObjectWrapper,
 
 xpcAccessibleMacNSObjectWrapper::xpcAccessibleMacNSObjectWrapper(id aNativeObj)
     : mNativeObject(aNativeObj) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [mNativeObject retain];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 xpcAccessibleMacNSObjectWrapper::~xpcAccessibleMacNSObjectWrapper() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [mNativeObject release];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 id xpcAccessibleMacNSObjectWrapper::GetNativeObject() { return mNativeObject; }
@@ -46,7 +54,13 @@ NS_IMPL_ISUPPORTS_INHERITED(xpcAccessibleMacInterface,
                             nsIAccessibleMacInterface)
 
 xpcAccessibleMacInterface::xpcAccessibleMacInterface(Accessible* aObj)
-    : xpcAccessibleMacNSObjectWrapper(GetNativeFromGeckoAccessible(aObj)) {}
+    : xpcAccessibleMacNSObjectWrapper([aObj]() -> id {
+        NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
+        return GetNativeFromGeckoAccessible(aObj);
+
+        NS_OBJC_END_TRY_ABORT_BLOCK;
+      }()) {}
 
 static BOOL IsNativeObjectAvailable(id aObj) {
   if (!aObj) {
@@ -141,6 +155,8 @@ xpcAccessibleMacInterface::GetActionNames(nsTArray<nsString>& aActionNames) {
 NS_IMETHODIMP
 xpcAccessibleMacInterface::GetActionDescription(const nsAString& aActionName,
                                                 nsAString& aDescription) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   aDescription.Truncate();
 
   if (!IsNativeObjectAvailable(mNativeObject)) {
@@ -166,6 +182,8 @@ xpcAccessibleMacInterface::GetActionDescription(const nsAString& aActionName,
   nsCocoaUtils::GetStringForNSString(description, aDescription);
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
@@ -217,6 +235,8 @@ xpcAccessibleMacInterface::GetAttributeValue(const nsAString& aAttributeName,
 NS_IMETHODIMP
 xpcAccessibleMacInterface::IsAttributeSettable(const nsAString& aAttributeName,
                                                bool* aIsSettable) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NS_ENSURE_ARG_POINTER(aIsSettable);
 
   NSString* attribName = nsCocoaUtils::ToNSString(aAttributeName);
@@ -227,12 +247,16 @@ xpcAccessibleMacInterface::IsAttributeSettable(const nsAString& aAttributeName,
   }
 
   return NS_ERROR_NOT_IMPLEMENTED;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 xpcAccessibleMacInterface::SetAttributeValue(const nsAString& aAttributeName,
                                              JS::HandleValue aAttributeValue,
                                              JSContext* aCx) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsresult rv = NS_OK;
   id obj = JsValueToNSObject(aAttributeValue, aCx, &rv);
   NS_ENSURE_SUCCESS(rv, rv);
@@ -246,12 +270,16 @@ xpcAccessibleMacInterface::SetAttributeValue(const nsAString& aAttributeName,
   }
 
   return NS_ERROR_NOT_IMPLEMENTED;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 xpcAccessibleMacInterface::GetParameterizedAttributeValue(
     const nsAString& aAttributeName, JS::HandleValue aParameter, JSContext* aCx,
     JS::MutableHandleValue aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsresult rv = NS_OK;
   id paramObj = JsValueToNSObject(aParameter, aCx, &rv);
   NS_ENSURE_SUCCESS(rv, rv);
@@ -260,15 +288,21 @@ xpcAccessibleMacInterface::GetParameterizedAttributeValue(
   return NSObjectToJsValue([mNativeObject accessibilityAttributeValue:attribName
                                                          forParameter:paramObj],
                            aCx, aResult);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool xpcAccessibleMacInterface::SupportsSelector(SEL aSelector) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // return true if we have this selector, and if isAccessibilitySelectorAllowed
   // is implemented too whether it is "allowed".
   return [mNativeObject respondsToSelector:aSelector] &&
          (![mNativeObject respondsToSelector:@selector
                           (isAccessibilitySelectorAllowed:selector:)] ||
           [mNativeObject isAccessibilitySelectorAllowed:aSelector]);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult xpcAccessibleMacInterface::NSObjectToJsValue(
@@ -622,21 +656,33 @@ xpcAccessibleMacEvent::xpcAccessibleMacEvent(id aNativeObj, id aData)
 }
 
 xpcAccessibleMacEvent::~xpcAccessibleMacEvent() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [mNativeObject release];
   [mData release];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 xpcAccessibleMacEvent::GetMacIface(nsIAccessibleMacInterface** aMacIface) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   RefPtr<xpcAccessibleMacInterface> macIface =
       new xpcAccessibleMacInterface(mNativeObject);
   macIface.forget(aMacIface);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 xpcAccessibleMacEvent::GetData(JSContext* aCx, JS::MutableHandleValue aData) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   return xpcAccessibleMacInterface::NSObjectToJsValue(mData, aCx, aData);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void xpcAccessibleMacEvent::FireEvent(id aNativeObj, id aNotification,

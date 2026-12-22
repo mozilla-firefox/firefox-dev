@@ -124,6 +124,8 @@ Class AccessibleWrap::GetNativeType() {
 // after this point the object might still be around (because some 3rd party
 // still has a ref to it), but it is in fact 'dead'.
 void AccessibleWrap::Shutdown() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // this ensure we will not try to re-create the native object.
   mNativeInited = true;
 
@@ -135,6 +137,8 @@ void AccessibleWrap::Shutdown() {
   }
 
   LocalAccessible::Shutdown();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult AccessibleWrap::HandleAccEvent(AccEvent* aEvent) {

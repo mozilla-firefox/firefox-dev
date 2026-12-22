@@ -27,6 +27,8 @@ RotorRule::RotorRule(const nsString& aSearchText)
     : mDirectDescendantsFrom(nullptr), mSearchText(aSearchText) {}
 
 uint16_t RotorRule::Match(Accessible* aAcc) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   uint16_t result = nsIAccessibleTraversalRule::FILTER_IGNORE;
 
   if (nsAccUtils::MustPrune(aAcc)) {
@@ -78,6 +80,8 @@ uint16_t RotorRule::Match(Accessible* aAcc) {
   }
 
   return result;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Rotor Role Rule
@@ -122,6 +126,8 @@ RotorMacRoleRule::RotorMacRoleRule(NSString* aMacRole,
 RotorMacRoleRule::~RotorMacRoleRule() { [mMacRole release]; }
 
 uint16_t RotorMacRoleRule::Match(Accessible* aAcc) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   uint16_t result = RotorRule::Match(aAcc);
 
   // if a match was found in the base-class's Match function,
@@ -136,6 +142,8 @@ uint16_t RotorMacRoleRule::Match(Accessible* aAcc) {
   }
 
   return result;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Rotor Control Rule
@@ -245,6 +253,8 @@ RotorLinkRule::RotorLinkRule(const nsString& aSearchText)
     : RotorRule(aSearchText) {};
 
 uint16_t RotorLinkRule::Match(Accessible* aAcc) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   uint16_t result = RotorRule::Match(aAcc);
 
   // if a match was found in the base-class's Match function,
@@ -259,6 +269,8 @@ uint16_t RotorLinkRule::Match(Accessible* aAcc) {
   }
 
   return result;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 RotorVisitedLinkRule::RotorVisitedLinkRule(const nsString& aSearchText)
@@ -269,6 +281,8 @@ RotorVisitedLinkRule::RotorVisitedLinkRule(Accessible* aDirectDescendantsFrom,
     : RotorLinkRule(aDirectDescendantsFrom, aSearchText) {}
 
 uint16_t RotorVisitedLinkRule::Match(Accessible* aAcc) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   uint16_t result = RotorLinkRule::Match(aAcc);
 
   if (result & nsIAccessibleTraversalRule::FILTER_MATCH) {
@@ -279,6 +293,8 @@ uint16_t RotorVisitedLinkRule::Match(Accessible* aAcc) {
   }
 
   return result;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 RotorUnvisitedLinkRule::RotorUnvisitedLinkRule(const nsString& aSearchText)
@@ -289,6 +305,8 @@ RotorUnvisitedLinkRule::RotorUnvisitedLinkRule(
     : RotorLinkRule(aDirectDescendantsFrom, aSearchText) {}
 
 uint16_t RotorUnvisitedLinkRule::Match(Accessible* aAcc) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   uint16_t result = RotorLinkRule::Match(aAcc);
 
   if (result & nsIAccessibleTraversalRule::FILTER_MATCH) {
@@ -299,6 +317,8 @@ uint16_t RotorUnvisitedLinkRule::Match(Accessible* aAcc) {
   }
 
   return result;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Match Not Rule
@@ -313,6 +333,8 @@ RotorNotMacRoleRule::RotorNotMacRoleRule(NSString* aMacRole,
     : RotorMacRoleRule(aMacRole, aSearchText) {}
 
 uint16_t RotorNotMacRoleRule::Match(Accessible* aAcc) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   uint16_t result = RotorRule::Match(aAcc);
 
   // if a match was found in the base-class's Match function,
@@ -326,6 +348,8 @@ uint16_t RotorNotMacRoleRule::Match(Accessible* aAcc) {
     }
   }
   return result;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Rotor Static Text Rule
@@ -338,6 +362,8 @@ RotorStaticTextRule::RotorStaticTextRule(const nsString& aSearchText)
     : RotorRule(aSearchText) {};
 
 uint16_t RotorStaticTextRule::Match(Accessible* aAcc) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   uint16_t result = RotorRule::Match(aAcc);
 
   // if a match was found in the base-class's Match function,
@@ -352,6 +378,8 @@ uint16_t RotorStaticTextRule::Match(Accessible* aAcc) {
   }
 
   return result;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Rotor Heading Level Rule
@@ -385,6 +413,8 @@ uint16_t RotorHeadingLevelRule::Match(Accessible* aAcc) {
 }
 
 uint16_t RotorLiveRegionRule::Match(Accessible* aAcc) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   uint16_t result = RotorRule::Match(aAcc);
 
   if ((result & nsIAccessibleTraversalRule::FILTER_MATCH)) {
@@ -394,6 +424,8 @@ uint16_t RotorLiveRegionRule::Match(Accessible* aAcc) {
     }
   }
   return result;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Rotor Focusable Rule

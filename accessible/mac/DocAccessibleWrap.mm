@@ -8,6 +8,7 @@
 #include "ARIAMap.h"
 #include "DocAccessible-inl.h"
 #include "nsAccUtils.h"
+#include "nsObjCExceptions.h"
 
 #import "mozAccessible.h"
 #import "MOXTextMarkerDelegate.h"
@@ -20,8 +21,12 @@ DocAccessibleWrap::DocAccessibleWrap(dom::Document* aDocument,
     : DocAccessible(aDocument, aPresShell) {}
 
 void DocAccessibleWrap::Shutdown() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [MOXTextMarkerDelegate destroyForDoc:this];
   DocAccessible::Shutdown();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 DocAccessibleWrap::~DocAccessibleWrap() = default;

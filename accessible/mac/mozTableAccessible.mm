@@ -389,6 +389,8 @@ using namespace mozilla::a11y;
 class OutlineRule : public PivotRule {
  public:
   uint16_t Match(Accessible* aAcc) override {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
     uint16_t result = nsIAccessibleTraversalRule::FILTER_IGNORE;
 
     if (nsAccUtils::MustPrune(aAcc)) {
@@ -408,6 +410,8 @@ class OutlineRule : public PivotRule {
     }
 
     return result;
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
   }
 };
 

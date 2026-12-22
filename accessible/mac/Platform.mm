@@ -47,6 +47,8 @@ void PlatformInit() {}
 void PlatformShutdown() {}
 
 void ProxyCreated(RemoteAccessible* aProxy) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (aProxy->Role() == roles::WHITESPACE) {
     // We don't create a native object if we're child of a "flat" accessible;
     // for example, on OS X buttons shouldn't have any children, because that
@@ -75,9 +77,13 @@ void ProxyCreated(RemoteAccessible* aProxy) {
 
   mozAccessible* mozWrapper = [[type alloc] initWithAccessible:aProxy];
   aProxy->SetWrapper(reinterpret_cast<uintptr_t>(mozWrapper));
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void ProxyDestroyed(RemoteAccessible* aProxy) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozAccessible* wrapper = GetNativeFromGeckoAccessible(aProxy);
   [wrapper expire];
   [wrapper release];
@@ -86,9 +92,13 @@ void ProxyDestroyed(RemoteAccessible* aProxy) {
   if (aProxy->IsDoc()) {
     [MOXTextMarkerDelegate destroyForDoc:aProxy];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void PlatformEvent(Accessible* aTarget, uint32_t aEventType) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // Ignore event that we don't escape below, they aren't yet supported.
   if (aEventType != nsIAccessibleEvent::EVENT_ALERT &&
       aEventType != nsIAccessibleEvent::EVENT_VALUE_CHANGE &&
@@ -109,23 +119,35 @@ void PlatformEvent(Accessible* aTarget, uint32_t aEventType) {
   if (wrapper) {
     [wrapper handleAccessibleEvent:aEventType];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void PlatformStateChangeEvent(Accessible* aTarget, uint64_t aState,
                               bool aEnabled) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozAccessible* wrapper = GetNativeFromGeckoAccessible(aTarget);
   if (wrapper) {
     [wrapper stateChanged:aState isEnabled:aEnabled];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void PlatformFocusEvent(Accessible* aTarget) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mozAccessible* wrapper = GetNativeFromGeckoAccessible(aTarget)) {
     [wrapper handleAccessibleEvent:nsIAccessibleEvent::EVENT_FOCUS];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void PlatformFocusedAccLocationChanged(Accessible* aFocusedAcc) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // XXX: This function is called when CacheDomain::Viewport is updated on the
   // document and the focused acc's bounds have changed. We redirect here
   // instead of doing this work in maybeFireUAZoomChangeFocusEvent because
@@ -137,6 +159,8 @@ void PlatformFocusedAccLocationChanged(Accessible* aFocusedAcc) {
                         : kUAZoomFocusTypeOther;
     [nativeFocused maybeFireUAZoomChangeFocusEvent:focusType];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool PlatformShouldTrackFocusedAccLocation() {
@@ -152,6 +176,8 @@ bool PlatformShouldTrackFocusedAccLocation() {
 void PlatformCaretMoveEvent(Accessible* aTarget, int32_t aOffset,
                             bool aIsSelectionCollapsed, int32_t aGranularity,
                             bool aFromUser) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozAccessible* wrapper = GetNativeFromGeckoAccessible(aTarget);
   MOXTextMarkerDelegate* delegate = [MOXTextMarkerDelegate
       getOrCreateForDoc:nsAccUtils::DocumentFor(aTarget)];
@@ -170,11 +196,15 @@ void PlatformCaretMoveEvent(Accessible* aTarget, int32_t aOffset,
           handleAccessibleEvent:nsIAccessibleEvent::EVENT_TEXT_CARET_MOVED];
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void PlatformTextChangeEvent(Accessible* aTarget, const nsAString& aStr,
                              int32_t aStart, uint32_t aLen, bool aIsInsert,
                              bool aFromUser) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozAccessible* wrapper = GetNativeFromGeckoAccessible(aTarget);
   if (wrapper) {
     if (mozAccessible* editable = [wrapper moxEditableAncestor]) {
@@ -186,28 +216,40 @@ void PlatformTextChangeEvent(Accessible* aTarget, const nsAString& aStr,
       [wrapper maybePostValidationErrorChanged];
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void PlatformShowHideEvent(Accessible* aTarget, Accessible* aParent,
                            bool aIsInsert, bool aFromUser) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozAccessible* wrapper = GetNativeFromGeckoAccessible(aTarget);
   if (wrapper) {
     [wrapper
         handleAccessibleEvent:(aIsInsert ? nsIAccessibleEvent::EVENT_SHOW
                                          : nsIAccessibleEvent::EVENT_HIDE)];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void PlatformSelectionEvent(Accessible* aTarget, Accessible* aWidget,
                             uint32_t aEventType) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozAccessible* wrapper = GetNativeFromGeckoAccessible(aWidget);
   if (wrapper) {
     [wrapper handleAccessibleEvent:aEventType];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void PlatformTextSelectionChangeEvent(Accessible* aTarget,
                                       const nsTArray<TextRange>& aSelection) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (aSelection.Length()) {
     MOXTextMarkerDelegate* delegate = [MOXTextMarkerDelegate
         getOrCreateForDoc:nsAccUtils::DocumentFor(aTarget)];
@@ -223,23 +265,33 @@ void PlatformTextSelectionChangeEvent(Accessible* aTarget,
     [wrapper
         handleAccessibleEvent:nsIAccessibleEvent::EVENT_TEXT_SELECTION_CHANGED];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void PlatformRoleChangedEvent(Accessible* aTarget, const a11y::role& aRole,
                               uint8_t aRoleMapEntryIndex) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mozAccessible* wrapper = GetNativeFromGeckoAccessible(aTarget)) {
     [wrapper handleRoleChanged:aRole];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void PlatformAnnouncementEvent(Accessible* aTarget,
                                const nsAString& aAnnouncement,
                                uint16_t aPriority) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozAccessible* wrapper = GetNativeFromGeckoAccessible(aTarget);
   if (wrapper) {
     [wrapper handleAnnouncementEvent:nsCocoaUtils::ToNSString(aAnnouncement)
                             priority:aPriority];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // This enum lists possible assistive technology clients. It's intended for use
@@ -367,6 +419,8 @@ constexpr const char* GetStringForClient(Client aClient) {
 }
 
 uint64_t GetCacheDomainsForKnownClients(uint64_t aCacheDomains) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   auto [clients, _] = GetClients();
   // We expect VoiceOver will require all information we have.
   if (clients.contains(Client::VoiceOver)) {
@@ -389,9 +443,13 @@ uint64_t GetCacheDomainsForKnownClients(uint64_t aCacheDomains) {
     return CacheDomain::All;
   }
   return aCacheDomains;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void GetHumanReadableInstantiatorStr(nsAString& aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   auto [clients, _] = GetClients();
   nsAutoString result;
   for (Client client : clients) {
@@ -401,6 +459,8 @@ void GetHumanReadableInstantiatorStr(nsAString& aResult) {
     result.AppendASCII(GetStringForClient(client));
   }
   aResult = result;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 static void EnableA11y() {
