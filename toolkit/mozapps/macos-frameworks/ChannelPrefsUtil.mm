@@ -7,9 +7,12 @@
 #include "ChannelPrefsUtil.h"
 
 #include "nsCocoaUtils.h"
+#include "nsObjCExceptions.h"
 
 /* static */
 bool ChannelPrefsUtil::GetChannelPrefValue(nsACString& aValue) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // `ChannelPrefsGetChannel` is resolved at runtime and requires
   // the ChannelPrefs framework to be loaded.
   if (ChannelPrefsGetChannel) {
@@ -20,4 +23,6 @@ bool ChannelPrefsUtil::GetChannelPrefValue(nsACString& aValue) {
   }
 
   return false;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

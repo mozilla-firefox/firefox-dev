@@ -4,15 +4,21 @@
 
 #import "UpdateSettings/UpdateSettings.h"
 
+#include <stdlib.h>
+
 #include "UpdateSettingsUtil.h"
 
 /* static */
 std::optional<std::string> UpdateSettingsUtil::GetAcceptedMARChannelsValue() {
-  // `UpdateSettingsGetAcceptedMARChannels` is resolved at runtime and requires
-  // the UpdateSettings framework to be loaded.
-  if (UpdateSettingsGetAcceptedMARChannels) {
-    NSString* marChannels = UpdateSettingsGetAcceptedMARChannels();
-    return [marChannels UTF8String];
+  @try {
+    // `UpdateSettingsGetAcceptedMARChannels` is resolved at runtime and
+    // requires the UpdateSettings framework to be loaded.
+    if (UpdateSettingsGetAcceptedMARChannels) {
+      NSString* marChannels = UpdateSettingsGetAcceptedMARChannels();
+      return [marChannels UTF8String];
+    }
+    return {};
+  } @catch (NSException* e) {
+    abort();
   }
-  return {};
 }

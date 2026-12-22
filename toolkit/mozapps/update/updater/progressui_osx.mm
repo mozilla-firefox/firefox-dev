@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #import <Cocoa/Cocoa.h>
+#include <stdlib.h>
 #include <unistd.h>
 #include "mozilla/Sprintf.h"
 #include "progressui.h"
@@ -116,11 +117,15 @@ int ShowProgressUI(bool indeterminate) {
   }
 
   sIndeterminate = indeterminate;
-  [NSApplication sharedApplication];
-  [[NSBundle mainBundle] loadNibNamed:@"MainMenu"
-                                owner:NSApp
-                      topLevelObjects:nil];
-  [NSApp run];
+  @try {
+    [NSApplication sharedApplication];
+    [[NSBundle mainBundle] loadNibNamed:@"MainMenu"
+                                  owner:NSApp
+                        topLevelObjects:nil];
+    [NSApp run];
+  } @catch (NSException* e) {
+    abort();
+  }
 
   return 0;
 }
