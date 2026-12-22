@@ -22,8 +22,12 @@ nsBidiKeyboard::~nsBidiKeyboard() {}
 NS_IMETHODIMP nsBidiKeyboard::Reset() { return NS_OK; }
 
 NS_IMETHODIMP nsBidiKeyboard::IsLangRTL(bool* aIsRTL) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   *aIsRTL = TISInputSourceWrapper::CurrentInputSource().IsForRTLLanguage();
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP nsBidiKeyboard::GetHaveBidiKeyboards(bool* aResult) {

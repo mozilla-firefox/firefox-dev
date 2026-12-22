@@ -99,13 +99,19 @@ MediaHardwareKeysEventSourceMacMediaCenter::
 
 MediaHardwareKeysEventSourceMacMediaCenter::
     ~MediaHardwareKeysEventSourceMacMediaCenter() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   LOG("Destroy MediaHardwareKeysEventSourceMacMediaCenter");
   EndListeningForEvents();
   MPNowPlayingInfoCenter* center = [MPNowPlayingInfoCenter defaultCenter];
   center.playbackState = MPNowPlayingPlaybackStateStopped;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void MediaHardwareKeysEventSourceMacMediaCenter::BeginListeningForEvents() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MPNowPlayingInfoCenter* center = [MPNowPlayingInfoCenter defaultCenter];
   center.playbackState = MPNowPlayingPlaybackStatePlaying;
   MPRemoteCommandCenter* commandCenter =
@@ -124,9 +130,13 @@ void MediaHardwareKeysEventSourceMacMediaCenter::BeginListeningForEvents() {
   commandCenter.changePlaybackPositionCommand.enabled = false;
   [commandCenter.changePlaybackPositionCommand
       addTargetWithHandler:mChangePlaybackPositionHandler];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void MediaHardwareKeysEventSourceMacMediaCenter::EndListeningForEvents() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MPNowPlayingInfoCenter* center = [MPNowPlayingInfoCenter defaultCenter];
   center.playbackState = MPNowPlayingPlaybackStatePaused;
   center.nowPlayingInfo = nil;
@@ -144,6 +154,8 @@ void MediaHardwareKeysEventSourceMacMediaCenter::EndListeningForEvents() {
   [commandCenter.pauseCommand removeTarget:nil];
   commandCenter.changePlaybackPositionCommand.enabled = false;
   [commandCenter.changePlaybackPositionCommand removeTarget:nil];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool MediaHardwareKeysEventSourceMacMediaCenter::Open() {
@@ -175,6 +187,8 @@ void MediaHardwareKeysEventSourceMacMediaCenter::HandleEvent(
 
 void MediaHardwareKeysEventSourceMacMediaCenter::SetPlaybackState(
     MediaSessionPlaybackState aState) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MPNowPlayingInfoCenter* center = [MPNowPlayingInfoCenter defaultCenter];
   if (aState == MediaSessionPlaybackState::Playing) {
     center.playbackState = MPNowPlayingPlaybackStatePlaying;
@@ -184,10 +198,14 @@ void MediaHardwareKeysEventSourceMacMediaCenter::SetPlaybackState(
     center.playbackState = MPNowPlayingPlaybackStateStopped;
   }
   MediaControlKeySource::SetPlaybackState(aState);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void MediaHardwareKeysEventSourceMacMediaCenter::SetMediaMetadata(
     const MediaMetadataBase& aMetadata) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MOZ_ASSERT(NS_IsMainThread());
   mMediaMetadata = aMetadata;
 
@@ -253,10 +271,14 @@ void MediaHardwareKeysEventSourceMacMediaCenter::SetMediaMetadata(
   // aware that checking `nowPlayingInfo` immediately after setting it might not
   // yield the expected result.
   center.nowPlayingInfo = nowPlayingInfo;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void MediaHardwareKeysEventSourceMacMediaCenter::SetSupportedMediaKeys(
     const MediaKeysArray& aSupportedKeys) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   uint32_t supportedKeys = 0;
   for (const MediaControlKey& key : aSupportedKeys) {
     supportedKeys |= GetMediaKeyMask(key);
@@ -276,10 +298,14 @@ void MediaHardwareKeysEventSourceMacMediaCenter::SetSupportedMediaKeys(
       (bool)(supportedKeys & GetMediaKeyMask(MediaControlKey::Pause));
   commandCenter.changePlaybackPositionCommand.enabled =
       (bool)(supportedKeys & GetMediaKeyMask(MediaControlKey::Seekto));
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void MediaHardwareKeysEventSourceMacMediaCenter::SetPositionState(
     const Maybe<PositionState>& aState) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MPNowPlayingInfoCenter* center = [MPNowPlayingInfoCenter defaultCenter];
   NSDictionary* currentInfo = center.nowPlayingInfo;
   if (!currentInfo && aState.isNothing()) {
@@ -303,6 +329,8 @@ void MediaHardwareKeysEventSourceMacMediaCenter::SetPositionState(
     [nowPlayingInfo removeObjectForKey:MPNowPlayingInfoPropertyPlaybackRate];
   }
   center.nowPlayingInfo = nowPlayingInfo;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace widget

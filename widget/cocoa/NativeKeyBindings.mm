@@ -199,6 +199,8 @@ void NativeKeyBindings::Init(NativeKeyBindingsType aType) {
 void NativeKeyBindings::GetEditCommands(const WidgetKeyboardEvent& aEvent,
                                         const Maybe<WritingMode>& aWritingMode,
                                         nsTArray<CommandInt>& aCommands) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MOZ_ASSERT(!aEvent.mFlags.mIsSynthesizedForTests);
   MOZ_ASSERT(aCommands.IsEmpty());
 
@@ -286,6 +288,8 @@ void NativeKeyBindings::GetEditCommands(const WidgetKeyboardEvent& aEvent,
   }
 
   LogEditCommands(aCommands, "NativeKeyBindings::GetEditCommands");
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void NativeKeyBindings::AppendEditCommandsForSelector(

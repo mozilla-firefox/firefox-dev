@@ -3270,6 +3270,8 @@ void IMEInputHandler::InitStaticMembers() {
 void IMEInputHandler::OnCurrentTextInputSourceChange(
     CFNotificationCenterRef aCenter, void* aObserver, CFStringRef aName,
     const void* aObject, CFDictionaryRef aUserInfo) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // Cache the latest IME opened mode to sLatestIMEOpenedModeInputSourceID.
   TISInputSourceWrapper tis;
   tis.InitByCurrentInputSource();
@@ -3362,6 +3364,8 @@ void IMEInputHandler::OnCurrentTextInputSourceChange(
     WidgetUtils::SendBidiKeyboardInfoToContent();
     sCachedIsForRTLLanguage = tis.IsForRTLLanguage();
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // static
@@ -3508,6 +3512,8 @@ IMEInputHandler::WillDispatchKeyboardEvent(
     TextEventDispatcher* aTextEventDispatcher,
     WidgetKeyboardEvent& aKeyboardEvent, uint32_t aIndexOfKeypress,
     void* aData) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // If the keyboard event is not caused by a native key event, we can do
   // nothing here.
   if (!aData) {
@@ -3549,6 +3555,8 @@ IMEInputHandler::WillDispatchKeyboardEvent(
     aKeyboardEvent.mModifiers &=
         ~(MODIFIER_CONTROL | MODIFIER_ALT | MODIFIER_META);
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void IMEInputHandler::NotifyIMEOfFocusChangeInGecko() {
@@ -5309,6 +5317,8 @@ void IMEInputHandler::ShowTextSubstitutionPanel() {
   // We won't get text rect of non-composition string on e10s. So we get caret
   // rect instead.
   NSRect rect = [&]() {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
     CheckedUint32 offset(mCandidatedTextSubstitutionResult.range.location);
     offset += mCandidatedTextSubstitutionResult.range.length;
     if (!offset.isValid()) [[unlikely]] {
@@ -5321,6 +5331,8 @@ void IMEInputHandler::ShowTextSubstitutionPanel() {
     }
     return nsCocoaUtils::DevPixelsToCocoaPoints(queryCaretRectResult->mRect,
                                                 mWidget->BackingScaleFactor());
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
   }();
 
   if (Destroyed()) [[unlikely]] {

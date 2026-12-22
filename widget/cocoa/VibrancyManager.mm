@@ -79,7 +79,11 @@ static NSVisualEffectBlendingMode VisualEffectBlendingModeForVibrancyType(
 @end
 
 static void PrefChanged(const char* aPref, void* aClosure) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   static_cast<VibrancyManager*>(aClosure)->PrefChanged();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 static constexpr nsLiteralCString kObservedPrefs[] = {

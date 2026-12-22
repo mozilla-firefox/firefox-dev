@@ -14,6 +14,7 @@
 #include "mozilla/widget/TextRecognition.h"
 #include "nsClipboard.h"
 #include "nsCocoaUtils.h"
+#include "nsObjCExceptions.h"
 
 namespace mozilla::widget {
 
@@ -42,9 +43,15 @@ auto TextRecognition::DoFindText(gfx::DataSourceSurface& aSurface,
       NS_NewRunnableFunction(
           __func__,
           [promise, imageRef, recognitionLanguages] {
+            NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
             auto unrefImage = MakeScopeExit([&] {
+              NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
               ::CGImageRelease(imageRef);
               [recognitionLanguages release];
+
+              NS_OBJC_END_TRY_ABORT_BLOCK;
             });
 
             dom::TextRecognitionResult result;
@@ -111,6 +118,8 @@ auto TextRecognition::DoFindText(gfx::DataSourceSurface& aSurface,
             } else {
               promise->Resolve(std::move(result), __func__);
             }
+
+            NS_OBJC_END_TRY_ABORT_BLOCK;
           }),
       NS_DISPATCH_EVENT_MAY_BLOCK);
   return promise;

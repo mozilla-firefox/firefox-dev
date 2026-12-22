@@ -38,6 +38,8 @@ nsresult HeadlessKeyBindings::AttachNativeKeyEvent(
 void HeadlessKeyBindings::GetEditCommands(
     NativeKeyBindingsType aType, const WidgetKeyboardEvent& aEvent,
     const Maybe<WritingMode>& aWritingMode, nsTArray<CommandInt>& aCommands) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // Convert the widget keyboard into a cocoa event so it can be translated
   // into commands in the NativeKeyBindings.
   WidgetKeyboardEvent modifiedEvent(aEvent);
@@ -46,6 +48,8 @@ void HeadlessKeyBindings::GetEditCommands(
 
   NativeKeyBindings* keyBindings = NativeKeyBindings::GetInstance(aType);
   keyBindings->GetEditCommands(modifiedEvent, aWritingMode, aCommands);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace widget

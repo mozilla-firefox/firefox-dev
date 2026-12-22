@@ -515,6 +515,8 @@ nsDragSession::UpdateDragImage(nsINode* aImage, int32_t aImageX,
 
 NS_IMETHODIMP
 nsDragSession::DragMoved(int32_t aX, int32_t aY) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NSPoint point = NSMakePoint(aX, aY);
   point.y = nsCocoaUtils::FlippedScreenY(point.y);
 
@@ -573,6 +575,8 @@ nsDragSession::DragMoved(int32_t aX, int32_t aY) {
   }
 
   return nsBaseDragSession::DragMoved(devPoint.x, devPoint.y);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult nsDragSession::EndDragSessionImpl(bool aDoneDrag,

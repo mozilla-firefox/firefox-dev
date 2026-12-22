@@ -812,6 +812,8 @@ extern "C" EventAttributes GetEventAttributes(EventRef inEvent);
 //
 // protected virtual
 bool nsAppShell::ProcessNextNativeEvent(bool aMayWait) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   bool moreEvents = false;
 
   NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
@@ -965,6 +967,8 @@ bool nsAppShell::ProcessNextNativeEvent(bool aMayWait) {
   }
 
   return moreEvents;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Attempt to work around bug 1801419 by loading and initializing the
@@ -1013,6 +1017,8 @@ static void PinSidecarCoreTextCStringSections() {
 // public
 NS_IMETHODIMP
 nsAppShell::Run(void) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NS_ASSERTION(!mStarted, "nsAppShell::Run() called multiple times");
   if (mStarted || mTerminated) return NS_OK;
 
@@ -1040,6 +1046,8 @@ nsAppShell::Run(void) {
   }
 
   return rv;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP

@@ -182,6 +182,8 @@ nsMacDockSupport::GetBadgeText(nsAString& aBadgeText) {
 NS_IMETHODIMP
 nsMacDockSupport::SetBadgeImage(imgIContainer* aImage,
                                 nsISVGPaintContext* aPaintContext) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!aImage) {
     mHasBadgeImage = false;
     if (mDockBadgeView) {
@@ -216,6 +218,8 @@ nsMacDockSupport::SetBadgeImage(imgIContainer* aImage,
   return UpdateDockTile();
 
   NS_OBJC_END_TRY_BLOCK_RETURN(NS_ERROR_FAILURE)
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP

@@ -61,6 +61,8 @@ static int intAtStringIndex(NSArray* array, int index) {
 }
 
 void nsCocoaFeatures::GetSystemVersion(int& major, int& minor, int& bugfix) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   major = minor = bugfix = 0;
 
   NSString* versionString =
@@ -84,6 +86,8 @@ void nsCocoaFeatures::GetSystemVersion(int& major, int& minor, int& bugfix) {
       }
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 int32_t nsCocoaFeatures::GetVersion(int32_t aMajor, int32_t aMinor,

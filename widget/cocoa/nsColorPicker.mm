@@ -108,19 +108,27 @@ static unsigned int HexStrToInt(NSString* str) {
 NS_IMPL_ISUPPORTS(nsColorPicker, nsIColorPicker)
 
 nsColorPicker::~nsColorPicker() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mColorPanelWrapper) {
     [mColorPanelWrapper close];
     [mColorPanelWrapper release];
     mColorPanelWrapper = nullptr;
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // TODO(bug 1805397): Implement default colors
 nsresult nsColorPicker::InitNative(const nsTArray<nsString>& aDefaultColors) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MOZ_ASSERT(NS_IsMainThread(),
              "Color pickers can only be opened from main thread currently");
   mColorPanelWrapper = [[NSColorPanelWrapper alloc] initWithPicker:this];
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 /* static */ NSColor* nsColorPicker::GetNSColorFromHexString(
@@ -150,12 +158,16 @@ nsresult nsColorPicker::InitNative(const nsTArray<nsString>& aDefaultColors) {
 }
 
 nsresult nsColorPicker::OpenNative() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [mColorPanelWrapper open:GetNSColorFromHexString(mInitialColor)
                      title:nsCocoaUtils::ToNSString(mTitle)];
 
   NS_ADDREF_THIS();
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsColorPicker::Update(NSColor* aColor) {

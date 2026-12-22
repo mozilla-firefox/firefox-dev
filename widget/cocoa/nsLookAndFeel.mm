@@ -36,7 +36,11 @@ using namespace mozilla;
 @end
 
 nsLookAndFeel::nsLookAndFeel() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [MOZLookAndFeelDynamicChangeObserver startObserving];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsLookAndFeel::~nsLookAndFeel() = default;
@@ -600,6 +604,8 @@ bool nsLookAndFeel::NativeGetFont(FontID aID, nsString& aFontName,
 }
 
 void nsLookAndFeel::RecordAccessibilityTelemetry() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if ([[NSWorkspace sharedWorkspace]
           respondsToSelector:@selector
           (accessibilityDisplayShouldInvertColors)]) {
@@ -607,9 +613,13 @@ void nsLookAndFeel::RecordAccessibilityTelemetry() {
         [[NSWorkspace sharedWorkspace] accessibilityDisplayShouldInvertColors];
     glean::a11y::invert_colors.Set(val);
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult nsLookAndFeel::GetKeyboardLayoutImpl(nsACString& aLayout) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   TISInputSourceRef source = ::TISCopyCurrentKeyboardInputSource();
   nsAutoString layout;
 
@@ -620,6 +630,8 @@ nsresult nsLookAndFeel::GetKeyboardLayoutImpl(nsACString& aLayout) {
 
   ::CFRelease(source);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 @implementation MOZLookAndFeelDynamicChangeObserver {

@@ -9,6 +9,7 @@
 #import <IOKit/hidsystem/ev_keymap.h>
 
 #include "mozilla/dom/MediaControlUtils.h"
+#include "nsObjCExceptions.h"
 
 using namespace mozilla::dom;
 
@@ -129,6 +130,8 @@ void MediaHardwareKeysEventSourceMac::StopEventTap() {
 
 CGEventRef MediaHardwareKeysEventSourceMac::EventTapCallback(
     CGEventTapProxy proxy, CGEventType type, CGEventRef event, void* refcon) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // Re-enable event tap when receiving disabled events.
   MediaHardwareKeysEventSourceMac* source =
       static_cast<MediaHardwareKeysEventSourceMac*>(refcon);
@@ -180,6 +183,8 @@ CGEventRef MediaHardwareKeysEventSourceMac::EventTapCallback(
     (*iter)->OnActionPerformed(MediaControlAction(ToMediaControlKey(keyCode)));
   }
   return event;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace widget

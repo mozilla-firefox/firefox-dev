@@ -14,6 +14,7 @@
 #include "nsAString.h"
 #include "nsCOMPtr.h"
 #include "nsIObserverService.h"
+#include "nsObjCExceptions.h"
 
 static auto* PERMISSION_CHANGED_TOPIC = "system-permission-changed";
 static auto* GEOLOCATION_NAME = u"location";
@@ -52,6 +53,8 @@ nsMacPermissionMonitor::~nsMacPermissionMonitor() {
 
 nsresult nsMacPermissionMonitor::StartMonitoring(
     const nsAString& aCapabilityName) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (aCapabilityName != GEOLOCATION_NAME) {
     return NS_ERROR_NOT_AVAILABLE;
   }
@@ -74,6 +77,8 @@ nsresult nsMacPermissionMonitor::StartMonitoring(
   }
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 @implementation CLLMDelegate
