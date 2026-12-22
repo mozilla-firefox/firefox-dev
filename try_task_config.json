@@ -1,0 +1,24 @@
+{
+    "parameters": {
+        "base_rev": "58d2c916b7bc1944b9cf34f0d74ce909fbe73e65",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "MOZHARNESS_TEST_PATHS": "{\"mochitest-browser-chrome\": [\"widget/tests\", \"browser/base/content/test/browser-contextMenu\", \"browser/components/customizableui/test\", \"browser/components/downloads/test/browser\"], \"mochitest-plain\": [\"widget/tests\"], \"mochitest-chrome\": [\"widget/tests\"], \"null\": [\"widget/tests\"], \"xpcshell\": [\"widget/tests\", \"browser/components/customizableui/test\"], \"marionette-integration\": [\"browser/components/customizableui/test\"]}",
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 3,
+            "tasks": [
+                "test-linux2404-64/debug-mochitest-browser-chrome-standalone-*",
+                "test-linux2404-64/opt-mochitest-browser-chrome-standalone-*",
+                "test-macosx1500-aarch64/debug-mochitest-browser-chrome-*",
+                "test-macosx1500-aarch64/debug-mochitest-chrome-1proc-*",
+                "test-macosx1500-aarch64/opt-mochitest-browser-chrome-*",
+                "test-macosx1500-aarch64/opt-mochitest-chrome-1proc-*",
+                "test-windows11-64-25h2/debug-mochitest-browser-chrome-*",
+                "test-windows11-64-25h2/opt-mochitest-browser-chrome-*"
+            ]
+        }
+    },
+    "version": 2
+}
