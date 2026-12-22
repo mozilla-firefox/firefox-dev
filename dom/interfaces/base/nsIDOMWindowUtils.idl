@@ -769,6 +769,29 @@ interface nsIDOMWindowUtils : nsISupports {
   AString getNativeMenuItemTitle(in AString elementId);
 
   /**
+   * Describes what the open native menu (a context menu or an anchored menu
+   * shown by the popup manager) shows for aElement, which is the menu's root
+   * menupopup or an item anywhere inside it. Throws NS_ERROR_NOT_AVAILABLE if
+   * no native menu is open or aElement has no native item in it.
+   *
+   * The result has these properties:
+   *   isItem: false for the root menupopup.
+   *   For items (menuitem, menu, menuseparator):
+   *     title, isSeparator, hidden, enabled, hasImage,
+   *     checkedState: "on", "off" or "mixed".
+   *   For the root menupopup and menu items with a submenu:
+   *     menuItemTitles: the titles of the native submenu's items in order,
+   *       with "---" for separators.
+   *     menuIsRTL, menuAppearance: the native menu's layout direction and the
+   *       name of its NSAppearance.
+   *
+   * Tests use this to check the native side of native menus. macOS only;
+   * throws elsewhere.
+   */
+  [implicit_jscontext]
+  jsval getOpenNativeMenuItemInfo(in Element element);
+
+  /**
    * Returns the current selection as plaintext. Note that the result may be
    * different from the result of sendQueryContentEvent(QUERY_SELECTED_TEXT).
    * This result is computed by native API with transferable data. In other

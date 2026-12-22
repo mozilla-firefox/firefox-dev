@@ -10,6 +10,7 @@
 #include "LayoutConstants.h"
 #include "MobileViewportManager.h"
 #include "js/Object.h"                         // JS::GetClass
+#include "js/PropertyAndElement.h"  // JS_DefineProperty
 #include "js/experimental/PCCountProfiling.h"  // JS::{Start,Stop}PCCountProfiling, JS::PurgePCCounts, JS::GetPCCountScript{Count,Summary,Contents}
 #include "mozilla/Base64.h"
 #include "mozilla/ChaosMode.h"
@@ -28,6 +29,8 @@
 #include "mozilla/TextEventDispatcher.h"
 #include "mozilla/TextEvents.h"
 #include "mozilla/TouchEvents.h"
+#include "mozilla/dom/ToJSValue.h"
+#include "mozilla/widget/NativeMenu.h"
 #include "mozilla/css/Loader.h"
 #include "mozilla/dom/Animation.h"
 #include "mozilla/dom/BindingDeclarations.h"
@@ -73,6 +76,7 @@
 #include "nsJSUtils.h"
 #include "nsLayoutUtils.h"
 #include "nsMenuPopupFrame.h"
+#include "nsXULPopupManager.h"
 #include "nsPIDOMWindowInlines.h"
 #include "nsPresContext.h"
 #include "nsQueryContentEventResult.h"
@@ -1283,6 +1287,54 @@ nsDOMWindowUtils::GetNativeMenuItemTitle(const nsAString& aElementId,
   }
 
   return widget->GetNativeMenuItemTitle(aElementId, aResult);
+}
+
+NS_IMETHODIMP
+nsDOMWindowUtils::GetOpenNativeMenuItemInfo(Element* aElement, JSContext* aCx,
+                                            JS::MutableHandle<JS::Value> aResult) {
+  NS_ENSURE_ARG_POINTER(aElement);
+  nsXULPopupManager* pm = nsXULPopupManager::GetInstance();
+  RefPtr<widget::NativeMenu> menu = pm ? pm->GetNativeMenu() : nullptr;
+  if (!menu) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
+  widget::NativeMenuItemInfoForTesting info;
+  if (!menu->GetItemInfoForTesting(aElement, info)) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
+
+  JS::Rooted<JSObject*> obj(aCx, JS_NewPlainObject(aCx));
+  if (!obj) {
+    return NS_ERROR_OUT_OF_MEMORY;
+  }
+  auto defineBool = [&](const char* aName, bool aValue) {
+    return JS_DefineProperty(aCx, obj, aName, aValue, JSPROP_ENUMERATE);
+  };
+  auto defineValue = [&](const char* aName, const auto& aValue) {
+    JS::Rooted<JS::Value> value(aCx);
+    return ToJSValue(aCx, aValue, &value) &&
+           JS_DefineProperty(aCx, obj, aName, value, JSPROP_ENUMERATE);
+  };
+  if (!defineBool("isItem", info.mIsItem)) {
+    return NS_ERROR_FAILURE;
+  }
+  if (info.mIsItem &&
+      (!defineValue("title", info.mTitle) ||
+       !defineBool("isSeparator", info.mIsSeparator) ||
+       !defineBool("hidden", info.mHidden) ||
+       !defineBool("enabled", info.mEnabled) ||
+       !defineValue("checkedState", info.mCheckedState) ||
+       !defineBool("hasImage", info.mHasImage))) {
+    return NS_ERROR_FAILURE;
+  }
+  if (info.mHasMenu &&
+      (!defineValue("menuItemTitles", info.mMenuItemTitles) ||
+       !defineBool("menuIsRTL", info.mMenuIsRTL) ||
+       !defineValue("menuAppearance", info.mMenuAppearance))) {
+    return NS_ERROR_FAILURE;
+  }
+  aResult.setObject(*obj);
+  return NS_OK;
 }
 
 NS_IMETHODIMP

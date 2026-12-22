@@ -7,6 +7,8 @@
 
 #include "Units.h"
 #include "nsISupportsImpl.h"
+#include "nsString.h"
+#include "nsTArray.h"
 
 class nsINode;
 class nsIURI;
@@ -24,6 +26,31 @@ class Element;
 }
 
 namespace widget {
+
+// The state of one item of an open native menu, as the native menu shows it.
+// Used only by tests, see nsIDOMWindowUtils::getOpenNativeMenuItemInfo.
+struct NativeMenuItemInfoForTesting {
+  // Whether the element is an item (menuitem, menu or menuseparator). False
+  // for the root menupopup element.
+  bool mIsItem = false;
+  nsString mTitle;
+  bool mIsSeparator = false;
+  // Whether the item is absent from its native menu or hidden in it.
+  bool mHidden = false;
+  bool mEnabled = false;
+  // "on", "off" or "mixed".
+  nsString mCheckedState;
+  bool mHasImage = false;
+  // Whether the element has a native menu of its own, i.e. it is a menu or
+  // the root menupopup. The fields below are only set if it does.
+  bool mHasMenu = false;
+  // The titles of the items in that native menu, in order. Separators are
+  // reported as "---".
+  nsTArray<nsString> mMenuItemTitles;
+  bool mMenuIsRTL = false;
+  // The name of the menu's NSAppearance, empty if it has none.
+  nsString mMenuAppearance;
+};
 
 struct NativeMenuIcon {
   RefPtr<nsIURI> mURI;
@@ -85,6 +112,14 @@ class NativeMenu {
 
   // Return this NativeMenu's DOM element.
   virtual RefPtr<dom::Element> Element() = 0;
+
+  // For tests: describe what the native menu shows for aElement, which is this
+  // menu's element or an item anywhere inside it. Returns false if no native
+  // item was built for aElement.
+  virtual bool GetItemInfoForTesting(dom::Element* aElement,
+                                     NativeMenuItemInfoForTesting& aInfo) {
+    return false;
+  }
 
   // Notifications to the popup manager, if this menu is the one it is
   // currently showing.

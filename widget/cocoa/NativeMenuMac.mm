@@ -461,5 +461,101 @@ void NativeMenuMac::CloseSubmenu(dom::Element* aMenuElement) {
 
 RefPtr<Element> NativeMenuMac::Element() { return mElement; }
 
+static Maybe<nsMenuX::MenuChild> FindMenuChildForElement(
+    nsMenuX* aMenu, dom::Element* aElement) {
+  for (uint32_t i = 0; i < aMenu->GetItemCount(); i++) {
+    Maybe<nsMenuX::MenuChild> child = aMenu->GetItemAt(i);
+    if (!child) {
+      continue;
+    }
+    if (child->is<RefPtr<nsMenuItemX>>()) {
+      if (child->as<RefPtr<nsMenuItemX>>()->Content() == aElement) {
+        return child;
+      }
+      continue;
+    }
+    RefPtr<nsMenuX> submenu = child->as<RefPtr<nsMenuX>>();
+    if (submenu->Content() == aElement) {
+      return child;
+    }
+    if (Maybe<nsMenuX::MenuChild> found =
+            FindMenuChildForElement(submenu, aElement)) {
+      return found;
+    }
+  }
+  return Nothing();
+}
+
+static void GetNSMenuInfoForTesting(NSMenu* aMenu,
+                                    NativeMenuItemInfoForTesting& aInfo) {
+  aInfo.mHasMenu = true;
+  for (NSMenuItem* item in aMenu.itemArray) {
+    nsString title;
+    if (item.isSeparatorItem) {
+      title.AssignLiteral("---");
+    } else {
+      nsCocoaUtils::GetStringForNSString(item.title, title);
+    }
+    aInfo.mMenuItemTitles.AppendElement(title);
+  }
+  aInfo.mMenuIsRTL = aMenu.userInterfaceLayoutDirection ==
+                     NSUserInterfaceLayoutDirectionRightToLeft;
+  if (aMenu.appearance) {
+    nsCocoaUtils::GetStringForNSString(aMenu.appearance.name,
+                                       aInfo.mMenuAppearance);
+  }
+}
+
+bool NativeMenuMac::GetItemInfoForTesting(dom::Element* aElement,
+                                          NativeMenuItemInfoForTesting& aInfo) {
+  NS_OBJC_BEGIN_TRY_BLOCK_RETURN;
+
+  if (aElement == mElement) {
+    GetNSMenuInfoForTesting(mMenu->NativeNSMenu(), aInfo);
+    return true;
+  }
+
+  Maybe<nsMenuX::MenuChild> child = FindMenuChildForElement(mMenu, aElement);
+  if (!child) {
+    return false;
+  }
+
+  NSMenuItem* item = child->match(
+      [](const RefPtr<nsMenuX>& aMenu) { return aMenu->NativeNSMenuItem(); },
+      [](const RefPtr<nsMenuItemX>& aItem) {
+        return aItem->NativeNSMenuItem();
+      });
+  if (!item) {
+    return false;
+  }
+
+  aInfo.mIsItem = true;
+  aInfo.mIsSeparator = item.isSeparatorItem;
+  if (!aInfo.mIsSeparator) {
+    nsCocoaUtils::GetStringForNSString(item.title, aInfo.mTitle);
+  }
+  aInfo.mHidden = !item.menu || item.hidden;
+  aInfo.mEnabled = item.enabled;
+  switch (item.state) {
+    case NSControlStateValueOn:
+      aInfo.mCheckedState.AssignLiteral("on");
+      break;
+    case NSControlStateValueMixed:
+      aInfo.mCheckedState.AssignLiteral("mixed");
+      break;
+    default:
+      aInfo.mCheckedState.AssignLiteral("off");
+      break;
+  }
+  aInfo.mHasImage = !!item.image;
+  if (child->is<RefPtr<nsMenuX>>()) {
+    GetNSMenuInfoForTesting(child->as<RefPtr<nsMenuX>>()->NativeNSMenu(),
+                            aInfo);
+  }
+  return true;
+
+  NS_OBJC_END_TRY_BLOCK_RETURN(false);
+}
+
 }  // namespace widget
 }  // namespace mozilla

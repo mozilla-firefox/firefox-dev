@@ -396,6 +396,9 @@ class nsXULPopupManager final : public nsIDOMEventListener,
   nsIWidget* GetRollupWidget() override;
   bool RollupNativeMenu() override;
 
+  // The native menu that is currently open or opening, if any.
+  NativeMenu* GetNativeMenu() const { return mNativeMenu; }
+
   MOZ_CAN_RUN_SCRIPT_BOUNDARY bool RollupTooltips();
 
   enum class RollupKind { Tooltip, Menu };

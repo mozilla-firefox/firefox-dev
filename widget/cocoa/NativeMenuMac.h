@@ -36,6 +36,8 @@ class NativeMenuMac : public NativeMenu, public nsMenuItemIconX::Listener {
   void OpenSubmenu(dom::Element* aMenuElement) override;
   void CloseSubmenu(dom::Element* aMenuElement) override;
   RefPtr<dom::Element> Element() override;
+  bool GetItemInfoForTesting(dom::Element* aElement,
+                             NativeMenuItemInfoForTesting& aInfo) override;
 
   // nsMenuItemIconX::Listener
   void IconUpdated() override;
