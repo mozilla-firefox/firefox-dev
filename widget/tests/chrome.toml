@@ -207,6 +207,33 @@ skip-if = [
   "headless", # Native menus are disabled in headless mode
 ]
 
+["test_native_context_menu_contents.xhtml"]
+run-if = [
+  "os == 'mac'", # Cocoa widget test
+]
+skip-if = [
+  "headless", # Native menus are disabled in headless mode
+]
+support-files = ["native_context_menu_helpers.js"]
+
+["test_native_context_menu_events.xhtml"]
+run-if = [
+  "os == 'mac'", # Cocoa widget test
+]
+skip-if = [
+  "headless", # Native menus are disabled in headless mode
+]
+support-files = ["native_context_menu_helpers.js"]
+
+["test_native_context_menu_interaction.xhtml"]
+run-if = [
+  "os == 'mac'", # Cocoa widget test
+]
+skip-if = [
+  "headless", # Native menus are disabled in headless mode
+]
+support-files = ["native_context_menu_helpers.js"]
+
 ["test_native_context_menus.xhtml"]
 run-if = [
   "os == 'mac'", # Cocoa widget test

@@ -1,0 +1,356 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin" type="text/css"?>
+<?xml-stylesheet href="chrome://mochikit/content/tests/SimpleTest/test.css"
+                 type="text/css"?>
+<window title="Native context menu contents"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
+
+<script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"/>
+<script src="native_context_menu_helpers.js"/>
+
+<body xmlns="http://www.w3.org/1999/xhtml">
+<p id="display"></p>
+<div id="content" style="display: none"></div>
+<pre id="test"></pre>
+</body>
+
+<popupset>
+  <menupopup id="menupopup">
+    <menuitem id="item1" label="Item 1"/>
+    <menuitem id="item2" label="Item 2"/>
+    <menuseparator id="separator"/>
+    <menu id="submenu" label="Submenu">
+      <menupopup id="submenupopup">
+        <menuitem id="subitem1" label="Subitem 1"/>
+        <menuitem id="subitem2" label="Subitem 2"/>
+      </menupopup>
+    </menu>
+    <menuitem id="checkbox" label="Checkbox" type="checkbox"/>
+    <menuitem id="disabled" label="Disabled" disabled="true"/>
+  </menupopup>
+  <menupopup id="emptyMenupopup"/>
+  <menupopup id="rtlMenupopup" style="direction: rtl">
+    <menuitem id="rtlItem" label="RTL item"/>
+    <menu id="rtlSubmenu" label="RTL submenu">
+      <menupopup id="rtlSubmenupopup">
+        <menuitem label="RTL subitem"/>
+      </menupopup>
+    </menu>
+  </menupopup>
+  <menupopup id="iconMenupopup">
+    <menuitem id="iconItem" class="menuitem-iconic" label="With icon"/>
+    <menu id="iconMenu" class="menu-iconic" label="Container with icon">
+      <menupopup>
+        <menuitem label="Inside"/>
+      </menupopup>
+    </menu>
+    <menuitem id="noIconItem" label="Without icon"/>
+  </menupopup>
+</popupset>
+
+<script>
+<![CDATA[
+const menupopup = document.getElementById("menupopup");
+
+function titles(aPopupOrMenu) {
+  return nativeInfo(aPopupOrMenu).menuItemTitles;
+}
+
+add_task(async function test_hook_requires_open_menu() {
+  assertThrows(() => nativeInfo(menupopup), /NS_ERROR_NOT_AVAILABLE/,
+                "No info while no native menu is open");
+  await openNativeContextMenu(menupopup);
+  assertThrows(() => nativeInfo(document.getElementById("rtlItem")),
+                /NS_ERROR_NOT_AVAILABLE/,
+                "No info for an element outside the open menu");
+  await closeNativeMenu(menupopup);
+});
+
+add_task(async function test_initial_contents() {
+  await openNativeContextMenu(menupopup);
+  isDeeply(titles(menupopup),
+           ["Item 1", "Item 2", "---", "Submenu", "Checkbox", "Disabled"],
+           "The native menu has one item per element");
+  const root = nativeInfo(menupopup);
+  ok(!root.isItem, "The root menupopup is not an item");
+  ok(!root.menuIsRTL, "The menu is left-to-right");
+
+  const item1 = nativeInfo(document.getElementById("item1"));
+  is(item1.title, "Item 1", "title");
+  ok(item1.enabled, "enabled");
+  ok(!item1.hidden, "not hidden");
+  is(item1.checkedState, "off", "not checked");
+  ok(nativeInfo(document.getElementById("separator")).isSeparator,
+     "The menuseparator is a native separator");
+  ok(!nativeInfo(document.getElementById("disabled")).enabled,
+     "disabled=true makes a disabled native item");
+  isDeeply(titles(document.getElementById("submenu")),
+           ["Subitem 1", "Subitem 2"],
+           "The submenu's native menu has its items");
+  await closeNativeMenu(menupopup);
+});
+
+// Bug 1704127: items added during popupshowing appear in the native menu.
+add_task(async function test_items_added_during_popupshowing() {
+  const added = createXULElement("menuitem", { id: "added", label: "Added" });
+  let commandFired = false;
+  added.addEventListener("command", () => { commandFired = true; });
+  menupopup.addEventListener("popupshowing", () => {
+    menupopup.prepend(added);
+    document.getElementById("item2").setAttribute("label", "Item 2 renamed");
+  }, { once: true });
+  await openNativeContextMenu(menupopup);
+  is(titles(menupopup)[0], "Added", "The added item is the first native item");
+  is(nativeInfo(document.getElementById("item2")).title, "Item 2 renamed",
+     "A label changed during popupshowing is shown");
+  await activateNativeMenuItem(menupopup, added);
+  ok(commandFired, "The added item can be activated");
+  added.remove();
+  document.getElementById("item2").setAttribute("label", "Item 2");
+});
+
+// Bug 1691553: label changes while the menu is open update the native title.
+add_task(async function test_label_change_while_open() {
+  await openNativeContextMenu(menupopup);
+  const submenu = document.getElementById("submenu");
+  await openNativeSubmenu(submenu);
+  document.getElementById("item1").setAttribute("label", "Changed");
+  document.getElementById("subitem1").setAttribute("label", "Sub changed");
+  submenu.setAttribute("label", "Submenu changed");
+  is(nativeInfo(document.getElementById("item1")).title, "Changed",
+     "Top-level item title updated");
+  is(nativeInfo(document.getElementById("subitem1")).title, "Sub changed",
+     "Submenu item title updated");
+  is(nativeInfo(submenu).title, "Submenu changed", "Submenu title updated");
+  await closeNativeMenu(menupopup);
+  document.getElementById("item1").setAttribute("label", "Item 1");
+  document.getElementById("subitem1").setAttribute("label", "Subitem 1");
+  submenu.setAttribute("label", "Submenu");
+});
+
+add_task(async function test_disabled_change_while_open() {
+  await openNativeContextMenu(menupopup);
+  const item1 = document.getElementById("item1");
+  item1.setAttribute("disabled", "true");
+  ok(!nativeInfo(item1).enabled, "Setting disabled disables the native item");
+  item1.removeAttribute("disabled");
+  ok(nativeInfo(item1).enabled, "Removing disabled enables the native item");
+  await closeNativeMenu(menupopup);
+});
+
+// Bug 1705842: dynamic changes to the menu while it is open. Activating an item
+// afterwards runs the native consistency checks.
+add_task(async function test_hide_insert_remove_while_open() {
+  await openNativeContextMenu(menupopup);
+  const submenu = document.getElementById("submenu");
+  const submenupopup = document.getElementById("submenupopup");
+
+  const item1 = document.getElementById("item1");
+  item1.hidden = true;
+  ok(nativeInfo(item1).hidden, "hidden=true hides the native item");
+  isDeeply(titles(menupopup),
+           ["Item 2", "---", "Submenu", "Checkbox", "Disabled"],
+           "The hidden item is not in the native menu");
+
+  const item2 = document.getElementById("item2");
+  item2.setAttribute("collapsed", "true");
+  ok(nativeInfo(item2).hidden, "collapsed=true hides the native item");
+  item2.removeAttribute("collapsed");
+  ok(!nativeInfo(item2).hidden, "Removing collapsed shows it again");
+
+  item1.hidden = false;
+  isDeeply(titles(menupopup).slice(0, 2), ["Item 1", "Item 2"],
+           "The unhidden item is back in its position");
+
+  const inserted = createXULElement("menuitem", {
+    id: "inserted",
+    label: "Inserted",
+  });
+  menupopup.insertBefore(inserted, item2);
+  isDeeply(titles(menupopup).slice(0, 3), ["Item 1", "Inserted", "Item 2"],
+           "An inserted item appears at its DOM position");
+  inserted.remove();
+  isDeeply(titles(menupopup).slice(0, 2), ["Item 1", "Item 2"],
+           "A removed item disappears");
+
+  // Open the submenu only now: inserting into the root menu while the submenu
+  // is open breaks the submenu, see test_insert_before_open_submenu.
+  await openNativeSubmenu(submenu);
+
+  const subinserted = createXULElement("menuitem", {
+    id: "subinserted",
+    label: "Sub inserted",
+  });
+  submenupopup.prepend(subinserted);
+  isDeeply(titles(submenu), ["Sub inserted", "Subitem 1", "Subitem 2"],
+           "An item inserted into the open submenu appears");
+
+  // Hide every item of the open submenu, then show one again.
+  for (const child of submenupopup.children) {
+    child.hidden = true;
+  }
+  isDeeply(titles(submenu), [""],
+           "An empty submenu has a single placeholder item");
+  document.getElementById("subitem2").hidden = false;
+  isDeeply(titles(submenu), ["Subitem 2"], "The placeholder is removed again");
+
+  let commandFired = false;
+  document.getElementById("subitem2").addEventListener("command", () => {
+    commandFired = true;
+  }, { once: true });
+  await activateNativeMenuItem(menupopup, document.getElementById("subitem2"));
+  ok(commandFired, "An item can be activated after the changes");
+
+  subinserted.remove();
+  for (const child of submenupopup.children) {
+    child.hidden = false;
+  }
+});
+
+// Inserting an item into an open menu recreates the native items after it, see
+// nsMenuX::RefreshMenuChildren. An open submenu among them is replaced by a
+// closed one, so it stops reflecting DOM changes and its items cannot be
+// activated.
+add_task(async function test_insert_before_open_submenu() {
+  await openNativeContextMenu(menupopup);
+  const submenu = document.getElementById("submenu");
+  const submenupopup = document.getElementById("submenupopup");
+  await openNativeSubmenu(submenu);
+
+  const inserted = createXULElement("menuitem", { label: "Inserted" });
+  menupopup.insertBefore(inserted, submenu);
+  is(submenupopup.state, "open", "The submenu is still open for the DOM");
+
+  const subinserted = createXULElement("menuitem", { label: "Sub inserted" });
+  submenupopup.prepend(subinserted);
+  todo_is(titles(submenu)[0], "Sub inserted",
+          "An item inserted into the submenu appears natively");
+  const hidden = waitForEvent(menupopup, "popuphidden");
+  let activated = false;
+  try {
+    submenupopup.activateItem(document.getElementById("subitem1"));
+    activated = true;
+  } catch (e) {}
+  todo(activated, "Items of the submenu can still be activated");
+  if (!activated) {
+    menupopup.hidePopup();
+  }
+  await hidden;
+  await waitForNextTask();
+  inserted.remove();
+  subinserted.remove();
+  submenu.removeAttribute("open");
+});
+
+add_task(async function test_hide_submenu_while_open() {
+  await openNativeContextMenu(menupopup);
+  const submenu = document.getElementById("submenu");
+  submenu.hidden = true;
+  ok(nativeInfo(submenu).hidden, "A hidden submenu is hidden natively");
+  ok(!titles(menupopup).includes("Submenu"), "It is not in the native menu");
+  submenu.hidden = false;
+  ok(titles(menupopup).includes("Submenu"), "It is back after unhiding");
+  await openNativeSubmenu(submenu);
+  await activateNativeMenuItem(menupopup, document.getElementById("subitem1"));
+});
+
+add_task(async function test_empty_menu() {
+  const empty = document.getElementById("emptyMenupopup");
+  await openNativeContextMenu(empty);
+  isDeeply(titles(empty), [""], "An empty menupopup gets a placeholder item");
+  const item = createXULElement("menuitem", { id: "late", label: "Late" });
+  empty.appendChild(item);
+  isDeeply(titles(empty), ["Late"], "Appending replaces the placeholder");
+  item.remove();
+  isDeeply(titles(empty), [""], "Removing the last item adds the placeholder");
+  empty.appendChild(item);
+  let commandFired = false;
+  item.addEventListener("command", () => { commandFired = true; }, { once: true });
+  await activateNativeMenuItem(empty, item);
+  ok(commandFired, "The appended item can be activated");
+  item.remove();
+});
+
+// Bug 1703419: the native code never writes checked="false".
+add_task(async function test_checkbox_attributes() {
+  const checkbox = document.getElementById("checkbox");
+  // Each record carries the value before the change, so the values written
+  // are the next record's old value and finally the current value.
+  const oldValues = [];
+  const observer = new MutationObserver(records => {
+    oldValues.push(...records.map(r => r.oldValue));
+  });
+  observer.observe(checkbox, {
+    attributeFilter: ["checked"],
+    attributeOldValue: true,
+  });
+
+  await openNativeContextMenu(menupopup);
+  is(nativeInfo(checkbox).checkedState, "off", "Unchecked natively");
+  await closeNativeMenu(menupopup);
+
+  await openNativeContextMenu(menupopup);
+  await activateNativeMenuItem(menupopup, checkbox);
+  ok(checkbox.hasAttribute("checked"), "Activating checks the item");
+
+  await openNativeContextMenu(menupopup);
+  is(nativeInfo(checkbox).checkedState, "on", "Checked natively");
+  await activateNativeMenuItem(menupopup, checkbox);
+  ok(!checkbox.hasAttribute("checked"),
+     "Activating again removes the checked attribute");
+
+  await openNativeContextMenu(menupopup);
+  checkbox.setAttribute("checked", "true");
+  is(nativeInfo(checkbox).checkedState, "on",
+     "Setting checked while open updates the native state");
+  checkbox.removeAttribute("checked");
+  is(nativeInfo(checkbox).checkedState, "off",
+     "Removing checked while open updates the native state");
+  await closeNativeMenu(menupopup);
+
+  await waitForNextTask();
+  oldValues.push(...observer.takeRecords().map(r => r.oldValue));
+  observer.disconnect();
+  const written = [...oldValues.slice(1), checkbox.getAttribute("checked")];
+  isDeeply(written, ["", null, "true", null],
+           "Only the activations and the test itself changed the attribute");
+});
+
+// Bug 1710507: RTL menus.
+add_task(async function test_rtl() {
+  const rtl = document.getElementById("rtlMenupopup");
+  await openNativeContextMenu(rtl);
+  ok(nativeInfo(rtl).menuIsRTL, "A direction: rtl menupopup is RTL natively");
+  ok(nativeInfo(document.getElementById("rtlSubmenu")).menuIsRTL,
+     "Its submenu inherits the direction");
+  await closeNativeMenu(rtl);
+
+  await openNativeContextMenu(menupopup);
+  ok(!nativeInfo(menupopup).menuIsRTL, "An LTR menu is not RTL");
+  await closeNativeMenu(menupopup);
+});
+
+// Bug 1700713, bug 1701121: icons, including on container items.
+add_task(async function test_icons() {
+  const svg = "data:image/svg+xml," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+       <rect width="16" height="16" fill="context-fill"/></svg>`);
+  const iconPopup = document.getElementById("iconMenupopup");
+  const iconItem = document.getElementById("iconItem");
+  const iconMenu = document.getElementById("iconMenu");
+  iconItem.setAttribute("image", svg);
+  iconMenu.setAttribute("image", svg);
+
+  await openNativeContextMenu(iconPopup);
+  await SimpleTest.promiseWaitForCondition(
+    () => nativeInfo(iconItem).hasImage && nativeInfo(iconMenu).hasImage,
+    "Waiting for the icons to load");
+  ok(nativeInfo(iconItem).hasImage, "The menuitem has an icon");
+  ok(nativeInfo(iconMenu).hasImage, "The container menu has an icon");
+  ok(!nativeInfo(document.getElementById("noIconItem")).hasImage,
+     "An item without an image has no icon");
+  await closeNativeMenu(iconPopup);
+});
+]]>
+</script>
+</window>

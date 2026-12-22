@@ -1,0 +1,100 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin" type="text/css"?>
+<?xml-stylesheet href="chrome://mochikit/content/tests/SimpleTest/test.css"
+                 type="text/css"?>
+<window title="Native context menus and other popups"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
+
+<script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"/>
+<script src="native_context_menu_helpers.js"/>
+
+<body xmlns="http://www.w3.org/1999/xhtml">
+<p id="display"></p>
+<div id="content" style="display: none"></div>
+<pre id="test"></pre>
+</body>
+
+<vbox align="start">
+  <button id="nonNativeAnchor" label="Non-native menu anchor"/>
+</vbox>
+
+<popupset>
+  <menupopup id="contextMenupopup">
+    <menuitem id="contextItem" label="Context item"/>
+  </menupopup>
+  <menupopup id="nonNativeMenupopup" nonnative="true">
+    <menuitem id="nonNativeItem" label="Non-native item"/>
+  </menupopup>
+</popupset>
+
+<script>
+<![CDATA[
+const contextMenupopup = document.getElementById("contextMenupopup");
+
+// Bug 1700710 and bug 1705120: a native context menu opened over a non-native
+// menu leaves it open, and activating an item of the native menu closes the
+// non-native menu as well.
+add_task(async function test_native_menu_over_non_native_menu() {
+  const nonNative = document.getElementById("nonNativeMenupopup");
+  const anchor = document.getElementById("nonNativeAnchor");
+
+  // Non-native popups only open in the active window.
+  await SimpleTest.promiseFocus(window);
+  const nonNativeShown = waitForEvent(nonNative, "popupshown");
+  nonNative.openPopup(anchor, "after_start");
+  await nonNativeShown;
+
+  await openNativeContextMenu(contextMenupopup);
+  is(nonNative.state, "open", "The non-native menu stays open");
+
+  const nonNativeHidden = waitForEvent(nonNative, "popuphidden");
+  await activateNativeMenuItem(contextMenupopup,
+                               document.getElementById("contextItem"));
+  await nonNativeHidden;
+  is(nonNative.state, "closed",
+     "Activating a native item closes the non-native menu too");
+});
+
+add_task(async function test_native_menu_over_non_native_menu_closemenu_none() {
+  const nonNative = document.getElementById("nonNativeMenupopup");
+  const anchor = document.getElementById("nonNativeAnchor");
+
+  // Non-native popups only open in the active window.
+  await SimpleTest.promiseFocus(window);
+  const nonNativeShown = waitForEvent(nonNative, "popupshown");
+  nonNative.openPopup(anchor, "after_start");
+  await nonNativeShown;
+
+  await openNativeContextMenu(contextMenupopup);
+  await closeNativeMenu(contextMenupopup);
+  await waitForNextTask();
+  is(nonNative.state, "open",
+     "Closing the native menu without activating an item leaves the non-native menu open");
+
+  await closeNativeMenu(nonNative);
+});
+
+// Bug 1703927: toggling the pref at runtime switches between native and
+// non-native menus for the next opening.
+add_task(async function test_toggle_pref() {
+  await openNativeContextMenu(contextMenupopup);
+  ok(nativeInfo(contextMenupopup), "With the pref on, the menu is native");
+  await closeNativeMenu(contextMenupopup);
+
+  await SpecialPowers.pushPrefEnv({
+    set: [["widget.macos.native-context-menus", false]],
+  });
+  await SimpleTest.promiseFocus(window);
+  await openNativeContextMenu(contextMenupopup);
+  assertThrows(() => nativeInfo(contextMenupopup), /NS_ERROR_NOT_AVAILABLE/,
+               "With the pref off, the menu is not native");
+  await closeNativeMenu(contextMenupopup);
+  await SpecialPowers.popPrefEnv();
+
+  await openNativeContextMenu(contextMenupopup);
+  ok(nativeInfo(contextMenupopup), "With the pref on again, the menu is native");
+  await closeNativeMenu(contextMenupopup);
+});
+]]>
+</script>
+</window>

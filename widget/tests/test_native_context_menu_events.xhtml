@@ -1,0 +1,476 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin" type="text/css"?>
+<?xml-stylesheet href="chrome://mochikit/content/tests/SimpleTest/test.css"
+                 type="text/css"?>
+<window title="Native context menu events and state"
+  xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
+
+<script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"/>
+<script src="chrome://mochikit/content/tests/SimpleTest/EventUtils.js"/>
+<script src="native_context_menu_helpers.js"/>
+
+<body xmlns="http://www.w3.org/1999/xhtml">
+<p id="display"></p>
+<div id="content" style="display: none"></div>
+<pre id="test"></pre>
+</body>
+
+<command id="cmd_item" oncommand="gCommandCount++;"/>
+
+<hbox>
+  <button id="trigger" label="Trigger" context="triggerMenupopup"/>
+</hbox>
+
+<popupset>
+  <menupopup id="menupopup">
+    <menuitem id="item1" label="Item 1"/>
+    <menuitem id="item2" label="Item 2" command="cmd_item"/>
+    <menu id="submenu" label="Submenu">
+      <menupopup id="submenupopup">
+        <menuitem id="subitem" label="Subitem"/>
+        <menu id="subsubmenu" label="Subsubmenu">
+          <menupopup id="subsubmenupopup">
+            <menuitem id="subsubitem" label="Subsubitem"/>
+          </menupopup>
+        </menu>
+      </menupopup>
+    </menu>
+  </menupopup>
+  <menupopup id="otherMenupopup">
+    <menuitem id="otherItem" label="Other item"/>
+  </menupopup>
+  <menupopup id="triggerMenupopup">
+    <menuitem id="triggerItem" label="Trigger item"/>
+  </menupopup>
+</popupset>
+
+<script>
+<![CDATA[
+let gCommandCount = 0;
+
+const menupopup = document.getElementById("menupopup");
+
+add_task(async function test_open_and_close_event_order() {
+  const log = recordEvents(menupopup);
+  is(menupopup.state, "closed", "Starts closed");
+  const shown = waitForEvent(menupopup, "popupshown");
+  menupopup.openPopupAtScreen(100, 100, true);
+  is(menupopup.state, "showing", "Showing right after openPopupAtScreen");
+  await shown;
+  is(menupopup.state, "open", "Open after popupshown");
+  is(menupopup.getAttribute("aria-hidden"), "true",
+     "The native menu is hidden from Gecko's accessibility code while open");
+
+  await closeNativeMenu(menupopup);
+  is(menupopup.state, "closed", "Closed after popuphidden");
+  ok(!menupopup.hasAttribute("aria-hidden"), "aria-hidden is removed on close");
+  log.stop();
+  // Bug 1704682: the state was "showing" during popupshown.
+  isDeeply(log, [
+    "popupshowing menupopup (showing)",
+    "popupshown menupopup (open)",
+    "popuphiding menupopup",
+    "popuphidden menupopup",
+  ], "Each event fires once, in order");
+});
+
+add_task(async function test_prevent_default_in_popupshowing() {
+  const log = recordEvents(menupopup);
+  menupopup.addEventListener("popupshowing", e => e.preventDefault(), {
+    once: true,
+  });
+  menupopup.openPopupAtScreen(100, 100, true);
+  is(menupopup.state, "closed", "Canceling popupshowing keeps the menu closed");
+  ok(!menupopup.hasAttribute("aria-hidden"),
+     "No aria-hidden is left behind on a menu that did not open");
+  await waitForNextTask();
+  is(menupopup.state, "closed", "The menu stays closed");
+  log.stop();
+  isDeeply(log, ["popupshowing menupopup (showing)"],
+           "No events after the canceled popupshowing");
+
+  // The menu can still be opened afterwards.
+  await openNativeContextMenu(menupopup);
+  await closeNativeMenu(menupopup);
+});
+
+add_task(async function test_frame_destroyed_in_popupshowing() {
+  menupopup.addEventListener("popupshowing", () => {
+    menupopup.hidden = true;
+  }, { once: true });
+  menupopup.openPopupAtScreen(100, 100, true);
+  menupopup.hidden = false;
+  is(menupopup.state, "closed", "The menu did not open");
+  ok(!menupopup.hasAttribute("aria-hidden"),
+     "No aria-hidden is left behind when popupshowing destroys the frame");
+  await openNativeContextMenu(menupopup);
+  await closeNativeMenu(menupopup);
+});
+
+// Removing an open menupopup from the document should close its native menu.
+// It doesn't: native menus are not in the popup manager's popup chain, so
+// nsXULPopupManager::PopupDestroyed does not close them, and the native menu
+// stays open for the detached element.
+add_task(async function test_remove_while_open() {
+  const popup = createXULElement("menupopup", { id: "removedMenupopup" });
+  const item = createXULElement("menuitem", { label: "Item" });
+  popup.appendChild(item);
+  document.querySelector("popupset").appendChild(popup);
+
+  await openNativeContextMenu(popup);
+  popup.remove();
+  await waitForNextTask();
+  let stillOpen = true;
+  try {
+    nativeInfo(popup);
+  } catch (e) {
+    stillOpen = false;
+  }
+  todo(!stillOpen, "Removing the menupopup closes its native menu");
+  document.querySelector("popupset").appendChild(popup);
+  if (stillOpen) {
+    await closeNativeMenu(popup);
+  }
+
+  // A popuphiding handler that removes the menu must not break anything.
+  await openNativeContextMenu(popup);
+  const hidden = waitForEvent(popup, "popuphidden");
+  popup.addEventListener("popuphiding", () => popup.remove(), { once: true });
+  popup.hidePopup();
+  await hidden;
+  await waitForNextTask();
+  ok(!popup.isConnected, "The menu was removed during popuphiding");
+
+  await openNativeContextMenu(menupopup);
+  await closeNativeMenu(menupopup);
+});
+
+// Bug 1698997, bug 1707598, bug 1748815: the command event fires before
+// popuphiding, and after the native menu's tracking loop has exited, so that a
+// command handler which spins a nested event loop does not hang.
+add_task(async function test_activate_item_order_and_nested_event_loop() {
+  await openNativeContextMenu(menupopup);
+  const log = recordEvents(menupopup);
+  const item = document.getElementById("item1");
+  let nestedLoopFinished = false;
+  item.addEventListener("command", () => {
+    is(menupopup.state, "open", "The menu is still open for Gecko during command");
+    let timerFired = false;
+    setTimeout(() => { timerFired = true; }, 0);
+    // If the loop stays blocked, the harness timeout reports the hang.
+    const deadline = Date.now() + 10000;
+    const wakeup = setTimeout(() => {}, 10000);
+    SpecialPowers.Services.tm.spinEventLoopUntil(
+      "test_native_context_menu_events",
+      () => timerFired || Date.now() > deadline);
+    clearTimeout(wakeup);
+    nestedLoopFinished = timerFired;
+  }, { once: true });
+  await activateNativeMenuItem(menupopup, item);
+  log.stop();
+  ok(nestedLoopFinished,
+     "A timer ran in a nested event loop in the command handler");
+  isDeeply(log, [
+    "command item1",
+    "popuphiding menupopup",
+    "popuphidden menupopup",
+  ], "command fires before popuphiding");
+  is(menupopup.state, "closed", "Closed after activating an item");
+});
+
+add_task(async function test_activate_item_with_command_element() {
+  gCommandCount = 0;
+  await openNativeContextMenu(menupopup);
+  await activateNativeMenuItem(menupopup, document.getElementById("item2"));
+  is(gCommandCount, 1, "The item's <command> ran exactly once");
+});
+
+// Bug 1706472: activateItem throws before the menu is open.
+add_task(async function test_activate_item_before_open_throws() {
+  const item = document.getElementById("item1");
+  let commandFired = false;
+  const listener = () => { commandFired = true; };
+  item.addEventListener("command", listener);
+
+  assertThrows(() => menupopup.activateItem(item), /InvalidStateError/,
+                "activateItem throws while the menu is closed");
+
+  const shown = waitForEvent(menupopup, "popupshown");
+  menupopup.openPopupAtScreen(100, 100, true);
+  assertThrows(() => menupopup.activateItem(item), /InvalidStateError/,
+                "activateItem throws before popupshown");
+  await shown;
+
+  // Items in a submenu that is not open cannot be activated either.
+  assertThrows(
+    () => document.getElementById("submenupopup")
+                  .activateItem(document.getElementById("subitem")),
+    /InvalidStateError/, "activateItem throws for an item in a closed submenu");
+
+  await closeNativeMenu(menupopup);
+  await waitForNextTask();
+  ok(!commandFired, "No command fired");
+  item.removeEventListener("command", listener);
+});
+
+// Bug 1704215: hidePopup() during popupshown.
+add_task(async function test_hide_during_popupshown() {
+  const log = recordEvents(menupopup);
+  const hidden = waitForEvent(menupopup, "popuphidden");
+  menupopup.addEventListener("popupshown", () => menupopup.hidePopup(), {
+    once: true,
+  });
+  menupopup.openPopupAtScreen(100, 100, true);
+  await hidden;
+  await waitForNextTask();
+  log.stop();
+  is(menupopup.state, "closed", "Closed");
+  isDeeply(log, [
+    "popupshowing menupopup (showing)",
+    "popupshown menupopup (open)",
+    "popuphiding menupopup",
+    "popuphidden menupopup",
+  ], "popuphiding and popuphidden fire after hidePopup() in popupshown");
+});
+
+// Bug 1706433, bug 1706434: getOuterScreenRect() reports the requested position
+// in CSS pixels, also with a devPixelsPerPx override.
+add_task(async function test_outer_screen_rect() {
+  for (const scale of [null, "2"]) {
+    if (scale) {
+      await SpecialPowers.pushPrefEnv({
+        set: [["layout.css.devPixelsPerPx", scale]],
+      });
+    }
+    await openNativeContextMenu(menupopup, 120, 140);
+    const rect = menupopup.getOuterScreenRect();
+    is(rect.left, 120, `left with devPixelsPerPx=${scale}`);
+    is(rect.top, 140, `top with devPixelsPerPx=${scale}`);
+    await closeNativeMenu(menupopup);
+    if (scale) {
+      await SpecialPowers.popPrefEnv();
+    }
+  }
+});
+
+// Bug 1705582: hidePopup() before popupshown.
+add_task(async function test_hide_before_popupshown() {
+  const log = recordEvents(menupopup);
+  menupopup.openPopupAtScreen(100, 100, true);
+  menupopup.hidePopup();
+  is(menupopup.state, "closed", "Closed synchronously");
+  await waitForNextTask();
+  is(menupopup.state, "closed", "Still closed");
+  log.stop();
+  isDeeply(log, [
+    "popupshowing menupopup (showing)",
+    "popupshown menupopup (open)",
+    "popuphiding menupopup",
+    "popuphidden menupopup",
+  ], "The full event sequence fires even when closed before popupshown");
+
+  await openNativeContextMenu(menupopup);
+  await closeNativeMenu(menupopup);
+});
+
+// Bug 1702041: opening the menu that is already open closes the first opening
+// before the second one starts.
+add_task(async function test_reopen_same_menu() {
+  await openNativeContextMenu(menupopup);
+  const log = recordEvents(menupopup);
+  const shown = waitForEvent(menupopup, "popupshown");
+  menupopup.openPopupAtScreen(150, 150, true);
+  await shown;
+  log.stop();
+  isDeeply(log, [
+    "popuphiding menupopup",
+    "popuphidden menupopup",
+    "popupshowing menupopup (showing)",
+    "popupshown menupopup (open)",
+  ], "The first opening is closed before the second popupshowing");
+  is(menupopup.state, "open", "Open after reopening");
+  await closeNativeMenu(menupopup);
+});
+
+// Bug 1706816: opening another menu closes the open one first.
+add_task(async function test_open_other_menu() {
+  const other = document.getElementById("otherMenupopup");
+  await openNativeContextMenu(menupopup);
+  const log = recordEvents(document.documentElement);
+  await openNativeContextMenu(other, 150, 150);
+  log.stop();
+  isDeeply(log, [
+    "popuphiding menupopup",
+    "popuphidden menupopup",
+    "popupshowing otherMenupopup (showing)",
+    "popupshown otherMenupopup (open)",
+  ], "The open menu closes before the other one opens");
+  is(menupopup.state, "closed", "The first menu is closed");
+  await closeNativeMenu(other);
+});
+
+// Bug 1704554, bug 1704212, bug 1705862: submenu state.
+add_task(async function test_submenu_state() {
+  const submenu = document.getElementById("submenu");
+  const submenupopup = document.getElementById("submenupopup");
+  const subsubmenu = document.getElementById("subsubmenu");
+  const subsubmenupopup = document.getElementById("subsubmenupopup");
+
+  await openNativeContextMenu(menupopup);
+  is(submenupopup.state, "closed", "Submenu starts closed");
+
+  const log = recordEvents(menupopup);
+  await openNativeSubmenu(submenu);
+  is(submenupopup.state, "open", "Submenu is open");
+  ok(submenu.open, "The submenu's <menu> is open");
+  await openNativeSubmenu(subsubmenu);
+  is(subsubmenupopup.state, "open", "Nested submenu is open");
+
+  const subsubHidden = waitForEvent(subsubmenupopup, "popuphidden");
+  subsubmenu.openMenu(false);
+  await subsubHidden;
+  await waitForNextTask();
+  is(subsubmenupopup.state, "closed", "Nested submenu is closed after openMenu(false)");
+  is(submenupopup.state, "open", "Submenu is still open");
+
+  await openNativeSubmenu(subsubmenu);
+  await closeNativeMenu(menupopup);
+  log.stop();
+  is(submenupopup.state, "closed", "Closing the root closes the submenu");
+  is(subsubmenupopup.state, "closed", "Closing the root closes the nested submenu");
+  ok(!submenu.open, "The submenu's <menu> is no longer open");
+  isDeeply(log, [
+    "popupshowing submenupopup (showing)",
+    "popupshown submenupopup (open)",
+    "popupshowing subsubmenupopup (showing)",
+    "popupshown subsubmenupopup (open)",
+    "popuphiding subsubmenupopup",
+    "popuphidden subsubmenupopup",
+    "popupshowing subsubmenupopup (showing)",
+    "popupshown subsubmenupopup (open)",
+    "popuphiding subsubmenupopup",
+    "popuphidden subsubmenupopup",
+    "popuphiding submenupopup",
+    "popuphidden submenupopup",
+    "popuphiding menupopup",
+    "popuphidden menupopup",
+  ], "Submenus fire their events, inner ones close before outer ones");
+});
+
+add_task(async function test_activate_item_in_nested_submenu() {
+  await openNativeContextMenu(menupopup);
+  await openNativeSubmenu(document.getElementById("submenu"));
+  await openNativeSubmenu(document.getElementById("subsubmenu"));
+  const log = recordEvents(menupopup);
+  await activateNativeMenuItem(menupopup, document.getElementById("subsubitem"));
+  log.stop();
+  is(log[0], "command subsubitem", "The command fires first");
+  is(log.filter(e => e.startsWith("command")).length, 1, "One command event");
+  is(log.at(-1), "popuphidden menupopup", "The root popuphidden fires last");
+  for (const id of ["menupopup", "submenupopup", "subsubmenupopup"]) {
+    is(document.getElementById(id).state, "closed", `${id} is closed`);
+  }
+});
+
+// Bug 1680177, bug 1704879, bug 1704883: modifiers and button reach the
+// command event.
+add_task(async function test_activate_item_modifiers_and_button() {
+  const item = document.getElementById("item1");
+  const cases = [
+    [{}, { button: 0, metaKey: false, shiftKey: false, altKey: false, ctrlKey: false }],
+    [{ button: 1 }, { button: 1 }],
+    [{ metaKey: true }, { button: 0, metaKey: true, shiftKey: false }],
+    [{ shiftKey: true, altKey: true }, { shiftKey: true, altKey: true, metaKey: false }],
+    [{ ctrlKey: true }, { ctrlKey: true }],
+  ];
+  for (const [options, expected] of cases) {
+    await openNativeContextMenu(menupopup);
+    let commandEvent = null;
+    item.addEventListener("command", e => { commandEvent = e; }, { once: true });
+    await activateNativeMenuItem(menupopup, item, options);
+    ok(commandEvent, `command fired for ${JSON.stringify(options)}`);
+    for (const [key, value] of Object.entries(expected)) {
+      is(commandEvent[key], value,
+         `${key} of the command event for ${JSON.stringify(options)}`);
+    }
+  }
+});
+
+// Bug 1700715, bug 1701085, bug 1702041: the trigger node is available during
+// popupshowing and command, and is cleared on close.
+add_task(async function test_trigger_node() {
+  const trigger = document.getElementById("trigger");
+  const popup = document.getElementById("triggerMenupopup");
+  const item = document.getElementById("triggerItem");
+
+  let triggerDuringShowing = null;
+  popup.addEventListener("popupshowing", () => {
+    triggerDuringShowing = popup.triggerNode;
+  }, { once: true });
+  const shown = waitForEvent(popup, "popupshown");
+  synthesizeMouseAtCenter(trigger, { type: "contextmenu", button: 2 });
+  await shown;
+  is(triggerDuringShowing, trigger, "triggerNode during popupshowing");
+  is(popup.triggerNode, trigger, "triggerNode while open");
+
+  let triggerDuringCommand = null;
+  item.addEventListener("command", () => {
+    triggerDuringCommand = popup.triggerNode;
+  }, { once: true });
+  await activateNativeMenuItem(popup, item);
+  is(triggerDuringCommand, trigger, "triggerNode during command");
+  is(popup.triggerNode, null, "triggerNode is cleared after close");
+});
+
+// Bug 1705838 and bug 1710474: a native mouse click in the window rolls up the
+// native menu, but a wheel event does not.
+add_task(async function test_native_events_and_rollup() {
+  const trigger = document.getElementById("trigger");
+  // An inactive window may treat the mouse down as an activation click.
+  await SimpleTest.promiseFocus(window);
+  await openNativeContextMenu(menupopup);
+
+  let wheelEventSeen = false;
+  window.addEventListener("wheel", () => { wheelEventSeen = true; }, {
+    once: true,
+  });
+  const rect = trigger.getBoundingClientRect();
+  const scale = window.devicePixelRatio;
+  await new Promise(resolve => {
+    window.windowUtils.sendNativeMouseScrollEvent(
+      (window.mozInnerScreenX + rect.left + rect.width / 2) * scale,
+      (window.mozInnerScreenY + rect.top + rect.height / 2) * scale,
+      0, // a mouse wheel event, not a pan gesture
+      0, -3, 0, 0,
+      window.windowUtils.MOUSESCROLL_SCROLL_LINES,
+      trigger,
+      { onCompleteDispatch: resolve }
+    );
+  });
+  await waitForNextTask();
+  ok(wheelEventSeen, "The wheel event reached the window");
+  is(menupopup.state, "open", "A wheel event does not roll up the native menu");
+
+  const hidden = waitForEvent(menupopup, "popuphidden");
+  await promiseNativeMouseEvent({
+    type: "mousedown",
+    target: trigger,
+    atCenter: true,
+    button: 2,
+  });
+  await hidden;
+  await waitForNextTask();
+  is(menupopup.state, "closed", "A mouse down rolls up the native menu");
+  await promiseNativeMouseEvent({
+    type: "mouseup",
+    target: trigger,
+    atCenter: true,
+    button: 2,
+  });
+  if (document.getElementById("triggerMenupopup").state != "closed") {
+    await closeNativeMenu(document.getElementById("triggerMenupopup"));
+  }
+});
+]]>
+</script>
+</window>
