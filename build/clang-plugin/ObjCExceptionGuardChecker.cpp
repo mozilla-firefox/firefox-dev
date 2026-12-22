@@ -30,17 +30,6 @@
 
 namespace {
 
-struct AllowedFunction {
-  const char *Path;
-  const char *Name;
-};
-
-const AllowedFunction Allowlist[] = {
-#define ALLOW(path, name) {path, name},
-#include "ObjCExceptionGuardAllowlist.inc"
-#undef ALLOW
-    {nullptr, nullptr}};
-
 enum class Reason {
   MayThrow,
   Lambda,
@@ -294,18 +283,6 @@ public:
   // FirstOnly.
   SmallVector<SourceLocation, 4> unguardedSites(const FunctionDecl *F,
                                                 bool FirstOnly);
-
-  bool isAllowed(const FunctionDecl *F) {
-    StringRef Path = realPath(fileOf(F));
-    std::string Name = functionName(F);
-    for (const AllowedFunction *A = Allowlist; A->Path; ++A) {
-      if (Name == A->Name && Path.ends_with(A->Path) &&
-          Path.drop_back(strlen(A->Path)).ends_with("/")) {
-        return true;
-      }
-    }
-    return false;
-  }
 
 private:
   bool letsExceptionOut(const FunctionDecl *Def) {
@@ -572,7 +549,7 @@ void ObjCExceptionGuardChecker::check(const MatchFinder::MatchResult &Result) {
       continue;
     }
     SmallVector<SourceLocation, 4> Sites = A.unguardedSites(F, false);
-    if (Sites.empty() || A.isAllowed(F)) {
+    if (Sites.empty()) {
       continue;
     }
     std::string Name = functionName(F);
