@@ -8,6 +8,7 @@
 
 #include "base/scoped_nsautorelease_pool.h"
 #include "mozilla/ProfilerMarkers.h"
+#include "nsObjCExceptions.h"
 #include "nsISupportsImpl.h"
 
 using namespace mozilla::ipc;
@@ -37,6 +38,8 @@ MessagePumpForNonMainUIThreads::~MessagePumpForNonMainUIThreads() {
 
 void MessagePumpForNonMainUIThreads::DoRun(
     base::MessagePump::Delegate* aDelegate) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // If this is a chromium thread and no nsThread is associated with it, this
   // call will create a new nsThread.
   nsIThread* thread = NS_GetCurrentThread();
@@ -70,6 +73,8 @@ void MessagePumpForNonMainUIThreads::DoRun(
 
   ti->SetObserver(nullptr);
   keep_running_ = true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void MessagePumpForNonMainUIThreads::Quit() {

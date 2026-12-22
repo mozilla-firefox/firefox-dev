@@ -4,6 +4,7 @@
 
 #include "ExtensionKitUtils.h"
 #include "LaunchError.h"
+#include "nsObjCExceptions.h"
 
 #import <BrowserEngineKit/BrowserEngineKit.h>
 
@@ -14,15 +15,21 @@ using namespace mozilla::widget;
 namespace mozilla::ipc {
 
 void BEProcessCapabilityGrantDeleter::operator()(void* aGrant) const {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   auto grant = static_cast<id<BEProcessCapabilityGrant>>(aGrant);
   [grant invalidate];
   [grant release];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void ExtensionKitProcess::StartProcess(
     Kind aKind,
     const std::function<void(Result<ExtensionKitProcess, LaunchError>&&)>&
         aCompletion) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   auto callCompletion = [=](auto* aProcess, NSError* aError) {
     if (aProcess) {
       [aProcess retain];
@@ -63,6 +70,8 @@ void ExtensionKitProcess::StartProcess(
       return;
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 template <typename F>
@@ -97,6 +106,8 @@ void ExtensionKitProcess::Invalidate() {
 
 UniqueBEProcessCapabilityGrant
 ExtensionKitProcess::GrantForegroundCapability() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NSError* error = nullptr;
   BEProcessCapability* cap = [BEProcessCapability foreground];
   id<BEProcessCapabilityGrant> grant = nil;
@@ -104,6 +115,8 @@ ExtensionKitProcess::GrantForegroundCapability() {
     grant = [aProcessObject grantCapability:cap error:&error];
   });
   return UniqueBEProcessCapabilityGrant(grant ? [grant retain] : nil);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 ExtensionKitProcess::ExtensionKitProcess(const ExtensionKitProcess& aOther)
@@ -129,6 +142,8 @@ ExtensionKitProcess::~ExtensionKitProcess() {
 }
 
 void LockdownExtensionKitProcess(ExtensionKitSandboxRevision aRevision) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (id<GeckoProcessExtension> process = GetCurrentProcessExtension()) {
     switch (aRevision) {
       case ExtensionKitSandboxRevision::Revision1:
@@ -139,6 +154,8 @@ void LockdownExtensionKitProcess(ExtensionKitSandboxRevision aRevision) {
         return;
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace mozilla::ipc

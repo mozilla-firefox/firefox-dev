@@ -18,6 +18,7 @@
 #endif
 #include "base/logging.h"
 #include "base/time.h"
+#include "nsObjCExceptions.h"
 
 namespace {
 
@@ -256,6 +257,8 @@ void MessagePumpCFRunLoopBase::RunWorkSource(void* info) {
 
 // Called by MessagePumpCFRunLoopBase::RunWorkSource.
 bool MessagePumpCFRunLoopBase::RunWork() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!delegate_) {
     // This point can be reached with a NULL delegate_ if Run is not on the
     // stack but foreign code is spinning the CFRunLoop.  Arrange to come back
@@ -279,6 +282,8 @@ bool MessagePumpCFRunLoopBase::RunWork() {
   }
 
   return did_work;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Called from the run loop.
@@ -290,6 +295,8 @@ void MessagePumpCFRunLoopBase::RunDelayedWorkSource(void* info) {
 
 // Called by MessagePumpCFRunLoopBase::RunDelayedWorkSource.
 bool MessagePumpCFRunLoopBase::RunDelayedWork() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!delegate_) {
     // This point can be reached with a NULL delegate_ if Run is not on the
     // stack but foreign code is spinning the CFRunLoop.  Arrange to come back
@@ -323,6 +330,8 @@ bool MessagePumpCFRunLoopBase::RunDelayedWork() {
   }
 
   return more_work;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Called from the run loop.
@@ -334,6 +343,8 @@ void MessagePumpCFRunLoopBase::RunIdleWorkSource(void* info) {
 
 // Called by MessagePumpCFRunLoopBase::RunIdleWorkSource.
 bool MessagePumpCFRunLoopBase::RunIdleWork() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!delegate_) {
     // This point can be reached with a NULL delegate_ if Run is not on the
     // stack but foreign code is spinning the CFRunLoop.  Arrange to come back
@@ -357,6 +368,8 @@ bool MessagePumpCFRunLoopBase::RunIdleWork() {
   }
 
   return did_work;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Called from the run loop.
@@ -571,6 +584,8 @@ MessagePumpCFRunLoop::MessagePumpCFRunLoop() : quit_pending_(false) {}
 // the same number of CFRunLoopRun loops must be running for the outermost call
 // to Run.  Run/DoRun are reentrant after that point.
 void MessagePumpCFRunLoop::DoRun(Delegate* delegate) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // This is completely identical to calling CFRunLoopRun(), except autorelease
   // pool management is introduced.
   int result;
@@ -579,6 +594,8 @@ void MessagePumpCFRunLoop::DoRun(Delegate* delegate) {
     result =
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, kCFTimeIntervalMax, false);
   } while (result != kCFRunLoopRunStopped && result != kCFRunLoopRunFinished);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Must be called on the run loop thread.
@@ -625,6 +642,8 @@ MessagePumpNSRunLoop::~MessagePumpNSRunLoop() {
 }
 
 void MessagePumpNSRunLoop::DoRun(Delegate* delegate) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   while (keep_running_) {
     // NSRunLoop manages autorelease pools itself.
     [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode
@@ -632,6 +651,8 @@ void MessagePumpNSRunLoop::DoRun(Delegate* delegate) {
   }
 
   keep_running_ = true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void MessagePumpNSRunLoop::Quit() {
@@ -650,6 +671,8 @@ MessagePumpNSApplication::MessagePumpNSApplication()
     : keep_running_(true), running_own_loop_(false) {}
 
 void MessagePumpNSApplication::DoRun(Delegate* delegate) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   bool last_running_own_loop_ = running_own_loop_;
 
   // TODO(dmaclach): Get rid of this gratuitous sharedApplication.
@@ -677,9 +700,13 @@ void MessagePumpNSApplication::DoRun(Delegate* delegate) {
   }
 
   running_own_loop_ = last_running_own_loop_;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void MessagePumpNSApplication::Quit() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!running_own_loop_) {
     [NSApp stop:nil];
   } else {
@@ -697,6 +724,8 @@ void MessagePumpNSApplication::Quit() {
                                          data1:0
                                          data2:0]
            atStart:NO];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Prevents an autorelease pool from being created if the app is in the midst of
@@ -742,6 +771,8 @@ NSAutoreleasePool* MessagePumpNSApplication::CreateAutoreleasePool() {
 
 // static
 MessagePump* MessagePumpMac::Create() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if ([NSThread isMainThread]) {
 #if defined(XP_IOS)
     return new MessagePumpUIApplication;
@@ -751,6 +782,8 @@ MessagePump* MessagePumpMac::Create() {
   }
 
   return new MessagePumpNSRunLoop;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace base
