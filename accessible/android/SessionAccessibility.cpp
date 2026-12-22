@@ -46,6 +46,10 @@
     } while (0)
 #endif
 
+#include <android/log.h>
+#define BLOG(args...) \
+  __android_log_print(ANDROID_LOG_INFO, "A11yBug", ##args)
+
 using namespace mozilla::a11y;
 
 // IDs should be a positive 32bit integer.
@@ -264,6 +268,8 @@ void SessionAccessibility::GetNodeInfo(int32_t aID,
   ReleasableMonitorAutoLock mal(nsAccessibilityService::GetAndroidMonitor());
   java::GeckoBundle::GlobalRef ret = nullptr;
   RefPtr<SessionAccessibility> self(this);
+  BLOG("GetNodeInfo sa=%p id=%d -> acc=%p", this, aID,
+       (void*)GetAccessibleByID(aID));
   if (Accessible* acc = GetAccessibleByID(aID)) {
     if (acc->IsLocal()) {
       mal.Unlock();
@@ -731,6 +737,9 @@ void SessionAccessibility::SendWindowContentChangedEvent(
   int32_t className = aAccessible
                           ? AccessibleWrap::AndroidClass(aAccessible)
                           : java::SessionAccessibility::CLASSNAME_WEBVIEW;
+  BLOG("SendWindowContentChanged sa=%p acc=%p role=%u id=%d class=%d", this,
+       (void*)aAccessible, aAccessible ? (uint32_t)aAccessible->Role() : 0,
+       virtualViewId, className);
 
   GECKOBUNDLE_START(eventInfo);
   if (aAccessible) {
@@ -933,6 +942,9 @@ void SessionAccessibility::PopulateNodeInfo(
   uint64_t state = aAccessible->State();
   LayoutDeviceIntRect bounds = aAccessible->Bounds();
   int32_t virtualViewID = GetOrAssignVirtualViewID(aAccessible);
+  BLOG("PopulateNodeInfo sa=%p acc=%p role=%u isDoc=%d ownID=%d class=%d", this,
+       (void*)aAccessible, (uint32_t)aAccessible->Role(), aAccessible->IsDoc(),
+       virtualViewID, AccessibleWrap::AndroidClass(aAccessible));
   Accessible* parent = virtualViewID != kNoID ? aAccessible->Parent() : nullptr;
   int32_t parentID = parent ? GetOrAssignVirtualViewID(parent) : 0;
   role role = aAccessible->Role();
@@ -1201,9 +1213,15 @@ void SessionAccessibility::AssignVirtualViewID(Accessible* aAccessible) {
     while ((virtualViewID = sIDSet.GetID()) == kUnsetID) {
     }
   }
+  int32_t prevID = AccessibleWrap::GetVirtualViewID(aAccessible);
   AccessibleWrap::SetVirtualViewID(aAccessible, virtualViewID);
 
   Accessible* oldAcc = mIDToAccessibleMap.Get(virtualViewID);
+  BLOG("Assign sa=%p acc=%p role=%u isDoc=%d topLevel=%d prevID=%d newID=%d "
+       "oldAcc=%p mainThread=%d",
+       this, (void*)aAccessible, (uint32_t)aAccessible->Role(),
+       aAccessible->IsDoc(), isTopLevel, prevID, virtualViewID, (void*)oldAcc,
+       NS_IsMainThread());
   if (oldAcc) {
     // About to overwrite mapping of registered accessible. This should
     // only happen when the registered accessible is a detached document.
@@ -1246,6 +1264,11 @@ void SessionAccessibility::UnregisterAccessible(Accessible* aAccessible) {
   }
 
   RefPtr<SessionAccessibility> sessionAcc = GetInstanceFor(aAccessible);
+  BLOG("Unregister sa=%p acc=%p role=%u isDoc=%d id=%d registered=%p",
+       sessionAcc.get(), (void*)aAccessible, (uint32_t)aAccessible->Role(),
+       aAccessible->IsDoc(), virtualViewID,
+       sessionAcc ? (void*)sessionAcc->mIDToAccessibleMap.Get(virtualViewID)
+                  : nullptr);
   if (sessionAcc) {
     Accessible* registeredAcc =
         sessionAcc->mIDToAccessibleMap.Get(virtualViewID);
@@ -1280,6 +1303,7 @@ void SessionAccessibility::UnregisterAll(PresShell* aPresShell) {
 
   nsAccessibilityService::GetAndroidMonitor().AssertCurrentThreadOwns();
   RefPtr<SessionAccessibility> sessionAcc = GetInstanceFor(aPresShell);
+  BLOG("UnregisterAll sa=%p", sessionAcc.get());
   if (sessionAcc) {
     sessionAcc->mIDToAccessibleMap.Clear();
   }
@@ -1298,16 +1322,31 @@ void SessionAccessibility::RegisterExistingTopLevelDocs() {
 
   const nsTArray<DocAccessibleParent*>* remoteDocs =
       DocManager::TopLevelRemoteDocs();
+  BLOG("RegisterExistingTopLevelDocs sa=%p remoteDocs=%zu", this,
+       remoteDocs ? remoteDocs->Length() : 0);
   if (!remoteDocs) {
     return;
   }
 
   AutoTArray<DocAccessibleParent*, 2> docs;
   for (DocAccessibleParent* doc : *remoteDocs) {
+    nsAutoString url;
+    doc->URL(url);
+    BLOG("  remoteDoc=%p shutdown=%d print=%d instance=%p this=%p url=%s",
+         (void*)doc, doc->IsShutdown(), doc->IsPrintDoc(),
+         doc->IsShutdown() ? nullptr : GetInstanceFor(doc).get(), this,
+         NS_ConvertUTF16toUTF8(url).get());
     if (!doc->IsShutdown() && !doc->IsPrintDoc() &&
         GetInstanceFor(doc).get() == this) {
       docs.AppendElement(doc);
     }
+  }
+  BLOG("RegisterExistingTopLevelDocs sa=%p candidates=%zu", this,
+       docs.Length());
+  for (DocAccessibleParent* doc : docs) {
+    BLOG("  candidate doc=%p attached=%d id=%d childCount=%u", (void*)doc,
+         IsAttachedToEmbedder(doc), AccessibleWrap::GetVirtualViewID(doc),
+         doc->ChildCount());
   }
   if (docs.IsEmpty()) {
     return;

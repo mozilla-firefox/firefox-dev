@@ -12,6 +12,8 @@
 #include "nsIAccessiblePivot.h"
 
 using namespace mozilla;
+#include <android/log.h>
+
 using namespace mozilla::a11y;
 
 void a11y::PlatformInit() { SessionAccessibility::InitLocalizedStrings(); }
@@ -29,6 +31,10 @@ void a11y::ProxyDestroyed(RemoteAccessible* aProxy) {
 void a11y::PlatformEvent(Accessible* aTarget, uint32_t aEventType) {
   RefPtr<SessionAccessibility> sessionAcc =
       SessionAccessibility::GetInstanceFor(aTarget);
+  __android_log_print(ANDROID_LOG_INFO, "A11yBug",
+                      "PlatformEvent sa=%p target=%p role=%u type=%u",
+                      sessionAcc.get(), (void*)aTarget,
+                      (uint32_t)aTarget->Role(), aEventType);
   if (!sessionAcc) {
     return;
   }
@@ -62,6 +68,11 @@ void a11y::PlatformStateChangeEvent(Accessible* aTarget, uint64_t aState,
                                     bool aEnabled) {
   RefPtr<SessionAccessibility> sessionAcc =
       SessionAccessibility::GetInstanceFor(aTarget);
+  __android_log_print(
+      ANDROID_LOG_INFO, "A11yBug",
+      "PlatformStateChange sa=%p target=%p role=%u state=%llx enabled=%d",
+      sessionAcc.get(), (void*)aTarget, (uint32_t)aTarget->Role(),
+      (unsigned long long)aState, aEnabled);
 
   if (!sessionAcc) {
     return;
@@ -126,6 +137,12 @@ void a11y::PlatformTextChangeEvent(Accessible* aTarget, const nsAString& aStr,
                                    bool aIsInsert, bool aFromUser) {
   RefPtr<SessionAccessibility> sessionAcc =
       SessionAccessibility::GetInstanceFor(aTarget);
+  __android_log_print(ANDROID_LOG_INFO, "A11yBug",
+                      "PlatformTextChange sa=%p target=%p role=%u start=%d "
+                      "len=%u insert=%d str=%s",
+                      sessionAcc.get(), (void*)aTarget,
+                      (uint32_t)aTarget->Role(), aStart, aLen, aIsInsert,
+                      NS_ConvertUTF16toUTF8(aStr).get());
 
   if (sessionAcc) {
     sessionAcc->SendTextChangedEvent(aTarget, aStr, aStart, aLen, aIsInsert,
@@ -137,6 +154,10 @@ void a11y::PlatformShowHideEvent(Accessible* aTarget, Accessible* aParent,
                                  bool aInsert, bool aFromUser) {
   RefPtr<SessionAccessibility> sessionAcc =
       SessionAccessibility::GetInstanceFor(aTarget);
+  __android_log_print(ANDROID_LOG_INFO, "A11yBug",
+                      "PlatformShowHide sa=%p target=%p role=%u insert=%d",
+                      sessionAcc.get(), (void*)aTarget,
+                      (uint32_t)aTarget->Role(), aInsert);
 
   if (sessionAcc) {
     if (aInsert && !aFromUser && !aTarget->IsTextLeaf()) {

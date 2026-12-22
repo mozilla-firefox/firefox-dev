@@ -574,6 +574,10 @@ public class SessionAccessibility {
   /* package */ void sendEvent(
       final int eventType, final int sourceId, final int className, final GeckoBundle eventData) {
     ThreadUtils.assertOnUiThread();
+    Log.i(
+        "A11yBug",
+        "java sendEvent type=" + eventType + " source=" + sourceId + " class=" + className
+            + " view=" + (mView != null) + " attached=" + mAttached);
     if (mView == null || !mAttached) {
       return;
     }

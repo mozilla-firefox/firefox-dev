@@ -102,6 +102,7 @@ class AccessibilityTest : BaseSessionTest() {
 
     private fun createNodeInfo(id: Int): AccessibilityNodeInfo {
         val node = provider.createAccessibilityNodeInfo(id)
+        android.util.Log.i("A11yBug", "test createNodeInfo id=$id class=${node?.className} text=${node?.text}")
         nodeInfos.add(node!!)
         return node
     }
@@ -168,6 +169,7 @@ class AccessibilityTest : BaseSessionTest() {
         // Force on accessibility and assign the session's accessibility
         // object a view.
         sessionRule.runtime.settings.forceEnableAccessibility = true
+        android.util.Log.i("A11yBug", "setup attaching thread=${Thread.currentThread().name}")
         mainSession.accessibility.view = view
 
         // Set up an external delegate that will intercept accessibility events.
@@ -182,6 +184,10 @@ class AccessibilityTest : BaseSessionTest() {
                             child: View,
                             event: AccessibilityEvent,
                         ): Boolean {
+                            android.util.Log.i(
+                                "A11yBug",
+                                "test delegate got event type=${event.eventType} source=${getSourceId(event)}",
+                            )
                             when (event.eventType) {
                                 AccessibilityEvent.TYPE_VIEW_FOCUSED -> newDelegate.onFocused(event)
                                 AccessibilityEvent.TYPE_VIEW_CLICKED -> newDelegate.onClicked(event)
@@ -209,6 +215,7 @@ class AccessibilityTest : BaseSessionTest() {
             { (view.parent as View).setAccessibilityDelegate(null) },
             object : EventDelegate {},
         )
+        android.util.Log.i("A11yBug", "setup delegate installed thread=${Thread.currentThread().name}")
     }
 
     @After
@@ -1515,6 +1522,7 @@ class AccessibilityTest : BaseSessionTest() {
 
     @Test
     fun testLiveRegion() {
+        android.util.Log.i("A11yBug", "test start")
         loadTestPage("test-live-region")
         waitForInitialFocus()
 
@@ -1524,6 +1532,7 @@ class AccessibilityTest : BaseSessionTest() {
         val liveRegion = createNodeInfo(rootNode.getChildId(0))
         assertThat("First node is live region", liveRegion.liveRegion, equalTo(View.ACCESSIBILITY_LIVE_REGION_POLITE))
 
+        android.util.Log.i("A11yBug", "test step 1")
         // This causes a tree mutation, second event is from the reorder.
         mainSession.evaluateJS("document.querySelector('#to_change').textContent = 'Hello';")
         sessionRule.waitUntilCalled(
@@ -1545,6 +1554,7 @@ class AccessibilityTest : BaseSessionTest() {
             }
         )
 
+        android.util.Log.i("A11yBug", "test step 2")
         // There is no tree mutation, therefore no reorder, and only a single event.
         mainSession.evaluateJS("document.querySelector('#to_change').firstChild.data = 'Goodbye'")
         sessionRule.waitUntilCalled(
@@ -1557,6 +1567,7 @@ class AccessibilityTest : BaseSessionTest() {
             }
         )
 
+        android.util.Log.i("A11yBug", "test step 3")
         mainSession.evaluateJS(
             "document.querySelector('div[aria-live=polite]').ariaBusy = true;" +
                 "document.querySelector('#to_change').hidden;"
