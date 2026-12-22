@@ -32,6 +32,8 @@ void RootAccessibleWrap::GetNativeWidget(void** aOutView) {
 
 CGRect RootAccessibleWrap::DevPixelsRectToUIKit(
     const LayoutDeviceIntRect& aRect) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   UIView* nativeWidget = nil;
   GetNativeWidget((void**)&nativeWidget);
   CGRect rootFrame = [nativeWidget accessibilityFrame];
@@ -40,4 +42,6 @@ CGRect RootAccessibleWrap::DevPixelsRectToUIKit(
                     ((CGFloat)aRect.y / scale) + rootFrame.origin.y,
                     (CGFloat)aRect.width / scale,
                     (CGFloat)aRect.height / scale);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

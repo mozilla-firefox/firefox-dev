@@ -5,6 +5,7 @@
 #include "Platform.h"
 #include "RemoteAccessible.h"
 #include "DocAccessibleParent.h"
+#include "nsObjCExceptions.h"
 
 #import "MUIAccessible.h"
 
@@ -21,15 +22,23 @@ void PlatformInit() {}
 void PlatformShutdown() {}
 
 void ProxyCreated(RemoteAccessible* aProxy) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MUIAccessible* mozWrapper = [[MUIAccessible alloc] initWithAccessible:aProxy];
   aProxy->SetWrapper(reinterpret_cast<uintptr_t>(mozWrapper));
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void ProxyDestroyed(RemoteAccessible* aProxy) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MUIAccessible* wrapper = GetNativeFromGeckoAccessible(aProxy);
   [wrapper expire];
   [wrapper release];
   aProxy->SetWrapper(0);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void PlatformEvent(Accessible*, uint32_t) {}

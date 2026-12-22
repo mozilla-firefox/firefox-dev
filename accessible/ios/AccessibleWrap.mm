@@ -4,6 +4,7 @@
 
 #include "AccessibleWrap.h"
 #include "LocalAccessible-inl.h"
+#include "nsObjCExceptions.h"
 
 #import "MUIAccessible.h"
 #import "MUIRootAccessible.h"
@@ -19,6 +20,8 @@ AccessibleWrap::AccessibleWrap(nsIContent* aContent, DocAccessible* aDoc)
       mNativeInited(false) {}
 
 void AccessibleWrap::Shutdown() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // this ensures we will not try to re-create the native object.
   mNativeInited = true;
 
@@ -30,6 +33,8 @@ void AccessibleWrap::Shutdown() {
   }
 
   LocalAccessible::Shutdown();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 id AccessibleWrap::GetNativeObject() {
@@ -44,5 +49,9 @@ id AccessibleWrap::GetNativeObject() {
 }
 
 void AccessibleWrap::GetNativeInterface(void** aOutInterface) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   *aOutInterface = static_cast<void*>(GetNativeObject());
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

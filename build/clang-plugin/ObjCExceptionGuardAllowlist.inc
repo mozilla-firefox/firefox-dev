@@ -7,11 +7,6 @@
 // add new entries.
 //
 // ALLOW("path relative to the top source directory", "qualified name")
-ALLOW("accessible/ios/AccessibleWrap.mm", "mozilla::a11y::AccessibleWrap::GetNativeInterface")
-ALLOW("accessible/ios/AccessibleWrap.mm", "mozilla::a11y::AccessibleWrap::Shutdown")
-ALLOW("accessible/ios/Platform.mm", "mozilla::a11y::ProxyCreated")
-ALLOW("accessible/ios/Platform.mm", "mozilla::a11y::ProxyDestroyed")
-ALLOW("accessible/ios/RootAccessibleWrap.mm", "mozilla::a11y::RootAccessibleWrap::DevPixelsRectToUIKit")
 ALLOW("browser/components/migration/nsKeychainMigrationUtils.mm", "nsKeychainMigrationUtils::GetGenericPassword")
 ALLOW("browser/components/shell/nsMacShellService.mm", "nsMacShellService::DisableLaunchOnLogin")
 ALLOW("browser/components/shell/nsMacShellService.mm", "nsMacShellService::EnableLaunchOnLogin")
