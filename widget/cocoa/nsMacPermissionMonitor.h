@@ -5,6 +5,10 @@
 #ifndef nsMacPermissionMonitor_h_
 #define nsMacPermissionMonitor_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include <CoreLocation/CoreLocation.h>
 
 #include "nsIPermissionMonitor.h"

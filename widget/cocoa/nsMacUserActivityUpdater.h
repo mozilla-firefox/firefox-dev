@@ -5,6 +5,10 @@
 #ifndef nsMacUserActivityUpdater_h_
 #define nsMacUserActivityUpdater_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsCocoaWindow.h"
 #include "nsIMacUserActivityUpdater.h"
 

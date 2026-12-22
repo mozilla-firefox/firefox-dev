@@ -5,6 +5,10 @@
 #ifndef nsMacSharingService_h_
 #define nsMacSharingService_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsIMacSharingService.h"
 
 class nsMacSharingService : public nsIMacSharingService {

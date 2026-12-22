@@ -5,6 +5,10 @@
 #ifndef mozilla_layers_SurfacePoolCA_h
 #define mozilla_layers_SurfacePoolCA_h
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include <IOSurface/IOSurfaceRef.h>
 
 #include <unordered_map>

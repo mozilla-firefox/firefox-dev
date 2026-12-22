@@ -5,6 +5,10 @@
 #ifndef nsNativeThemeColors_h_
 #define nsNativeThemeColors_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #import <Cocoa/Cocoa.h>
 
 #include "mozilla/ColorScheme.h"

@@ -7,6 +7,10 @@
 #ifndef ACCESSIBLE_MAC_ROTORRULES_H_
 #define ACCESSIBLE_MAC_ROTORRULES_H_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #import "mozAccessible.h"
 #include "Pivot.h"
 

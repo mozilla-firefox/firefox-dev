@@ -5,6 +5,10 @@
 #ifndef UpdateSettings_h_
 #define UpdateSettings_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #import <Foundation/Foundation.h>
 
 extern "C" {

@@ -5,6 +5,10 @@
 #ifndef nsTouchBarUpdater_h_
 #define nsTouchBarUpdater_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsCocoaWindow.h"
 #include "nsITouchBarUpdater.h"
 

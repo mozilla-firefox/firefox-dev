@@ -4,6 +4,10 @@
 #ifndef MACFINDERPROGRESS_H_
 #define MACFINDERPROGRESS_H_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsCOMPtr.h"
 #include "nsIMacFinderProgress.h"
 

@@ -5,6 +5,10 @@
 #ifndef nsMIMEInfoMac_h_
 #define nsMIMEInfoMac_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsMIMEInfoImpl.h"
 
 class nsMIMEInfoMac : public nsMIMEInfoImpl {

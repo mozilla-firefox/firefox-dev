@@ -50,6 +50,10 @@
 #ifndef HAL_COCOA_SMSLIB_H_
 #define HAL_COCOA_SMSLIB_H_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #import <Foundation/Foundation.h>
 
 #define SMSLIB_VERSION "1.8"

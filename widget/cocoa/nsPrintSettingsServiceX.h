@@ -5,6 +5,10 @@
 #ifndef nsPrintSettingsServiceX_h
 #define nsPrintSettingsServiceX_h
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsPrintSettingsService.h"
 
 namespace mozilla {

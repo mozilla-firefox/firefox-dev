@@ -5,6 +5,10 @@
 #ifndef nsSandboxViolationSink_h_
 #define nsSandboxViolationSink_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include <stdint.h>
 
 // Class for tracking sandbox violations.  Currently it just logs them to

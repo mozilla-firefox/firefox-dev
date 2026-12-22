@@ -5,6 +5,10 @@
 #ifndef nsStandaloneNativeMenu_h_
 #define nsStandaloneNativeMenu_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "NativeMenuMac.h"
 #include "nsIStandaloneNativeMenu.h"
 

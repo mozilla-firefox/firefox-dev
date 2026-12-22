@@ -5,6 +5,10 @@
 #ifndef nsPrintSettingsX_h_
 #define nsPrintSettingsX_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #import <Cocoa/Cocoa.h>
 #include "nsPrintSettingsImpl.h"
 

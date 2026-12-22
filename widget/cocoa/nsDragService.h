@@ -5,6 +5,10 @@
 #ifndef nsDragService_h_
 #define nsDragService_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsBaseDragService.h"
 #include "nsChildView.h"
 

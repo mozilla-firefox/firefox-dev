@@ -5,6 +5,10 @@
 #ifndef NativeMenuMac_h
 #define NativeMenuMac_h
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "mozilla/widget/NativeMenu.h"
 
 #include "nsMenuItemIconX.h"

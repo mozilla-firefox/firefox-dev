@@ -5,6 +5,10 @@
 #ifndef nsMacSharingCopyOverride_h_
 #define nsMacSharingCopyOverride_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #import <Foundation/Foundation.h>
 
 #include "mozilla/UniquePtr.h"

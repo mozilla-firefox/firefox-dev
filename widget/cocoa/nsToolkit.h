@@ -5,6 +5,10 @@
 #ifndef nsToolkit_h_
 #define nsToolkit_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #import <Carbon/Carbon.h>
 #import <Cocoa/Cocoa.h>
 #import <IOKit/IOKitLib.h>

@@ -5,6 +5,10 @@
 #ifndef nsDeviceContextSpecX_h_
 #define nsDeviceContextSpecX_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include <ApplicationServices/ApplicationServices.h>
 
 #include "mozilla/gfx/PrintPromise.h"

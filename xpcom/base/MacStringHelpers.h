@@ -5,6 +5,10 @@
 #ifndef mozilla_MacStringHelpers_h
 #define mozilla_MacStringHelpers_h
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsString.h"
 
 #import <Foundation/Foundation.h>

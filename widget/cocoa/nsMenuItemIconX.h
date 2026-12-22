@@ -9,6 +9,10 @@
 #ifndef nsMenuItemIconX_h_
 #define nsMenuItemIconX_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #import <Cocoa/Cocoa.h>
 
 #include "mozilla/WeakPtr.h"

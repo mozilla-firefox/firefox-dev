@@ -5,6 +5,10 @@
 #ifndef nsUserIdleServiceX_h_
 #define nsUserIdleServiceX_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "mozilla/AppShutdown.h"
 #include "nsUserIdleService.h"
 

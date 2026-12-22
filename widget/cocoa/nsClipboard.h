@@ -5,6 +5,10 @@
 #ifndef nsClipboard_h_
 #define nsClipboard_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "mozilla/Maybe.h"
 #include "mozilla/StaticPtr.h"
 #include "nsBaseClipboard.h"

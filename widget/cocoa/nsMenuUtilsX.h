@@ -5,6 +5,10 @@
 #ifndef nsMenuUtilsX_h_
 #define nsMenuUtilsX_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "mozilla/AlreadyAddRefed.h"
 #include "nsStringFwd.h"
 #include "nscore.h"

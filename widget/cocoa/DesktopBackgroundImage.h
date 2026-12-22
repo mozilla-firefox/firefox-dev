@@ -5,6 +5,10 @@
 #ifndef WIDGET_COCOA_DESKTOPBACKGROUNDIMAGE_H_
 #define WIDGET_COCOA_DESKTOPBACKGROUNDIMAGE_H_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 class nsIFile;
 
 namespace mozilla {

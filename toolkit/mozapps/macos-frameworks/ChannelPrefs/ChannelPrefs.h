@@ -5,6 +5,10 @@
 #ifndef ChannelPrefs_h_
 #define ChannelPrefs_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #import <Foundation/Foundation.h>
 
 extern "C" {

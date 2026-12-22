@@ -6,6 +6,10 @@
 #ifndef nsChangeObserver_h_
 #define nsChangeObserver_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 class nsIContent;
 class nsAtom;
 namespace mozilla {

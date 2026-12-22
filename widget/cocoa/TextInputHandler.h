@@ -5,6 +5,10 @@
 #ifndef TextInputHandler_h_
 #define TextInputHandler_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsCocoaUtils.h"
 
 #import <Carbon/Carbon.h>

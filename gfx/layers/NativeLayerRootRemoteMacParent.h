@@ -5,6 +5,10 @@
 #ifndef mozilla_layers_NativeLayerRootRemoteMacParent_h
 #define mozilla_layers_NativeLayerRootRemoteMacParent_h
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "mozilla/layers/NativeLayerCA.h"
 #include "mozilla/layers/NativeLayerRemoteParent.h"
 

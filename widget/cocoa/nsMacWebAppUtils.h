@@ -4,6 +4,10 @@
 #ifndef MAC_WEB_APP_UTILS_H_
 #define MAC_WEB_APP_UTILS_H_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsIMacWebAppUtils.h"
 
 #define NS_MACWEBAPPUTILS_CONTRACTID "@mozilla.org/widget/mac-web-app-utils;1"

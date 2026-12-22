@@ -9,6 +9,10 @@
 #ifndef nsTouchBarInputIcon_h_
 #define nsTouchBarInputIcon_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #import <Cocoa/Cocoa.h>
 
 #include "mozilla/widget/IconLoader.h"

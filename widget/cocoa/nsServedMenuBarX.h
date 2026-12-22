@@ -5,6 +5,10 @@
 #ifndef nsServedMenuBarX_h_
 #define nsServedMenuBarX_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "mozilla/RefPtr.h"
 #include "nsStubMutationObserver.h"
 #include "nsTArray.h"

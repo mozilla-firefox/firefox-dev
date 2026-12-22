@@ -5,6 +5,10 @@
 #ifndef BASE_SCOPED_NSOBJECT_H_
 #define BASE_SCOPED_NSOBJECT_H_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #import <Foundation/Foundation.h>
 #include "base/basictypes.h"
 

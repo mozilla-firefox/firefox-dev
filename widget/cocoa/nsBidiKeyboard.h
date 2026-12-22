@@ -6,6 +6,10 @@
 #ifndef nsBidiKeyboard_h_
 #define nsBidiKeyboard_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsIBidiKeyboard.h"
 
 class nsBidiKeyboard : public nsIBidiKeyboard {

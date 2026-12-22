@@ -7,6 +7,10 @@
 #ifndef GeckoTextMarker_H_
 #define GeckoTextMarker_H_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include <ApplicationServices/ApplicationServices.h>
 #include <Foundation/Foundation.h>
 

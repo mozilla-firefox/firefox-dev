@@ -5,6 +5,10 @@
 #ifndef nsMenuParentX_h_
 #define nsMenuParentX_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "mozilla/RefPtr.h"
 #include "mozilla/Variant.h"
 

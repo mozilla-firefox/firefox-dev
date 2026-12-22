@@ -6,6 +6,10 @@
 #ifndef nsSound_h_
 #define nsSound_h_
 
+#ifndef __OBJC__
+#  error "This header is only for Objective-C++ code."
+#endif
+
 #include "nsISound.h"
 
 class nsSound : public nsISound {
