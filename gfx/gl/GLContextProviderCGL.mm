@@ -18,6 +18,7 @@
 #include "mozilla/widget/CompositorWidget.h"
 #include "nsDebug.h"
 #include "nsIWidget.h"
+#include "nsObjCExceptions.h"
 #include "prenv.h"
 #include "prlink.h"
 
@@ -64,6 +65,8 @@ GLContextCGL::GLContextCGL(const GLContextDesc& desc, NSOpenGLContext* context)
 }
 
 GLContextCGL::~GLContextCGL() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MarkDestroyed();
 
   CGDisplayRemoveReconfigurationCallback(DisplayReconfigurationCallback, this);
@@ -77,13 +80,21 @@ GLContextCGL::~GLContextCGL() {
     }
     [mContext release];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 CGLContextObj GLContextCGL::GetCGLContext() const {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   return static_cast<CGLContextObj>([mContext CGLContextObj]);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool GLContextCGL::MakeCurrentImpl() const {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mContext) {
     GLContext::ResetTLSCurrentContext();
 
@@ -99,10 +110,16 @@ bool GLContextCGL::MakeCurrentImpl() const {
     [mContext setValues:&swapInt forParameter:NSOpenGLCPSwapInterval];
   }
   return true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool GLContextCGL::IsCurrentImpl() const {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   return [NSOpenGLContext currentContext] == mContext;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 /* static */ void GLContextCGL::DisplayReconfigurationCallback(
@@ -188,6 +205,8 @@ static bool IsSameGPU(CGOpenGLDisplayMask mask1, CGOpenGLDisplayMask mask2) {
 }
 
 void GLContextCGL::MigrateToActiveGPU() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!mActiveGPUSwitchMayHaveOccurred.compareExchange(true, false)) {
     return;
   }
@@ -218,6 +237,8 @@ void GLContextCGL::MigrateToActiveGPU() {
       return;
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 GLenum GLContextCGL::GetPreferredARGB32Format() const { return LOCAL_GL_BGRA; }
@@ -335,6 +356,8 @@ static RefPtr<GLContextCGL> CreateOffscreenFBOContext(
 
 already_AddRefed<GLContext> GLContextProviderCGL::CreateHeadless(
     const GLContextCreateDesc& desc, nsACString* const out_failureId) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   auto gl = CreateOffscreenFBOContext(desc);
   if (!gl) {
     *out_failureId = "FEATURE_FAILURE_CGL_FBO"_ns;
@@ -348,6 +371,8 @@ already_AddRefed<GLContext> GLContextProviderCGL::CreateHeadless(
   }
 
   return gl.forget();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 constinit static RefPtr<GLContext> gGlobalContext;

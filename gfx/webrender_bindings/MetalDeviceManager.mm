@@ -6,9 +6,13 @@
 
 #import <Metal/Metal.h>
 
+#include "nsObjCExceptions.h"
+
 namespace mozilla::wr {
 
 Maybe<uint64_t> MetalDeviceManager::GetSystemDefaultDeviceRegistryId() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   id<MTLDevice> device = MTLCreateSystemDefaultDevice();
   if (!device) {
     return Nothing();
@@ -17,6 +21,8 @@ Maybe<uint64_t> MetalDeviceManager::GetSystemDefaultDeviceRegistryId() {
   const uint64_t registryID = device.registryID;
   [device release];
   return Some(registryID);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace mozilla::wr

@@ -13,6 +13,7 @@
 #else
 #  include "GLContextEAGL.h"
 #endif
+#include "nsObjCExceptions.h"
 #include "nsRegion.h"
 
 namespace mozilla {
@@ -38,6 +39,8 @@ NativeLayerMacSurfaceHandler::NativeLayerMacSurfaceHandler(
 }
 
 NativeLayerMacSurfaceHandler::~NativeLayerMacSurfaceHandler() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mInProgressLockedIOSurface) {
     mInProgressLockedIOSurface->Unlock(false);
     mInProgressLockedIOSurface = nullptr;
@@ -52,9 +55,13 @@ NativeLayerMacSurfaceHandler::~NativeLayerMacSurfaceHandler() {
   for (const auto& surf : mSurfaces) {
     mSurfacePoolHandle->ReturnSurfaceToPool(surf.mEntry.mSurface);
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool NativeLayerMacSurfaceHandler::NextSurface() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mSize.IsEmpty()) {
     gfxCriticalError()
         << "NextSurface returning false because of invalid mSize ("
@@ -79,6 +86,8 @@ bool NativeLayerMacSurfaceHandler::NextSurface() {
   mInProgressSurface = std::move(surf);
   IOSurfaceIncrementUseCount(mInProgressSurface->mSurface.get());
   return true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void NativeLayerMacSurfaceHandler::InvalidateRegionThroughoutSwapchain(
@@ -128,6 +137,8 @@ void NativeLayerMacSurfaceHandler::HandlePartialUpdate(
 
 Maybe<SurfaceWithInvalidRegion>
 NativeLayerMacSurfaceHandler::GetUnusedSurfaceAndCleanUp() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   std::vector<SurfaceWithInvalidRegionAndCheckCount> usedSurfaces;
   Maybe<SurfaceWithInvalidRegion> unusedSurface;
 
@@ -162,6 +173,8 @@ NativeLayerMacSurfaceHandler::GetUnusedSurfaceAndCleanUp() {
   mSurfaces = std::move(usedSurfaces);
 
   return unusedSurface;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 RefPtr<gfx::DrawTarget> NativeLayerMacSurfaceHandler::NextSurfaceAsDrawTarget(
@@ -211,6 +224,8 @@ RefPtr<gfx::DrawTarget> NativeLayerMacSurfaceHandler::NextSurfaceAsDrawTarget(
 Maybe<GLuint> NativeLayerMacSurfaceHandler::NextSurfaceAsFramebuffer(
     const IntRect& aDisplayRect, const IntRegion& aUpdateRegion,
     bool aNeedsDepth) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   bool gotNextSurface = NextSurface();
   MOZ_RELEASE_ASSERT(gotNextSurface,
                      "NextSurfaceAsFramebuffer needs a surface.");
@@ -223,6 +238,8 @@ Maybe<GLuint> NativeLayerMacSurfaceHandler::NextSurfaceAsFramebuffer(
       aDisplayRect, aUpdateRegion,
       [&](CFTypeRefPtr<IOSurfaceRef> validSource,
           const gfx::IntRegion& copyRegion) {
+        NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
         // Copy copyRegion from validSource to fbo.
         MOZ_RELEASE_ASSERT(mSurfacePoolHandle->gl());
         mSurfacePoolHandle->gl()->MakeCurrent();
@@ -245,9 +262,13 @@ Maybe<GLuint> NativeLayerMacSurfaceHandler::NextSurfaceAsFramebuffer(
           mSurfacePoolHandle->gl()->BlitHelper()->BlitFramebuffer(
               r, r, LOCAL_GL_NEAREST);
         }
+
+        NS_OBJC_END_TRY_ABORT_BLOCK;
       });
 
   return fbo;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool NativeLayerMacSurfaceHandler::NotifySurfaceReady() {
@@ -281,10 +302,14 @@ bool NativeLayerMacSurfaceHandler::NotifySurfaceReady() {
 }
 
 void NativeLayerMacSurfaceHandler::DiscardBackbuffers() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   for (const auto& surf : mSurfaces) {
     mSurfacePoolHandle->ReturnSurfaceToPool(surf.mEntry.mSurface);
   }
   mSurfaces.clear();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace layers

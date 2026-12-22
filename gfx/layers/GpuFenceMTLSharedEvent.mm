@@ -8,6 +8,7 @@
 
 #include "GLContextEGL.h"
 #include "mozilla/gfx/Logging.h"
+#include "nsObjCExceptions.h"
 
 namespace mozilla {
 namespace layers {
@@ -27,15 +28,25 @@ GpuFenceMTLSharedEvent::GpuFenceMTLSharedEvent(void* aSharedEvent,
     : mSharedEvent(aSharedEvent), mFenceValue(aFenceValue) {}
 
 GpuFenceMTLSharedEvent::~GpuFenceMTLSharedEvent() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [(__bridge id<MTLSharedEvent>)mSharedEvent release];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool GpuFenceMTLSharedEvent::HasCompleted() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   const auto sharedEvent = (__bridge id<MTLSharedEvent>)mSharedEvent;
   return sharedEvent.signaledValue >= mFenceValue;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool GpuFenceMTLSharedEvent::ClientWait(TimeDuration aTimeout) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (@available(macOS 12.0, iOS 15.0, *)) {
     const auto sharedEvent = (__bridge id<MTLSharedEvent>)mSharedEvent;
     const uint64_t timeoutMs =
@@ -54,6 +65,8 @@ bool GpuFenceMTLSharedEvent::ClientWait(TimeDuration aTimeout) {
     PR_Sleep(PR_MillisecondsToInterval(1));
   }
   return true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool GpuFenceMTLSharedEvent::ServerWait(gl::GLContext* aGL,

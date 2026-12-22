@@ -12,6 +12,7 @@
 #include "mozilla/widget/CompositorWidget.h"
 #include "nsDebug.h"
 #include "nsIWidget.h"
+#include "nsObjCExceptions.h"
 #include "prenv.h"
 
 #import <UIKit/UIKit.h>
@@ -26,6 +27,8 @@ GLContextEAGL::GLContextEAGL(const GLContextDesc& desc, EAGLContext* context,
     : GLContext(desc, sharedContext), mContext(context) {}
 
 GLContextEAGL::~GLContextEAGL() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MakeCurrent();
 
   if (mBackbufferFB) {
@@ -42,9 +45,13 @@ GLContextEAGL::~GLContextEAGL() {
     [EAGLContext setCurrentContext:nil];
     [mContext release];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool GLContextEAGL::MakeCurrentImpl() const {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mContext) {
     GLContext::ResetTLSCurrentContext();
 
@@ -53,10 +60,16 @@ bool GLContextEAGL::MakeCurrentImpl() const {
     }
   }
   return true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool GLContextEAGL::IsCurrentImpl() const {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   return [EAGLContext currentContext] == mContext;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 static PRFuncPtr GLAPIENTRY GetLoadedProcAddress(const char* const name) {
@@ -77,8 +90,12 @@ bool GLContextEAGL::IsDoubleBuffered() const { return true; }
 bool GLContextEAGL::SwapBuffers() {
   AUTO_PROFILER_LABEL("GLContextEAGL::SwapBuffers", GRAPHICS);
 
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [mContext presentRenderbuffer:LOCAL_GL_RENDERBUFFER];
   return true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void GLContextEAGL::GetWSIInfo(nsCString* const out) const {
@@ -137,8 +154,12 @@ already_AddRefed<GLContext> GLContextProviderEAGL::CreateForCompositorWidget(
 
 already_AddRefed<GLContext> GLContextProviderEAGL::CreateHeadless(
     const GLContextCreateDesc& createDesc, nsACString* const out_failureId) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   auto desc = GLContextDesc{createDesc};
   return CreateEAGLContext(desc, GetGlobalContextEAGL()).forget();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 constinit static RefPtr<GLContext> gGlobalContext;

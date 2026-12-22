@@ -33,6 +33,7 @@
 #include "mozilla/layers/ScreenshotGrabber.h"
 #include "mozilla/layers/SurfacePoolCA.h"
 #include "mozilla/webrender/RenderMacIOSurfaceTextureHost.h"
+#include "nsObjCExceptions.h"
 
 @interface CALayer (PrivateSetContentsOpaque)
 - (void)setContentsOpaque:(BOOL)opaque;
@@ -154,6 +155,8 @@ NativeLayerRootCA::NativeLayerRootCA(CALayer* aLayer)
     : mMutex("NativeLayerRootCA"), mOnscreenRootCALayer([aLayer retain]) {}
 
 NativeLayerRootCA::~NativeLayerRootCA() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MOZ_ASSERT(mSublayers.IsEmpty(),
              "Sublayers should be empty when destroying the layer root.");
 
@@ -166,6 +169,8 @@ NativeLayerRootCA::~NativeLayerRootCA() {
 
   [mOnscreenRootCALayer release];
   [mOffscreenRootCALayer release];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 already_AddRefed<NativeLayer> NativeLayerRootCA::CreateLayer(
@@ -280,6 +285,8 @@ bool NativeLayerRootCA::AreOffMainThreadCommitsSuspended() {
 }
 
 bool NativeLayerRootCA::CommitToScreen() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MutexAutoLock lock(mMutex);
 
   if (!NS_IsMainThread() && mOffMainThreadCommitsSuspended) {
@@ -326,6 +333,8 @@ bool NativeLayerRootCA::CommitToScreen() {
   }
 
   return true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 UniquePtr<NativeLayerRootSnapshotter> NativeLayerRootCA::CreateSnapshotter() {
@@ -472,6 +481,8 @@ NativeLayerRootSnapshotterCA::Create(
 
 void NativeLayerRootCA::DumpLayerTreeToFile(const char* aPath,
                                             const MutexAutoLock& aProofOfLock) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NSLog(@"Dumping NativeLayer contents to %s", aPath);
   std::ofstream fileOutput(aPath);
   if (fileOutput.fail()) {
@@ -487,6 +498,8 @@ void NativeLayerRootCA::DumpLayerTreeToFile(const char* aPath,
   }
   fileOutput << "</html>\n";
   fileOutput.close();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void NativeLayerRootCA::SetWindowIsFullscreen(bool aFullscreen) {
@@ -522,6 +535,8 @@ void NativeLayerRootCA::SetWindowIsFullscreen(bool aFullscreen) {
 
 VideoLowPowerType NativeLayerRootCA::CheckVideoLowPower(
     const MutexAutoLock& aProofOfLock) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // This deteremines whether the current layer contents qualify for the
   // macOS Core Animation video low power mode. Those requirements are
   // summarized at
@@ -626,6 +641,8 @@ VideoLowPowerType NativeLayerRootCA::CheckVideoLowPower(
 
   // As best we can tell, we're eligible for video low power mode. Hurrah!
   return VideoLowPowerType::LowPower;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 #ifdef XP_MACOSX
@@ -634,6 +651,8 @@ NativeLayerRootSnapshotterCA::NativeLayerRootSnapshotterCA(
     : mDelegate(std::move(aDelegate)), mGL(aGL) {}
 
 NativeLayerRootSnapshotterCA::~NativeLayerRootSnapshotterCA() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mDelegate->OnSnapshotterDestroyed(this);
 
   if (mRenderer) {
@@ -641,6 +660,8 @@ NativeLayerRootSnapshotterCA::~NativeLayerRootSnapshotterCA() {
     mRenderer.layer.sublayers = @[];
     [mRenderer release];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 already_AddRefed<profiler_screenshots::RenderSource>
@@ -650,6 +671,8 @@ NativeLayerRootSnapshotterCA::GetWindowContents(const IntSize& aWindowSize) {
 }
 
 void NativeLayerRootSnapshotterCA::UpdateSnapshot(const IntSize& aSize) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   CGRect bounds = CGRectMake(0, 0, aSize.width, aSize.height);
 
   {
@@ -743,6 +766,8 @@ void NativeLayerRootSnapshotterCA::UpdateSnapshot(const IntSize& aSize) {
   }
   [mRenderer render];
   [mRenderer endFrame];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool NativeLayerRootSnapshotterCA::ReadbackPixels(
@@ -804,6 +829,8 @@ NativeLayerCA::NativeLayerCA(const IntSize& aSize, bool aIsOpaque,
 
 NativeLayerCA::NativeLayerCA(bool aIsOpaque)
     : mMutex("NativeLayerCA"), mIsOpaque(aIsOpaque) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
 #ifdef NIGHTLY_BUILD
   if (StaticPrefs::gfx_core_animation_specialize_video_log()) {
     NSLog(@"VIDEO_LOG: NativeLayerCA: %p is being created to host an external "
@@ -811,6 +838,8 @@ NativeLayerCA::NativeLayerCA(bool aIsOpaque)
           this);
   }
 #endif
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 CGColorRef CGColorCreateForDeviceColor(const gfx::DeviceColor& aColor) {
@@ -836,6 +865,8 @@ NativeLayerCA::NativeLayerCA(const IntSize& aSize, bool aIsOpaque)
     : mMutex("NativeLayerCA"), mSize(aSize), mIsOpaque(aIsOpaque) {}
 
 NativeLayerCA::~NativeLayerCA() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
 #ifdef NIGHTLY_BUILD
   if (mHasEverAttachExternalImage &&
       StaticPrefs::gfx_core_animation_specialize_video_log()) {
@@ -848,9 +879,13 @@ NativeLayerCA::~NativeLayerCA() {
   if (mSurfaceToPresent) {
     IOSurfaceDecrementUseCount(mSurfaceToPresent.get());
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void NativeLayerCA::AttachExternalImage(wr::RenderTextureHost* aExternalImage) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MutexAutoLock lock(mMutex);
 
 #ifdef NIGHTLY_BUILD
@@ -910,6 +945,8 @@ void NativeLayerCA::AttachExternalImage(wr::RenderTextureHost* aExternalImage) {
     r.mMutatedIsDRM |= changedIsDRM;
     r.mMutatedIsHDR |= changedIsHDR;
   });
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 RefPtr<GpuFence> NativeLayerCA::GetGpuFence() {
@@ -961,6 +998,8 @@ bool NativeLayerCA::ShouldSpecializeVideo(const MutexAutoLock& aProofOfLock) {
 }
 
 void NativeLayerCA::SetRootWindowIsFullscreen(bool aFullscreen) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mRootWindowIsFullscreen == aFullscreen) {
     return;
   }
@@ -985,6 +1024,8 @@ void NativeLayerCA::SetRootWindowIsFullscreen(bool aFullscreen) {
     ForAllRepresentations(
         [&](Representation& r) { r.mMutatedSpecializeVideo = true; });
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void NativeLayerCA::SetSurfaceIsFlipped(bool aIsFlipped) {
@@ -1259,6 +1300,8 @@ static NSString* NSStringForOSType(OSType type) {
 /* static */ void NativeLayerCA::LogSurface(
     const nsACString& aHeader, IOSurfaceRef aSurfaceRef,
     CVPixelBufferRef aBuffer, CMVideoFormatDescriptionRef aFormat) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsCString header(aHeader);
   NSLog(@"LogSurface(%s):\n", header.get());
 
@@ -1288,6 +1331,8 @@ static NSString* NSStringForOSType(OSType type) {
     CFDictionaryRef extensions = CMFormatDescriptionGetExtensions(aFormat);
     NSLog(@"Format extensions are %@.\n", extensions);
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 gfx::IntRect NativeLayerCA::CurrentSurfaceDisplayRect() {
@@ -1312,6 +1357,8 @@ void NativeLayerCA::SetDisplayRect(const gfx::IntRect& aDisplayRect) {
 void NativeLayerCA::SetSurfaceToPresent(CFTypeRefPtr<IOSurfaceRef> aSurfaceRef,
                                         gfx::IntSize& aSize, bool aIsDRM,
                                         bool aIsHDR) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MutexAutoLock lock(mMutex);
   MOZ_ASSERT(!mSurfaceHandler,
              "Shouldn't call this for layers that manage their own surfaces.");
@@ -1371,6 +1418,8 @@ void NativeLayerCA::SetSurfaceToPresent(CFTypeRefPtr<IOSurfaceRef> aSurfaceRef,
     r.mMutatedIsDRM |= changedIsDRM;
     r.mMutatedIsHDR |= changedIsHDR;
   });
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NativeLayerCARepresentation::NativeLayerCARepresentation()
@@ -1390,11 +1439,15 @@ NativeLayerCARepresentation::NativeLayerCARepresentation()
       mMutatedIsHDR(true) {}
 
 NativeLayerCARepresentation::~NativeLayerCARepresentation() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [mContentCALayer release];
   [mOpaquenessTintLayer release];
   [mProtectedBackingLayer release];
   [mWrappingCALayer release];
   [mRoundedClipCALayer release];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 template <typename F>
@@ -1544,6 +1597,8 @@ CALayer* NativeLayerCA::UnderlyingCALayer(WhichRepresentation aRepresentation) {
 
 bool NativeLayerCARepresentation::EnqueueSurface(IOSurfaceRef aSurfaceRef,
                                                  bool aIsHDR) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MOZ_ASSERT(
       [mContentCALayer isKindOfClass:[AVSampleBufferDisplayLayer class]]);
   AVSampleBufferDisplayLayer* videoLayer =
@@ -1712,6 +1767,8 @@ bool NativeLayerCARepresentation::EnqueueSurface(IOSurfaceRef aSurfaceRef,
   [videoLayer enqueueSampleBuffer:sampleBuffer];
 
   return true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool NativeLayerCARepresentation::ApplyChanges(
@@ -1723,6 +1780,8 @@ bool NativeLayerCARepresentation::ApplyChanges(
     bool aSpecializeVideo, const CFTypeRefPtr<IOSurfaceRef>& aFrontSurface,
     const Maybe<gfx::DeviceColor>& aColor, bool aIsVideo, bool aIsDRM,
     bool aIsHDR) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // If we have an OnlyVideo update, handle it and early exit.
   if (aUpdate == UpdateType::OnlyVideo) {
     // If we don't have any updates to do, exit early with success. This is
@@ -2107,6 +2166,8 @@ bool NativeLayerCARepresentation::ApplyChanges(
   mMutatedIsHDR = false;
 
   return true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NativeLayerCA::UpdateType NativeLayerCARepresentation::HasUpdate(

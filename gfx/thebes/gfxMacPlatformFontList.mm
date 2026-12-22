@@ -27,6 +27,7 @@
 #include "nsDirectoryServiceDefs.h"
 #include "nsDirectoryServiceUtils.h"
 #include "nsIDirectoryEnumerator.h"
+#include "nsObjCExceptions.h"
 #include "nsServiceManagerUtils.h"
 #include "nsTArray.h"
 
@@ -96,6 +97,8 @@ class gfxSingleFaceMacFontFamily final : public gfxFontFamily {
 };
 
 void gfxSingleFaceMacFontFamily::LocalizedName(nsACString& aLocalizedName) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsAutoreleasePool localPool;
 
   AutoReadLock lock(mLock);
@@ -121,6 +124,8 @@ void gfxSingleFaceMacFontFamily::LocalizedName(nsACString& aLocalizedName) {
 
   // failed to get localized name, just use the canonical one
   aLocalizedName = mName;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void gfxSingleFaceMacFontFamily::ReadOtherFamilyNames(
@@ -152,6 +157,8 @@ void gfxSingleFaceMacFontFamily::ReadOtherFamilyNames(
 #pragma mark -
 
 gfxMacPlatformFontList::gfxMacPlatformFontList() : CoreTextFontList() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   CheckFamilyList(kBaseFonts);
   CheckFamilyList(kBaseFonts_13_Higher);
 
@@ -162,6 +169,8 @@ gfxMacPlatformFontList::gfxMacPlatformFontList() : CoreTextFontList() {
   // Load the font-list preferences now, so that we don't have to do it from
   // Init[Shared]FontListForPlatform, which may be called off-main-thread.
   gfxFontUtils::GetPrefsFontList("font.single-face-list", mSingleFaceFonts);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 using Device = nsIGfxInfo::FontVisibilityDeviceDetermination;
@@ -216,8 +225,12 @@ gfxMacPlatformFontList::GetFilteredPlatformFontLists() {
 
 bool gfxMacPlatformFontList::DeprecatedFamilyIsAvailable(
     const nsACString& aName) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NSString* family = GetNSStringForString(NS_ConvertUTF8toUTF16(aName));
   return [[sFontManager availableMembersOfFontFamily:family] count] > 0;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void gfxMacPlatformFontList::InitAliasesForSingleFaceList() {
@@ -360,6 +373,8 @@ void gfxMacPlatformFontList::LookupSystemFont(LookAndFeel::FontID aSystemFontID,
                                               nsACString& aSystemFontName,
                                               gfxFontStyle& aFontStyle) {
   // Provide a local pool because we may be called from stylo threads.
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsAutoreleasePool localPool;
 
   // code moved here from widget/cocoa/nsLookAndFeel.mm
@@ -406,4 +421,6 @@ void gfxMacPlatformFontList::LookupSystemFont(LookAndFeel::FontID aSystemFontID,
                                                        : FontWidth::NORMAL;
   aFontStyle.size = font.pointSize;
   aFontStyle.systemFont = true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
