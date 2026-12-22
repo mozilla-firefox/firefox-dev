@@ -461,7 +461,7 @@
 #define JEMALLOC_EXPORT
 
 /* config.malloc_conf options string. */
-#define JEMALLOC_CONFIG_MALLOC_CONF "narenas:4,tcache:false"
+#define JEMALLOC_CONFIG_MALLOC_CONF "narenas:4,tcache:false,retain:true"
 
 /* If defined, jemalloc takes the malloc/free/etc. symbol names. */
 /* #undef JEMALLOC_IS_MALLOC */

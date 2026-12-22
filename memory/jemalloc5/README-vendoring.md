@@ -49,7 +49,8 @@ the configure link tests, `LDFLAGS=-fuse-ld=lld`.
 | `WINNT-aarch64`    | Firefox CI clang-cl (+ its winsysroot)   | `aarch64-w64-mingw32`     | Windows options below                              |
 
 On Windows, `--with-jemalloc-prefix=je5_` replaces `je_` and
-`--with-malloc-conf=narenas:4,tcache:false` is added, and configure runs with
+`--with-malloc-conf=narenas:4,tcache:false` is added (with `,retain:true` on
+64-bit Windows, see below), and configure runs with
 `je_cv_pause_msvc=yes` in the environment (it only matters for x86 and
 x86_64).
 
@@ -96,6 +97,15 @@ Choices that matter:
 - Windows has no weak symbols, so jemalloc's `je_malloc_conf` cannot be
   overridden by the glue there; `--with-malloc-conf=narenas:4,tcache:false` compiles the
   glue's setting in instead.
+- `retain:true` on 64-bit Windows: upstream turns `retain` on by default only
+  where it defines `JEMALLOC_RETAIN`: the 64-bit Linux, Android and macOS
+  headers here. Without it on Windows, every slab and large
+  extent is its own `VirtualAlloc` region that is never split or merged, and
+  purging releases it with `MEM_RELEASE`, so freed memory is mapped, committed
+  and page-faulted in again. With it, jemalloc splits and merges extents
+  within each reservation and decommits with `MEM_DECOMMIT`. That improved
+  Windows Speedometer 3 by 3.5% with no significant memory change. 32-bit
+  Windows keeps the default, since retained address space is never given back.
 - Windows prefix: mozmemory_wrap.h already names mozglue's Windows malloc
   entry points `je_malloc` etc., so jemalloc's public functions are `je5_*`
   there and the glue calls them by that name. (Its options environment variable is
