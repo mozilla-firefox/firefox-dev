@@ -10,6 +10,7 @@
 #include "components/capturer/RTCCameraVideoCapturer.h"
 #import "helpers/NSString+StdString.h"
 #include "modules/video_capture/video_capture_defines.h"
+#include "nsObjCExceptions.h"
 #include "rtc_base/logging.h"
 
 namespace webrtc::videocapturemodule {
@@ -62,7 +63,11 @@ DeviceInfoAvFoundation::DeviceInfoAvFoundation()
 }
 
 DeviceInfoAvFoundation::~DeviceInfoAvFoundation() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [mDeviceChangeCaptureInfo registerOwner:nil];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void DeviceInfoAvFoundation::DeviceChange() {
@@ -71,9 +76,13 @@ void DeviceInfoAvFoundation::DeviceChange() {
 }
 
 uint32_t DeviceInfoAvFoundation::NumberOfDevices() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   RTC_DCHECK_RUN_ON(&mChecker);
   EnsureCapabilitiesMap();
   return mDevicesAndCapabilities.size();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 int32_t DeviceInfoAvFoundation::GetDeviceName(

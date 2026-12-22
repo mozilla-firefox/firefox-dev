@@ -20,6 +20,7 @@
 #include "device_info_objc.h"
 #include "modules/video_capture/video_capture_impl.h"
 #include "mozilla/StaticPrefs_media.h"
+#include "nsObjCExceptions.h"
 #include "objc_video_capture/device_info_avfoundation.h"
 #include "rtc_base/logging.h"
 
@@ -38,17 +39,29 @@ MOZ_RUNINIT static NSArray* camera_presets = @[
   return -1;
 
 VideoCaptureModule::DeviceInfo* VideoCaptureImpl::CreateDeviceInfo() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (StaticPrefs::media_getusermedia_camera_macavf_enabled_AtStartup()) {
     return new DeviceInfoAvFoundation();
   }
   return new DeviceInfoIos();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 DeviceInfoIos::DeviceInfoIos() { this->Init(); }
 
-DeviceInfoIos::~DeviceInfoIos() { [_captureInfo registerOwner:nil]; }
+DeviceInfoIos::~DeviceInfoIos() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
+  [_captureInfo registerOwner:nil];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
+}
 
 int32_t DeviceInfoIos::Init() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   _captureInfo = [[DeviceInfoIosObjC alloc] init];
   [_captureInfo registerOwner:this];
 
@@ -82,10 +95,16 @@ int32_t DeviceInfoIos::Init() {
   }
 
   return 0;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 uint32_t DeviceInfoIos::NumberOfDevices() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   return [DeviceInfoIosObjC captureDeviceCount];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 int32_t DeviceInfoIos::GetDeviceName(
@@ -93,6 +112,8 @@ int32_t DeviceInfoIos::GetDeviceName(
     char* deviceUniqueIdUTF8, uint32_t deviceUniqueIdUTF8Length,
     char* productUniqueIdUTF8, uint32_t productUniqueIdUTF8Length, pid_t* pid,
     bool* deviceIsPlaceholder) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (deviceNumber >= NumberOfDevices()) {
     return -1;
   }
@@ -114,6 +135,8 @@ int32_t DeviceInfoIos::GetDeviceName(
   }
 
   return 0;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 int32_t DeviceInfoIos::NumberOfCapabilities(const char* deviceUniqueIdUTF8) {

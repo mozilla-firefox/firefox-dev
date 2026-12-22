@@ -18,6 +18,7 @@
 #include "modules/video_capture/video_capture_defines.h"
 #include "mozilla/Assertions.h"
 #include "mozilla/Monitor.h"
+#include "nsObjCExceptions.h"
 #include "rtc_base/time_utils.h"
 
 using namespace mozilla;
@@ -138,6 +139,8 @@ webrtc::scoped_refptr<VideoCaptureModule> VideoCaptureAvFoundation::Create(
 
 int32_t VideoCaptureAvFoundation::StartCapture(
     const VideoCaptureCapability& aCapability) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   RTC_DCHECK_RUN_ON(&mChecker);
   AVCaptureDeviceFormat* format = FindFormat(mDevice, aCapability);
   if (!format) {
@@ -226,9 +229,13 @@ int32_t VideoCaptureAvFoundation::StartCapture(
   }());
 
   return 0;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 int32_t VideoCaptureAvFoundation::StopCapture() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   RTC_DCHECK_RUN_ON(&mChecker);
   {
     MutexLock lock(&api_lock_);
@@ -257,6 +264,8 @@ int32_t VideoCaptureAvFoundation::StopCapture() {
   [mAdapter setCapturer:nil];
 
   return 0;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool VideoCaptureAvFoundation::CaptureStarted() {

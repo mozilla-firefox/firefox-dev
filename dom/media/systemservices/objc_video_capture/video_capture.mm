@@ -15,6 +15,7 @@
 #include "api/scoped_refptr.h"
 #include "device_info_objc.h"
 #include "mozilla/StaticPrefs_media.h"
+#include "nsObjCExceptions.h"
 #include "rtc_base/ref_counted_object.h"
 #include "rtc_video_capture_objc.h"
 #include "video_capture_avfoundation.h"
@@ -25,10 +26,14 @@ using namespace videocapturemodule;
 
 webrtc::scoped_refptr<VideoCaptureModule> VideoCaptureImpl::Create(
     Clock* _Nonnull clock, const char* _Null_unspecified deviceUniqueIdUTF8) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (StaticPrefs::media_getusermedia_camera_macavf_enabled_AtStartup()) {
     return VideoCaptureAvFoundation::Create(clock, deviceUniqueIdUTF8);
   }
   return VideoCaptureIos::Create(clock, deviceUniqueIdUTF8);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 VideoCaptureIos::VideoCaptureIos(Clock* _Nonnull clock)
@@ -40,10 +45,14 @@ VideoCaptureIos::VideoCaptureIos(Clock* _Nonnull clock)
 }
 
 VideoCaptureIos::~VideoCaptureIos() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (is_capturing_) {
     [capture_device_ stopCapture];
     capture_device_ = nil;
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 webrtc::scoped_refptr<VideoCaptureModule> VideoCaptureIos::Create(
@@ -80,6 +89,8 @@ webrtc::scoped_refptr<VideoCaptureModule> VideoCaptureIos::Create(
 
 int32_t VideoCaptureIos::StartCapture(
     const VideoCaptureCapability& capability) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   capability_ = capability;
 
   if (![capture_device_ startCaptureWithCapability:capability]) {
@@ -89,15 +100,21 @@ int32_t VideoCaptureIos::StartCapture(
   is_capturing_ = true;
 
   return 0;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 int32_t VideoCaptureIos::StopCapture() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (![capture_device_ stopCapture]) {
     return -1;
   }
 
   is_capturing_ = false;
   return 0;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool VideoCaptureIos::CaptureStarted() { return is_capturing_; }
