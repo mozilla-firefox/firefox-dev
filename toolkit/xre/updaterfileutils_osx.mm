@@ -6,7 +6,9 @@
 
 #include <Cocoa/Cocoa.h>
 
-bool IsRecursivelyWritable(const char* aPath) {
+#include <stdlib.h>
+
+static bool IsRecursivelyWritableImpl(const char* aPath) {
   NSAutoreleasePool* pool = [[NSAutoreleasePool alloc] init];
 
   NSString* rootPath = [NSString stringWithUTF8String:aPath];
@@ -45,4 +47,13 @@ bool IsRecursivelyWritable(const char* aPath) {
 
   [pool drain];
   return true;
+}
+
+// The updater links this file and does not link nsObjCExceptions.
+bool IsRecursivelyWritable(const char* aPath) {
+  @try {
+    return IsRecursivelyWritableImpl(aPath);
+  } @catch (NSException* e) {
+    abort();
+  }
 }

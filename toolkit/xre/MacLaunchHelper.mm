@@ -5,6 +5,7 @@
 #include "MacLaunchHelper.h"
 
 #include "MacAutoreleasePool.h"
+#include "nsObjCExceptions.h"
 
 #include <Cocoa/Cocoa.h>
 #include <crt_externs.h>
@@ -140,6 +141,8 @@ void LaunchChildMac(int aArgc, char** aArgv, pid_t* aPid) {
 }
 
 void LaunchMacApp(int aArgc, char** aArgv) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MacAutoreleasePool pool;
 
   NSString* launchPath = [NSString stringWithUTF8String:aArgv[0]];
@@ -152,6 +155,8 @@ void LaunchMacApp(int aArgc, char** aArgv) {
     [arguments addObject:[NSString stringWithUTF8String:aArgv[i]]];
   }
   LaunchMacAppWithBundle(launchPath, arguments);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool InstallPrivilegedHelperWithId(const char* helperId, os_log_t logger,
@@ -214,8 +219,12 @@ bool InstallPrivilegedHelperWithId(const char* helperId, os_log_t logger,
 }
 
 bool InstallElevatedUpdater(bool* aIsCanceled) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   return InstallPrivilegedHelperWithId("org.mozilla.updater", OS_LOG_DEFAULT,
                                        aIsCanceled);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool LaunchElevatedUpdate(int aArgc, char** aArgv, pid_t* aPid) {
@@ -224,6 +233,8 @@ bool LaunchElevatedUpdate(int aArgc, char** aArgv, pid_t* aPid) {
   // privileged connection to a name that launchd does not know fails at once
   // instead of waiting for the service to appear, so the service has to be
   // registered first.
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MacAutoreleasePool pool;
   bool isCanceled = false;
   bool didSucceed = InstallElevatedUpdater(&isCanceled);
@@ -244,4 +255,6 @@ bool LaunchElevatedUpdate(int aArgc, char** aArgv, pid_t* aPid) {
   LaunchChildMacWithEnvironment(aArgc, aArgv, aPid, environment);
   [environment release];
   return didSucceed;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

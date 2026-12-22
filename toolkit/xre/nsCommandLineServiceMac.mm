@@ -8,6 +8,7 @@
 #include "nsTArray.h"
 #include "MacApplicationDelegate.h"
 #include "MacAutoreleasePool.h"
+#include "nsObjCExceptions.h"
 #include <cstring>
 #include <Cocoa/Cocoa.h>
 
@@ -41,6 +42,8 @@ void AddToCommandLine(const char* inArgText) {
 // Caller has ownership of argv and is responsible for freeing the allocated
 // memory.
 void SetupMacCommandLine(int& argc, char**& argv, bool forRestart) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozilla::MacAutoreleasePool pool;
 
   sArgs = static_cast<char**>(malloc(kArgsGrowSize * sizeof(char*)));
@@ -131,6 +134,8 @@ void SetupMacCommandLine(int& argc, char**& argv, bool forRestart) {
   free(argv);
   argc = sArgsUsed;
   argv = sArgs;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace CommandLineServiceMac

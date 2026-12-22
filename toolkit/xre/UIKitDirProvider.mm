@@ -5,8 +5,11 @@
 #include <Foundation/Foundation.h>
 
 #include "UIKitDirProvider.h"
+#include "nsObjCExceptions.h"
 
 bool GetUIKitDirectory(bool aLocal, nsACString& aUserDir) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NSSearchPathDirectory directory =
       aLocal ? NSCachesDirectory : NSApplicationSupportDirectory;
   NSArray* paths =
@@ -16,4 +19,6 @@ bool GetUIKitDirectory(bool aLocal, nsACString& aUserDir) {
   }
   aUserDir = [[paths objectAtIndex:0] UTF8String];
   return true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

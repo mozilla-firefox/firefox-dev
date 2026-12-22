@@ -22,6 +22,7 @@
 #include "nsIObserver.h"
 #include "nsIObserverService.h"
 #include "nsInterfaceHashtable.h"
+#include "nsObjCExceptions.h"
 #include "nsString.h"
 #include "nsTArray.h"
 #include "nsThreadUtils.h"
@@ -85,20 +86,32 @@ NS_IMPL_ISUPPORTS(ASWebAuthSessionRequestWrapper, nsIASWebAuthSessionRequest)
 
 NS_IMETHODIMP
 ASWebAuthSessionRequestWrapper::GetUuid(nsAString& aUuid) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozilla::CopyNSStringToXPCOMString(mUuid, aUuid);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 ASWebAuthSessionRequestWrapper::GetUrl(nsAString& aURL) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozilla::CopyNSStringToXPCOMString(mURL, aURL);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 ASWebAuthSessionRequestWrapper::GetCallbackScheme(nsAString& aScheme) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozilla::CopyNSStringToXPCOMString(mCallbackScheme ?: @"", aScheme);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
@@ -116,6 +129,8 @@ ASWebAuthSessionRequestWrapper::GetUseEphemeralSession(bool* aResult) {
 NS_IMETHODIMP
 ASWebAuthSessionRequestWrapper::GetAdditionalHeaderNames(
     nsTArray<nsString>& aNames) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   aNames.Clear();
   for (NSString* name in mHeaders) {
     nsAutoString xpcomName;
@@ -123,20 +138,28 @@ ASWebAuthSessionRequestWrapper::GetAdditionalHeaderNames(
     aNames.AppendElement(xpcomName);
   }
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 ASWebAuthSessionRequestWrapper::GetAdditionalHeader(const nsAString& aName,
                                                     nsAString& aValue) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NSString* name = mozilla::XPCOMStringToNSString(aName);
   NSString* value = mHeaders[name];
   mozilla::CopyNSStringToXPCOMString(value ?: @"", aValue);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 ASWebAuthSessionRequestWrapper::MatchesCallbackURL(const nsAString& aURL,
                                                    bool* aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   *aResult = false;
   if (@available(macOS 14.4, *)) {
     if ([mRequestObject
@@ -150,10 +173,14 @@ ASWebAuthSessionRequestWrapper::MatchesCallbackURL(const nsAString& aURL,
     }
   }
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 ASWebAuthSessionRequestWrapper::Complete(const nsAString& aCallbackURL) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NSString* urlString = mozilla::XPCOMStringToNSString(aCallbackURL);
   NSURL* callbackURL = [NSURL URLWithString:urlString];
   if (!callbackURL) {
@@ -165,12 +192,18 @@ ASWebAuthSessionRequestWrapper::Complete(const nsAString& aCallbackURL) {
 
   [mRequestObject completeWithCallbackURL:callbackURL];
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 ASWebAuthSessionRequestWrapper::Cancel() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   CancelRequestObject(mRequestObject);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 @interface ASWebAuthSessionHandler
@@ -315,9 +348,13 @@ static ASWebAuthSessionHandler* sHandler = nil;
 static bool sObserversRegistered = false;
 
 void RegisterASWebAuthSessionHandler() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   sHandler = [[ASWebAuthSessionHandler alloc] init];
   ASWebAuthenticationSessionWebBrowserSessionManager.sharedManager
       .sessionHandler = sHandler;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 static NSString* const kBrokerRefreshedKey = @"ASWebAuthSessionBrokerRefreshed";
@@ -375,6 +412,8 @@ static void MaybeRefreshAuthenticationBroker() {
 }
 
 void RegisterASWebAuthSessionObservers() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (sObserversRegistered || !sHandler) {
     return;
   }
@@ -393,12 +432,18 @@ void RegisterASWebAuthSessionObservers() {
 
   sObserversRegistered = true;
   obsServ->NotifyObservers(nullptr, "aswebauthsession-native-ready", nullptr);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool WasLaunchedByAuthenticationServices() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   bool wasLaunched = ASWebAuthenticationSessionWebBrowserSessionManager
                          .sharedManager.wasLaunchedByAuthenticationServices;
   MOZ_LOG(gASWebAuthLog, mozilla::LogLevel::Info,
           ("wasLaunchedByAuthenticationServices: %d", wasLaunched));
   return wasLaunched;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

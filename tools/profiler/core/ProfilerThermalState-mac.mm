@@ -6,6 +6,8 @@
 #include "mozilla/ProfilerState.h"
 #include <Foundation/Foundation.h>
 
+#include "nsObjCExceptions.h"
+
 static nsLiteralCString ThermalStateToString(NSProcessInfoThermalState state) {
   switch (state) {
     case NSProcessInfoThermalStateNominal:
@@ -68,7 +70,11 @@ void profiler_register_thermal_state_observer() {
   profiler_add_state_change_callback(
       AllProfilingStates(),
       [](ProfilingState aProfilingState) {
+        NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
         ThermalStateCallback(aProfilingState);
+
+        NS_OBJC_END_TRY_ABORT_BLOCK;
       },
       0);
 }

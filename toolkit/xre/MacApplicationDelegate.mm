@@ -231,6 +231,8 @@ void InitializeMacApp() {
         kCFAllocatorDefault, kCFRunLoopBeforeWaiting, /* repeats = */ true,
         /* order = */ 0,
         [](CFRunLoopObserverRef aObserver, CFRunLoopActivity, void*) {
+          NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
           LOG_STARTUP_RUN_LOOP_EVENT("obs:n%u,r%d", EventloopNestingLevel(),
                                      [NSApp isRunning] ? 1 : 0);
 
@@ -262,6 +264,8 @@ void InitializeMacApp() {
                                             data1:0
                                             data2:0]
                    atStart:NO];
+
+          NS_OBJC_END_TRY_ABORT_BLOCK;
         },
         nullptr);
     CFRunLoopAddObserver(CFRunLoopGetCurrent(), observer,

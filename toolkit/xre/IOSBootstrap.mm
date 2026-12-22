@@ -10,6 +10,7 @@
 #include "mozilla/GeckoArgs.h"
 #include "mozilla/widget/GeckoViewSupport.h"
 #include "nsDebug.h"
+#include "nsObjCExceptions.h"
 #include "nsPrintfCString.h"
 #include "XREChildData.h"
 
@@ -54,6 +55,8 @@ void ChildProcessInit(xpc_connection_t aXpcConnection,
   static std::atomic<bool> geckoViewStarted = false;
 
   xpc_connection_set_event_handler(aXpcConnection, [](xpc_object_t aEvent) {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
     xpc_type_t type = xpc_get_type(aEvent);
     if (type != XPC_TYPE_DICTIONARY) {
       NSLog(@"[%d] Received unexpected XPC event type: %s\n", getpid(),
@@ -80,6 +83,8 @@ void ChildProcessInit(xpc_connection_t aXpcConnection,
     } else {
       NS_WARNING(nsPrintfCString("Unknown XPC message: %s", messageName).get());
     }
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
   });
 
   xpc_connection_activate(aXpcConnection);
