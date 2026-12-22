@@ -138,6 +138,37 @@ bool HandleToFilename(HANDLE aHandle, const LARGE_INTEGER& aOffset,
 
 uint32_t GetExecutableArchitecture(const wchar_t* aPath);
 
+/**
+ * A string that doesn't change the last error when it's destroyed, so that a
+ * temporary can be passed to a Win32 API whose error is checked afterwards.
+ */
+class Win32FileApiPath final : public nsString {
+ public:
+  explicit Win32FileApiPath(const nsAString& aPath) : nsString(aPath) {}
+  Win32FileApiPath(const Win32FileApiPath&) = default;
+  ~Win32FileApiPath() {
+    const DWORD error = ::GetLastError();
+    Truncate();
+    ::SetLastError(error);
+  }
+};
+
+/**
+ * Returns the form of aPath to pass to a Win32 file API. Paths too long for
+ * the MAX_PATH limit are normalized as Win32 would do and given a "\\?\" (or
+ * "\\?\UNC\") prefix, any other path is returned unchanged.
+ *
+ * Only use the result for the API call itself: don't store it, compare it or
+ * show it to the user. Shell APIs do not support prefixed paths.
+ */
+Win32FileApiPath PathForWin32FileApi(const nsAString& aPath);
+
+/**
+ * Undoes the prefixing done by PathForWin32FileApi, for APIs that return a path
+ * derived from their input.
+ */
+void StripWin32FileApiPrefix(nsAString& aPath);
+
 }  // namespace mozilla
 
 #endif  // mozilla_FileUtilsWin_h

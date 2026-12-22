@@ -11,6 +11,7 @@
 
 #if defined(XP_WIN)
 #  include "ProfileUnlockerWin.h"
+#  include "mozilla/FileUtilsWin.h"
 #endif
 
 #if defined(XP_MACOSX)
@@ -506,7 +507,8 @@ nsresult nsProfileLock::Lock(nsIFile* aProfileDir,
 
   // always create the profile lock and never delete it so we can use its
   // modification timestamp to detect startup crashes
-  mLockFileHandle = CreateFileW(filePath.get(), GENERIC_READ | GENERIC_WRITE,
+  mLockFileHandle = CreateFileW(mozilla::PathForWin32FileApi(filePath).get(),
+                                GENERIC_READ | GENERIC_WRITE,
                                 0,  // no sharing - of course
                                 nullptr, CREATE_ALWAYS, 0, nullptr);
   if (mLockFileHandle == INVALID_HANDLE_VALUE) {

@@ -196,6 +196,8 @@ nsLocalFile::InitWithFile(nsIFile* aFile) {
 // character, a dash, and a four-digit sequence, e.g. "-9999\0"
 #ifdef XP_WIN
 static constexpr int32_t kMaxUniquePathLength = MAX_PATH - 6;
+// The limit for paths prefixed with "\\?\UNC\".
+static constexpr int32_t kMaxUniqueLongPathLength = 32767 - 6 - 8;
 #else
 static constexpr int32_t kMaxUniquePathLength = PATH_MAX - 6;
 #endif
@@ -242,8 +244,18 @@ nsLocalFile::CreateUnique(uint32_t aType, uint32_t aAttributes) {
   const int32_t lastDot = leafName.RFindChar('.');
 #endif
 
-  int32_t pathHeadroom =
-      kMaxUniquePathLength - static_cast<int32_t>(path.Length());
+  int32_t maxPathLength = kMaxUniquePathLength;
+#ifdef XP_WIN
+  // Many applications can't open paths longer than MAX_PATH, so only create one
+  // when the root name can't be truncated enough to avoid it.
+  const int32_t rootLength =
+      lastDot == kNotFound ? static_cast<int32_t>(leafName.Length()) : lastDot;
+  if (static_cast<int32_t>(path.Length()) - rootLength + 2 > maxPathLength) {
+    maxPathLength = kMaxUniqueLongPathLength;
+  }
+#endif
+
+  int32_t pathHeadroom = maxPathLength - static_cast<int32_t>(path.Length());
   int32_t leafHeadroom =
       kMaxUniqueFilenameLength - static_cast<int32_t>(leafName.Length());
 

@@ -53,6 +53,11 @@ run-if = [
 ]
 reason = "Test covering Linux-specific module handling"
 
+["test_crash_long_path.js"]
+run-if = [
+  "os == 'win'",
+]
+
 ["test_crash_moz_crash.js"]
 
 ["test_crash_oom.js"]

@@ -7,6 +7,12 @@
 #include "sqlite3.h"
 #include "mozilla/Atomics.h"
 
+#ifdef XP_WIN
+#  include <windows.h>
+
+#  include "mozilla/FileUtilsWin.h"
+#endif
+
 #ifdef MOZ_MEMORY
 #  include "mozmemory.h"
 #  ifdef MOZ_DMD
@@ -117,6 +123,88 @@ const sqlite3_mem_methods memMethods = {
 
 #endif  // MOZ_MEMORY
 
+#ifdef XP_WIN
+namespace {
+
+HANDLE WINAPI LongPathCreateFileW(LPCWSTR aPath, DWORD aAccess,
+                                  DWORD aShareMode,
+                                  LPSECURITY_ATTRIBUTES aSecurityAttributes,
+                                  DWORD aDisposition, DWORD aFlags,
+                                  HANDLE aTemplate) {
+  return ::CreateFileW(
+      mozilla::PathForWin32FileApi(nsDependentString(aPath)).get(), aAccess,
+      aShareMode, aSecurityAttributes, aDisposition, aFlags, aTemplate);
+}
+
+BOOL WINAPI LongPathDeleteFileW(LPCWSTR aPath) {
+  return ::DeleteFileW(
+      mozilla::PathForWin32FileApi(nsDependentString(aPath)).get());
+}
+
+DWORD WINAPI LongPathGetFileAttributesW(LPCWSTR aPath) {
+  return ::GetFileAttributesW(
+      mozilla::PathForWin32FileApi(nsDependentString(aPath)).get());
+}
+
+BOOL WINAPI LongPathGetFileAttributesExW(LPCWSTR aPath,
+                                         GET_FILEEX_INFO_LEVELS aInfoLevel,
+                                         LPVOID aInfo) {
+  return ::GetFileAttributesExW(
+      mozilla::PathForWin32FileApi(nsDependentString(aPath)).get(), aInfoLevel,
+      aInfo);
+}
+
+// SQLite silently truncates full paths that don't fit in its buffer, which
+// could make it open a different file. Fail instead.
+DWORD WINAPI CheckedGetFullPathNameW(LPCWSTR aPath, DWORD aBufferLength,
+                                     LPWSTR aBuffer, LPWSTR* aFilePart) {
+  static const int sMaxPathname = ::sqlite3_vfs_find("win32")->mxPathname;
+
+  DWORD length = ::GetFullPathNameW(aPath, aBufferLength, aBuffer, aFilePart);
+  if (length && length < aBufferLength &&
+      ::WideCharToMultiByte(CP_UTF8, 0, aBuffer, length, nullptr, 0, nullptr,
+                            nullptr) >= sMaxPathname) {
+    ::SetLastError(ERROR_FILENAME_EXCED_RANGE);
+    return 0;
+  }
+  return length;
+}
+
+// Makes all of the Windows VFSes, including the default one that is used by
+// consumers other than mozStorage, support paths longer than MAX_PATH.
+int InstallLongPathSystemCalls() {
+  sqlite3_vfs* vfs = ::sqlite3_vfs_find("win32");
+  if (!vfs) {
+    return SQLITE_ERROR;
+  }
+
+  const struct {
+    const char* mName;
+    sqlite3_syscall_ptr mFunction;
+  } kSystemCalls[] = {
+      {"CreateFileW",
+       reinterpret_cast<sqlite3_syscall_ptr>(LongPathCreateFileW)},
+      {"DeleteFileW",
+       reinterpret_cast<sqlite3_syscall_ptr>(LongPathDeleteFileW)},
+      {"GetFileAttributesW",
+       reinterpret_cast<sqlite3_syscall_ptr>(LongPathGetFileAttributesW)},
+      {"GetFileAttributesExW",
+       reinterpret_cast<sqlite3_syscall_ptr>(LongPathGetFileAttributesExW)},
+      {"GetFullPathNameW",
+       reinterpret_cast<sqlite3_syscall_ptr>(CheckedGetFullPathNameW)},
+  };
+  for (const auto& call : kSystemCalls) {
+    int rc = vfs->xSetSystemCall(vfs, call.mName, call.mFunction);
+    if (rc != SQLITE_OK) {
+      return rc;
+    }
+  }
+  return SQLITE_OK;
+}
+
+}  // namespace
+#endif  // XP_WIN
+
 namespace mozilla {
 
 AutoSQLiteLifetime::AutoSQLiteLifetime() {
@@ -144,6 +232,12 @@ void AutoSQLiteLifetime::Init() {
     // various sqlite3 functions (and the sqlite3_open calls in our case),
     // the documentation suggests calling this directly.  So we do.
     sResult = ::sqlite3_initialize();
+
+#ifdef XP_WIN
+    if (sResult == SQLITE_OK) {
+      sResult = InstallLongPathSystemCalls();
+    }
+#endif
   }
 }
 

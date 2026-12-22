@@ -29,6 +29,7 @@
 #include "mozilla/StaticPrefs_media.h"
 #include "mozilla/SyncRunnable.h"
 #if defined(XP_WIN)
+#  include "mozilla/FileUtilsWin.h"
 #  include "mozilla/UntrustedModulesData.h"
 #endif
 #include "nsAppDirectoryServiceDefs.h"
@@ -212,7 +213,7 @@ static bool IsLink(nsIFile* aFile) {
   if (NS_FAILED(aFile->GetPath(path))) {
     return false;
   }
-  DWORD attributes = ::GetFileAttributesW(path.get());
+  DWORD attributes = ::GetFileAttributesW(PathForWin32FileApi(path).get());
   return attributes != INVALID_FILE_ATTRIBUTES &&
          (attributes & FILE_ATTRIBUTE_REPARSE_POINT);
 #else
@@ -1946,9 +1947,9 @@ void GeckoMediaPluginServiceParent::RemoveMFCDMTempStores() {
     pattern.AppendLiteral(u"*");
     nsTArray<nsString> names;
     WIN32_FIND_DATAW data;
-    HANDLE find = ::FindFirstFileExW(pattern.get(), FindExInfoBasic, &data,
-                                     FindExSearchNameMatch, nullptr,
-                                     FIND_FIRST_EX_LARGE_FETCH);
+    HANDLE find = ::FindFirstFileExW(
+        PathForWin32FileApi(pattern).get(), FindExInfoBasic, &data,
+        FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
     if (find == INVALID_HANDLE_VALUE) {
       continue;
     }

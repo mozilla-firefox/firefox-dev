@@ -60,6 +60,11 @@ run-if = [
 
 ["test_locale_collation.js"]
 
+["test_long_path.js"]
+run-if = [
+  "os == 'win'",
+]
+
 ["test_minimizeMemory.js"]
 
 ["test_page_size_is_32k.js"]

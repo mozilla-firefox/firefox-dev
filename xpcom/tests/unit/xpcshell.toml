@@ -58,6 +58,11 @@ run-if = [
 
 ["test_file_equality.js"]
 
+["test_file_longPath.js"]
+run-if = [
+  "os == 'win'",
+]
+
 ["test_file_renameTo.js"]
 
 ["test_getTimers.js"]

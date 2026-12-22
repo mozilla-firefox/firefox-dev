@@ -66,6 +66,11 @@
 #include "sslerr.h"
 #include "sslproto.h"
 
+#ifdef XP_WIN
+#  include "mozilla/FileUtilsWin.h"
+#  include "nsILocalFileWin.h"
+#endif
+
 #if defined(XP_LINUX) && !defined(ANDROID)
 #  include <linux/magic.h>
 #  include <sys/vfs.h>
@@ -1197,7 +1202,8 @@ static void SetNSSDatabaseCacheModeAsAppropriate() {
 
 #  ifdef XP_WIN
   wchar_t volPath[MAX_PATH];
-  if (::GetVolumePathNameW(profilePath.get(), volPath, MAX_PATH) &&
+  if (::GetVolumePathNameW(PathForWin32FileApi(profilePath).get(), volPath,
+                           MAX_PATH) &&
       ::GetDriveTypeW(volPath) == DRIVE_REMOTE &&
       !PR_GetEnv(sNSS_SDB_USE_CACHE)) {
     MOZ_LOG(gPIPNSSLog, LogLevel::Debug,
@@ -1228,6 +1234,15 @@ nsresult GetNSSProfilePath(nsAutoCString& aProfilePath) {
   // code page.
   nsAutoString u16ProfilePath;
   rv = profileFile->GetPath(u16ProfilePath);
+  if (NS_SUCCEEDED(rv) && u16ProfilePath.Length() >= MAX_PATH - 12) {
+    // NSS can't access paths longer than MAX_PATH, and appends file names with
+    // a '/', which isn't allowed in paths with a "\\?\" prefix. Use the 8.3
+    // path, if the volume supports it.
+    nsCOMPtr<nsILocalFileWin> winFile = do_QueryInterface(profileFile);
+    if (winFile) {
+      rv = winFile->GetCanonicalPath(u16ProfilePath);
+    }
+  }
   CopyUTF16toUTF8(u16ProfilePath, aProfilePath);
 #else
   rv = profileFile->GetNativePath(aProfilePath);

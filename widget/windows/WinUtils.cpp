@@ -18,6 +18,7 @@
 #include "imgITools.h"
 #include "mozilla/BackgroundHangMonitor.h"
 #include "mozilla/ClearOnShutdown.h"
+#include "mozilla/FileUtilsWin.h"
 #include "mozilla/Logging.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/ProfilerThreadSleep.h"
@@ -1635,11 +1636,10 @@ bool WinUtils::ResolveJunctionPointsAndSymLinks(std::wstring& aPath) {
       sNTFSLog, LogLevel::Debug,
       ("ResolveJunctionPointsAndSymLinks: Resolving path: %S", aPath.c_str()));
 
-  wchar_t path[MAX_PATH] = {0};
-
   nsAutoHandle handle(::CreateFileW(
-      aPath.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-      nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr));
+      PathForWin32FileApi(nsDependentString(aPath.c_str())).get(), 0,
+      FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+      OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr));
 
   if (handle == INVALID_HANDLE_VALUE) {
     MOZ_LOG(sNTFSLog, LogLevel::Error,
@@ -1648,14 +1648,21 @@ bool WinUtils::ResolveJunctionPointsAndSymLinks(std::wstring& aPath) {
     return false;
   }
 
+  std::wstring path(MAX_PATH, L'\0');
   DWORD pathLen = GetFinalPathNameByHandleW(
-      handle, path, MAX_PATH, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
-  if (pathLen == 0 || pathLen >= MAX_PATH) {
+      handle, path.data(), path.size(), FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+  if (pathLen >= path.size()) {
+    path.resize(pathLen + 1);
+    pathLen = GetFinalPathNameByHandleW(handle, path.data(), path.size(),
+                                        FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+  }
+  if (pathLen == 0 || pathLen >= path.size()) {
     MOZ_LOG(
         sNTFSLog, LogLevel::Error,
         ("GetFinalPathNameByHandleW failed. GetLastError=%lu", GetLastError()));
     return false;
   }
+  path.resize(pathLen);
   aPath = path;
 
   // GetFinalPathNameByHandle sticks a '\\?\' in front of the path,

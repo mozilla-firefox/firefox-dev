@@ -58,19 +58,15 @@ interface nsILocalFileWin : nsIFile
      * Setting this to true will prepend the prefix "\\?\" to all parsed file
      * paths which match ^[A-Za-z]:\\.* (regex) syntax.
      *
-     * There are two known issues (and potentially more) which can be resolved
-     * by the prefix:
-     * - In the Windows API, the maximum length for a path is MAX_PATH in
-     *   general. However, Windows API has many functions that also have Unicode
-     *   versions to permit an extended-length path for a maximum total path
-     *   length of 32,767 characters.
+     * This is not needed to use paths longer than MAX_PATH, which are always
+     * supported.
      *
-     * - A path component which ends with a dot is not allowed for Windows
-     *   API.
+     * The prefix makes it possible to use a path component which ends with a
+     * dot, which is otherwise not allowed by the Windows API. The prefix is
+     * part of the path returned by nsIFile::path.
      *
-     * If either of these issues are expected to be common in your code, you
-     * should set this flag to true. (You should probably not have to set this
-     * flag to true.)
+     * If this issue is expected to be common in your code, you should set this
+     * flag to true. (You should probably not have to set this flag to true.)
      */
     attribute boolean useDOSDevicePathSyntax;
 

@@ -14,6 +14,7 @@
 #ifdef XP_WIN
 #  include <aclapi.h>
 
+#  include "mozilla/FileUtilsWin.h"
 #  include "mozilla/RandomNum.h"
 #  include "nsILocalFileWin.h"
 #  include "nsLocalFile.h"
@@ -89,7 +90,7 @@ static auto GetSecurityInfoStructured(nsIFile* aFile) {
   PACL pDacl = nullptr;
   AutoFreeSecurityDescriptor secDesc;
   DWORD errCode = ::GetNamedSecurityInfoW(
-      pathStr.getW(), SE_FILE_OBJECT,
+      mozilla::PathForWin32FileApi(pathStr).getW(), SE_FILE_OBJECT,
       DACL_SECURITY_INFORMATION | OWNER_SECURITY_INFORMATION |
           GROUP_SECURITY_INFORMATION,
       nullptr, nullptr, &pDacl, nullptr, mozilla::getter_Transfers(secDesc));
@@ -136,9 +137,9 @@ static void AddAcesForRandomSidToDir(nsIFile* aDir) {
                                mozilla::getter_Transfers(newDacl)),
             (ULONG)ERROR_SUCCESS);
 
-  ASSERT_EQ(::SetNamedSecurityInfoW(dirPath.get(), SE_FILE_OBJECT,
-                                    DACL_SECURITY_INFORMATION, nullptr, nullptr,
-                                    newDacl.get(), nullptr),
+  ASSERT_EQ(::SetNamedSecurityInfoW(mozilla::PathForWin32FileApi(dirPath).get(),
+                                    SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                                    nullptr, nullptr, newDacl.get(), nullptr),
             (ULONG)ERROR_SUCCESS);
 }
 
@@ -693,7 +694,7 @@ static void SetupAndTestFunctions(const nsAString& aDirName,
                          getter_AddRefs(file9)));
   auto [file9Path, pFile9Dacl, f9sd] = GetSecurityInfoStructured(file9);
   ASSERT_EQ(::SetNamedSecurityInfoW(
-                file9Path.get(), SE_FILE_OBJECT,
+                mozilla::PathForWin32FileApi(file9Path).get(), SE_FILE_OBJECT,
                 DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
                 nullptr, nullptr, pFile9Dacl.get(), nullptr),
             (ULONG)ERROR_SUCCESS);
@@ -819,6 +820,76 @@ TEST(TestFile, PrefixedOnWin_PathExceedsMaxPath)
   SetupAndTestFunctions(dirName, /* aTestCreateUnique */ false,
                         /* aTestNormalize */ true);
 }
+
+#ifdef XP_WIN
+TEST(TestFile, UnprefixedOnWin_PathExceedsMaxPath)
+{
+  TestWithPrefixWinScope prefixed(false);
+
+  nsString dirName;
+  dirName.AssignLiteral("mozfiletests");
+  while (dirName.Length() < 255) {
+    dirName.Append(u'a');
+  }
+
+  SetupAndTestFunctions(dirName, /* aTestCreateUnique */ true,
+                        /* aTestNormalize */ true);
+}
+
+TEST(TestFile, PathForWin32FileApi)
+{
+  using mozilla::PathForWin32FileApi;
+
+  nsString name;
+  while (name.Length() < 200) {
+    name.Append(u'a');
+  }
+  const nsString components = name + u"\\"_ns + name;
+
+  // Short paths are never changed, even if they aren't normalized.
+  for (const auto& path :
+       {u"C:"_ns, u"C:\\"_ns, u"C:\\foo\\..\\bar."_ns, u"\\\\server\\share"_ns,
+        u"\\\\.\\pipe\\foo"_ns, u""_ns}) {
+    EXPECT_TRUE(PathForWin32FileApi(path).Equals(path));
+  }
+
+  EXPECT_TRUE(PathForWin32FileApi(u"C:\\"_ns + components)
+                  .Equals(u"\\\\?\\C:\\"_ns + components));
+  EXPECT_TRUE(PathForWin32FileApi(u"\\\\server\\share\\"_ns + components)
+                  .Equals(u"\\\\?\\UNC\\server\\share\\"_ns + components));
+
+  // Long paths are normalized in the same way as short ones.
+  EXPECT_TRUE(PathForWin32FileApi(u"C:\\foo\\..\\.\\"_ns + components +
+                                  u"\\\\bar. ."_ns)
+                  .Equals(u"\\\\?\\C:\\"_ns + components + u"\\bar"_ns));
+
+  // Existing prefixes are kept.
+  for (const auto& prefix :
+       {u"\\\\?\\C:\\"_ns, u"\\\\?\\UNC\\server\\share\\"_ns,
+        u"\\\\.\\C:\\"_ns}) {
+    const nsString path = prefix + components + u"."_ns;
+    EXPECT_TRUE(PathForWin32FileApi(path).Equals(path));
+  }
+
+  // Destroying the result keeps the error of the API it was passed to.
+  for (const nsString& path :
+       {nsString(u"C:\\foo"_ns), nsString(u"C:\\"_ns + components)}) {
+    {
+      const auto apiPath = PathForWin32FileApi(path);
+      ::SetLastError(ERROR_SHARING_VIOLATION);
+    }
+    EXPECT_EQ(::GetLastError(), DWORD(ERROR_SHARING_VIOLATION));
+  }
+
+  for (const auto& root : {u"C:\\"_ns, u"\\\\server\\share\\"_ns}) {
+    const nsString path = root + components;
+    nsString stripped = PathForWin32FileApi(path);
+    EXPECT_FALSE(stripped.Equals(path));
+    mozilla::StripWin32FileApiPrefix(stripped);
+    EXPECT_TRUE(stripped.Equals(path));
+  }
+}
+#endif
 
 TEST(TestFile, PrefixedOnWin_ComponentEndsWithPeriod)
 {

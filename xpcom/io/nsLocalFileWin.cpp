@@ -18,6 +18,7 @@
 #include "mozilla/Assertions.h"
 #include "mozilla/DebugOnly.h"
 #include "mozilla/FilePreferences.h"
+#include "mozilla/FileUtilsWin.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/Mutex.h"
 #include "mozilla/ProfilerLabels.h"
@@ -134,8 +135,7 @@ nsresult nsLocalFile::RevealFile(const nsString& aResolvedPath) {
     CoTaskMemFree(dir);
   } else {
     int32_t len = aResolvedPath.Length();
-    // We don't currently handle UNC long paths of the form \\?\ anywhere so
-    // this should be fine.
+    // The shell APIs used here don't support long paths.
     if (len > MAX_PATH) {
       return NS_ERROR_FILE_INVALID_PATH;
     }
@@ -216,8 +216,9 @@ bool nsLocalFile::ChildAclMatchesAclInheritedFromParent(
   nsAutoString parentPath;
   MOZ_ALWAYS_SUCCEEDS(aParentDir->GetTarget(parentPath));
   DWORD errCode = ::GetNamedSecurityInfoW(
-      parentPath.getW(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, nullptr,
-      nullptr, &parentDacl, nullptr, getter_Transfers(parentSecDesc));
+      PathForWin32FileApi(parentPath).getW(), SE_FILE_OBJECT,
+      DACL_SECURITY_INFORMATION, nullptr, nullptr, &parentDacl, nullptr,
+      getter_Transfers(parentSecDesc));
   if (errCode != ERROR_SUCCESS || !parentDacl) {
     NS_ERROR(nsPrintfCString(
                  "Failed to get parent dir DACL for comparison: %lx", errCode)
@@ -494,15 +495,22 @@ static bool IsSpecialNTFSPath(const nsAString& aFilePath) {
     return true;
   }
 
-  auto normalized = mozilla::MakeUniqueFallible<wchar_t[]>(MAX_PATH);
+  auto flatPath = PromiseFlatString(aFilePath);
+  DWORD bufferLength = GetFullPathNameW(flatPath.get(), 0, nullptr, nullptr);
+  if (bufferLength == 0) {
+    return false;
+  }
+  auto normalized = mozilla::MakeUniqueFallible<wchar_t[]>(bufferLength);
   if (!normalized) {
     return true;
   }
-  auto flatPath = PromiseFlatString(aFilePath);
-  auto fullPathRV =
-      GetFullPathNameW(flatPath.get(), MAX_PATH - 1, normalized.get(), nullptr);
-  if (fullPathRV == 0 || fullPathRV > MAX_PATH - 1) {
+  DWORD fullPathRV =
+      GetFullPathNameW(flatPath.get(), bufferLength, normalized.get(), nullptr);
+  if (fullPathRV == 0) {
     return false;
+  }
+  if (fullPathRV >= bufferLength) {
+    return true;
   }
 
   nsString normalizedPath(normalized.get());
@@ -636,8 +644,9 @@ nsresult OpenFile(const nsString& aName, int aOsflags, int aMode,
     attributes |= FILE_ATTRIBUTE_READONLY;
   }
 
-  HANDLE file = ::CreateFileW(aName.get(), access, shareMode, nullptr,
-                              disposition, attributes, nullptr);
+  HANDLE file =
+      ::CreateFileW(PathForWin32FileApi(aName).get(), access, shareMode,
+                    nullptr, disposition, attributes, nullptr);
 
   if (file == INVALID_HANDLE_VALUE) {
     *aFd = nullptr;
@@ -696,7 +705,8 @@ static nsresult GetFileInfo(const nsString& aName,
   }
 
   WIN32_FILE_ATTRIBUTE_DATA fileData;
-  if (!::GetFileAttributesExW(aName.get(), GetFileExInfoStandard, &fileData)) {
+  if (!::GetFileAttributesExW(PathForWin32FileApi(aName).get(),
+                              GetFileExInfoStandard, &fileData)) {
     return ConvertWinError(GetLastError());
   }
 
@@ -740,7 +750,7 @@ static nsresult OpenDir(const nsString& aName, nsDir** aDir) {
   *aDir = nullptr;
 
   nsDir* d = new nsDir();
-  nsAutoString filename(aName);
+  nsAutoString filename(PathForWin32FileApi(aName));
 
   // If |aName| ends in a slash or backslash, do not append another backslash.
   if (filename.Last() == L'/' || filename.Last() == L'\\') {
@@ -1283,7 +1293,8 @@ nsLocalFile::OpenNSPRFileDesc(int32_t aFlags, int32_t aMode,
 
 NS_IMETHODIMP
 nsLocalFile::OpenANSIFileDesc(const char* aMode, FILE** aResult) {
-  *aResult = _wfopen(mWorkingPath.get(), NS_ConvertASCIItoUTF16(aMode).get());
+  *aResult = _wfopen(PathForWin32FileApi(mWorkingPath).get(),
+                     NS_ConvertASCIItoUTF16(aMode).get());
   if (*aResult) {
     return NS_OK;
   }
@@ -1312,7 +1323,7 @@ static nsresult do_create(nsIFile* aFile, const nsString& aPath,
 }
 
 static nsresult do_mkdir(nsIFile*, const nsString& aPath, uint32_t) {
-  if (!::CreateDirectoryW(aPath.get(), nullptr)) {
+  if (!::CreateDirectoryW(PathForWin32FileApi(aPath).get(), nullptr)) {
     return ConvertWinError(GetLastError());
   }
   return NS_OK;
@@ -1369,7 +1380,10 @@ nsLocalFile::Create(uint32_t aType, uint32_t aAttributes, bool aSkipAncestors) {
     while (slash) {
       *slash = L'\0';
 
-      if (!::CreateDirectoryW(mWorkingPath.get(), nullptr)) {
+      // mWorkingPath is temporarily cut short, so its length can't be used.
+      if (!::CreateDirectoryW(
+              PathForWin32FileApi(nsDependentString(mWorkingPath.get())).get(),
+              nullptr)) {
         rv = ConvertWinError(GetLastError());
         if (NS_ERROR_FILE_NOT_FOUND == rv &&
             NS_ERROR_FILE_ACCESS_DENIED == directoryCreateError) {
@@ -1729,7 +1743,8 @@ NS_IMETHODIMP
 nsLocalFile::GetVersionInfoField(const char* aField, nsAString& aResult) {
   nsresult rv = NS_ERROR_FAILURE;
 
-  const WCHAR* path = mWorkingPath.get();
+  const nsString apiPath = PathForWin32FileApi(mWorkingPath);
+  const WCHAR* path = apiPath.get();
 
   DWORD dummy;
   DWORD size = ::GetFileVersionInfoSizeW(path, &dummy);
@@ -1788,25 +1803,15 @@ nsLocalFile::OpenNSPRFileDescShareDelete(int32_t aFlags, int32_t aMode,
  * @return true  on success. The return value implies absolutely nothing about
  *               wether the file is local or remote.
  */
-static bool IsRemoteFilePath(LPCWSTR aPath, bool& aRemote) {
-  // Obtain the parent directory path and make sure it ends with
-  // a trailing backslash.
-  WCHAR dirPath[MAX_PATH + 1] = {0};
-  wcsncpy(dirPath, aPath, MAX_PATH);
-  if (!PathRemoveFileSpecW(dirPath)) {
-    return false;
-  }
-  size_t len = wcslen(dirPath);
-  // In case the dirPath holds exaclty MAX_PATH and remains unchanged, we
-  // recheck the required length here since we need to terminate it with
-  // a backslash.
-  if (len >= MAX_PATH) {
+static bool IsRemoteFilePath(const nsAString& aPath, bool& aRemote) {
+  // Obtain the parent directory path, including the trailing backslash.
+  int32_t lastSlash = aPath.RFindChar(L'\\');
+  if (lastSlash == kNotFound) {
     return false;
   }
 
-  dirPath[len] = L'\\';
-  dirPath[len + 1] = L'\0';
-  UINT driveType = GetDriveTypeW(dirPath);
+  UINT driveType = GetDriveTypeW(
+      PathForWin32FileApi(Substring(aPath, 0, lastSlash + 1)).get());
   aRemote = driveType == DRIVE_REMOTE;
   return true;
 }
@@ -1877,9 +1882,12 @@ nsresult nsLocalFile::MoveOrCopyAsSingleFileOrDir(nsIFile* aDestParent,
     isDir.reset();
   }
 
+  const nsString apiFilePath = PathForWin32FileApi(filePath);
+  const nsString apiDestPath = PathForWin32FileApi(destPath);
+
   int copyOK = 0;
   if (move) {
-    copyOK = ::MoveFileExW(filePath.get(), destPath.get(),
+    copyOK = ::MoveFileExW(apiFilePath.get(), apiDestPath.get(),
                            MOVEFILE_REPLACE_EXISTING);
   }
 
@@ -1900,25 +1908,25 @@ nsresult nsLocalFile::MoveOrCopyAsSingleFileOrDir(nsIFile* aDestParent,
     // COPY_FILE_NO_BUFFERING when we have a remote drive.
     DWORD dwCopyFlags = COPY_FILE_ALLOW_DECRYPTED_DESTINATION;
     bool path1Remote, path2Remote;
-    if (!IsRemoteFilePath(filePath.get(), path1Remote) ||
-        !IsRemoteFilePath(destPath.get(), path2Remote) || path1Remote ||
+    if (!IsRemoteFilePath(filePath, path1Remote) ||
+        !IsRemoteFilePath(destPath, path2Remote) || path1Remote ||
         path2Remote) {
       dwCopyFlags |= COPY_FILE_NO_BUFFERING;
     }
 
-    copyOK = ::CopyFileExW(filePath.get(), destPath.get(), nullptr, nullptr,
-                           nullptr, dwCopyFlags);
+    copyOK = ::CopyFileExW(apiFilePath.get(), apiDestPath.get(), nullptr,
+                           nullptr, nullptr, dwCopyFlags);
     // On Windows 10, copying without buffering has started failing, so try
     // with buffering...
     if (!copyOK && (dwCopyFlags & COPY_FILE_NO_BUFFERING) &&
         GetLastError() == ERROR_INVALID_PARAMETER) {
       dwCopyFlags &= ~COPY_FILE_NO_BUFFERING;
-      copyOK = ::CopyFileExW(filePath.get(), destPath.get(), nullptr, nullptr,
-                             nullptr, dwCopyFlags);
+      copyOK = ::CopyFileExW(apiFilePath.get(), apiDestPath.get(), nullptr,
+                             nullptr, nullptr, dwCopyFlags);
     }
 
     if (move && copyOK) {
-      DeleteFileW(filePath.get());
+      DeleteFileW(apiFilePath.get());
     }
   }
 
@@ -1931,7 +1939,7 @@ nsresult nsLocalFile::MoveOrCopyAsSingleFileOrDir(nsIFile* aDestParent,
     AutoFreeSecurityDescriptor childSecDesc;
     // We need owner and group information for the parent ACL check.
     DWORD errCode = ::GetNamedSecurityInfoW(
-        destPath.getW(), SE_FILE_OBJECT,
+        apiDestPath.getW(), SE_FILE_OBJECT,
         DACL_SECURITY_INFORMATION | OWNER_SECURITY_INFORMATION |
             GROUP_SECURITY_INFORMATION,
         nullptr, nullptr, &childDacl, nullptr, getter_Transfers(childSecDesc));
@@ -1947,7 +1955,7 @@ nsresult nsLocalFile::MoveOrCopyAsSingleFileOrDir(nsIFile* aDestParent,
                                                  childSecDesc, aDestParent)) {
         // This may fail if the destination file is not available.
         ::SetNamedSecurityInfoW(
-            destPath.get(), SE_FILE_OBJECT,
+            apiDestPath.get(), SE_FILE_OBJECT,
             DACL_SECURITY_INFORMATION | UNPROTECTED_DACL_SECURITY_INFORMATION,
             nullptr, nullptr, childDacl, nullptr);
       }
@@ -2346,8 +2354,9 @@ nsLocalFile::Load(PRLibrary** aResult) {
   nsTraceRefcnt::SetActivityIsLegal(false);
 #endif
 
+  const nsString apiPath = PathForWin32FileApi(mWorkingPath);
   PRLibSpec libSpec;
-  libSpec.value.pathname_u = mWorkingPath.get();
+  libSpec.value.pathname_u = apiPath.get();
   libSpec.type = PR_LibSpec_PathnameU;
   *aResult = PR_LoadLibraryWithFlags(libSpec, 0);
 
@@ -2419,11 +2428,11 @@ nsLocalFile::Remove(bool aRecursive, uint32_t* aRemoveCount) {
         file->Remove(aRecursive, aRemoveCount);
       }
     }
-    if (RemoveDirectoryW(mWorkingPath.get()) == 0) {
+    if (RemoveDirectoryW(PathForWin32FileApi(mWorkingPath).get()) == 0) {
       return ConvertWinError(GetLastError());
     }
   } else {
-    if (DeleteFileW(mWorkingPath.get()) == 0) {
+    if (DeleteFileW(PathForWin32FileApi(mWorkingPath).get()) == 0) {
       return ConvertWinError(GetLastError());
     }
   }
@@ -2557,14 +2566,14 @@ nsresult nsLocalFile::SetDateImpl(PRTime aTime,
 
   // The FILE_FLAG_BACKUP_SEMANTICS is required in order to change the
   // modification time for directories.
-  HANDLE file =
-      ::CreateFileW(mWorkingPath.get(),  // pointer to name of the file
-                    GENERIC_WRITE,       // access (write) mode
-                    0,                   // share mode
-                    nullptr,             // pointer to security attributes
-                    OPEN_EXISTING,       // how to create
-                    FILE_FLAG_BACKUP_SEMANTICS,  // file attributes
-                    nullptr);
+  HANDLE file = ::CreateFileW(
+      PathForWin32FileApi(mWorkingPath).get(),  // pointer to name of the file
+      GENERIC_WRITE,                            // access (write) mode
+      0,                                        // share mode
+      nullptr,                     // pointer to security attributes
+      OPEN_EXISTING,               // how to create
+      FILE_FLAG_BACKUP_SEMANTICS,  // file attributes
+      nullptr);
 
   if (file == INVALID_HANDLE_VALUE) {
     return ConvertWinError(GetLastError());
@@ -2667,7 +2676,7 @@ nsLocalFile::GetPermissionsOfLink(uint32_t* aPermissions) {
   // and to have found that this file is a link. It is not
   // possible for a link file to be executable.
 
-  DWORD word = ::GetFileAttributesW(mWorkingPath.get());
+  DWORD word = ::GetFileAttributesW(PathForWin32FileApi(mWorkingPath).get());
   if (word == INVALID_FILE_ATTRIBUTES) {
     return NS_ERROR_FILE_INVALID_PATH;
   }
@@ -2704,7 +2713,7 @@ nsLocalFile::SetPermissions(uint32_t aPermissions) {
     mode |= _S_IWRITE;
   }
 
-  if (_wchmod(mResolvedPath.get(), mode) == -1) {
+  if (_wchmod(PathForWin32FileApi(mResolvedPath).get(), mode) == -1) {
     return NS_ERROR_FAILURE;
   }
 
@@ -2725,7 +2734,7 @@ nsLocalFile::SetPermissionsOfLink(uint32_t aPermissions) {
     mode |= _S_IWRITE;
   }
 
-  if (_wchmod(mWorkingPath.get(), mode) == -1) {
+  if (_wchmod(PathForWin32FileApi(mWorkingPath).get(), mode) == -1) {
     return NS_ERROR_FAILURE;
   }
 
@@ -2773,14 +2782,14 @@ nsLocalFile::SetFileSize(int64_t aFileSize) {
   // Check we are correctly initialized.
   CHECK_mWorkingPath();
 
-  HANDLE hFile =
-      ::CreateFileW(mWorkingPath.get(),     // pointer to name of the file
-                    GENERIC_WRITE,          // access (write) mode
-                    FILE_SHARE_READ,        // share mode
-                    nullptr,                // pointer to security attributes
-                    OPEN_EXISTING,          // how to create
-                    FILE_ATTRIBUTE_NORMAL,  // file attributes
-                    nullptr);
+  HANDLE hFile = ::CreateFileW(
+      PathForWin32FileApi(mWorkingPath).get(),  // pointer to name of the file
+      GENERIC_WRITE,                            // access (write) mode
+      FILE_SHARE_READ,                          // share mode
+      nullptr,                // pointer to security attributes
+      OPEN_EXISTING,          // how to create
+      FILE_ATTRIBUTE_NORMAL,  // file attributes
+      nullptr);
   if (hFile == INVALID_HANDLE_VALUE) {
     return ConvertWinError(GetLastError());
   }
@@ -2805,7 +2814,8 @@ static nsresult GetDiskSpaceAttributes(const nsString& aResolvedPath,
                                        int64_t* aTotalBytes) {
   ULARGE_INTEGER liFreeBytesAvailableToCaller;
   ULARGE_INTEGER liTotalNumberOfBytes;
-  if (::GetDiskFreeSpaceExW(aResolvedPath.get(), &liFreeBytesAvailableToCaller,
+  if (::GetDiskFreeSpaceExW(PathForWin32FileApi(aResolvedPath).get(),
+                            &liFreeBytesAvailableToCaller,
                             &liTotalNumberOfBytes, nullptr)) {
     *aFreeBytesAvailable = liFreeBytesAvailableToCaller.QuadPart;
     *aTotalBytes = liTotalNumberOfBytes.QuadPart;
@@ -3104,7 +3114,8 @@ nsresult nsLocalFile::HasFileAttribute(DWORD aFileAttrib, bool* aResult) {
     return rv;
   }
 
-  DWORD attributes = GetFileAttributesW(mResolvedPath.get());
+  DWORD attributes =
+      GetFileAttributesW(PathForWin32FileApi(mResolvedPath).get());
   if (INVALID_FILE_ATTRIBUTES == attributes) {
     return ConvertWinError(GetLastError());
   }
@@ -3292,7 +3303,7 @@ NS_IMETHODIMP
 nsLocalFile::GetReadOnly(bool* aReadOnly) {
   NS_ENSURE_ARG_POINTER(aReadOnly);
 
-  DWORD dwAttrs = GetFileAttributesW(mWorkingPath.get());
+  DWORD dwAttrs = GetFileAttributesW(PathForWin32FileApi(mWorkingPath).get());
   if (dwAttrs == INVALID_FILE_ATTRIBUTES) {
     return NS_ERROR_FILE_INVALID_PATH;
   }
@@ -3304,7 +3315,7 @@ nsLocalFile::GetReadOnly(bool* aReadOnly) {
 
 NS_IMETHODIMP
 nsLocalFile::SetReadOnly(bool aReadOnly) {
-  DWORD dwAttrs = GetFileAttributesW(mWorkingPath.get());
+  DWORD dwAttrs = GetFileAttributesW(PathForWin32FileApi(mWorkingPath).get());
   if (dwAttrs == INVALID_FILE_ATTRIBUTES) {
     return NS_ERROR_FILE_INVALID_PATH;
   }
@@ -3315,7 +3326,8 @@ nsLocalFile::SetReadOnly(bool aReadOnly) {
     dwAttrs &= ~FILE_ATTRIBUTE_READONLY;
   }
 
-  if (SetFileAttributesW(mWorkingPath.get(), dwAttrs) == 0) {
+  if (SetFileAttributesW(PathForWin32FileApi(mWorkingPath).get(), dwAttrs) ==
+      0) {
     return NS_ERROR_FAILURE;
   }
 
@@ -3385,7 +3397,7 @@ NS_IMETHODIMP
 nsLocalFile::GetWindowsFileAttributes(uint32_t* aAttrs) {
   NS_ENSURE_ARG_POINTER(aAttrs);
 
-  DWORD dwAttrs = ::GetFileAttributesW(mWorkingPath.get());
+  DWORD dwAttrs = ::GetFileAttributesW(PathForWin32FileApi(mWorkingPath).get());
   if (dwAttrs == INVALID_FILE_ATTRIBUTES) {
     return ConvertWinError(GetLastError());
   }
@@ -3398,14 +3410,15 @@ nsLocalFile::GetWindowsFileAttributes(uint32_t* aAttrs) {
 NS_IMETHODIMP
 nsLocalFile::SetWindowsFileAttributes(uint32_t aSetAttrs,
                                       uint32_t aClearAttrs) {
-  DWORD dwAttrs = ::GetFileAttributesW(mWorkingPath.get());
+  DWORD dwAttrs = ::GetFileAttributesW(PathForWin32FileApi(mWorkingPath).get());
   if (dwAttrs == INVALID_FILE_ATTRIBUTES) {
     return ConvertWinError(GetLastError());
   }
 
   dwAttrs = (dwAttrs & ~aClearAttrs) | aSetAttrs;
 
-  if (::SetFileAttributesW(mWorkingPath.get(), dwAttrs) == 0) {
+  if (::SetFileAttributesW(PathForWin32FileApi(mWorkingPath).get(), dwAttrs) ==
+      0) {
     return ConvertWinError(GetLastError());
   }
   return NS_OK;
@@ -3703,14 +3716,24 @@ void nsLocalFile::EnsureShortPath() {
     return;
   }
 
-  WCHAR shortPath[MAX_PATH + 1];
-  DWORD lengthNeeded =
-      ::GetShortPathNameW(mWorkingPath.get(), shortPath, std::size(shortPath));
+  const nsString apiPath = PathForWin32FileApi(mWorkingPath);
+  AutoTArray<WCHAR, MAX_PATH + 1> shortPath;
+  shortPath.SetLength(MAX_PATH + 1);
+  DWORD lengthNeeded = ::GetShortPathNameW(apiPath.get(), shortPath.Elements(),
+                                           shortPath.Length());
   // If an error occurred then lengthNeeded is set to 0 or the length of the
   // needed buffer including null termination.  If it succeeds the number of
   // wide characters not including null termination is returned.
-  if (lengthNeeded != 0 && lengthNeeded < std::size(shortPath)) {
-    mShortWorkingPath.Assign(shortPath);
+  if (lengthNeeded > shortPath.Length()) {
+    shortPath.SetLength(lengthNeeded);
+    lengthNeeded = ::GetShortPathNameW(apiPath.get(), shortPath.Elements(),
+                                       shortPath.Length());
+  }
+  if (lengthNeeded != 0 && lengthNeeded < shortPath.Length()) {
+    mShortWorkingPath.Assign(shortPath.Elements(), lengthNeeded);
+    if (!StringBeginsWith(mWorkingPath, kDevicePathSpecifier)) {
+      StripWin32FileApiPrefix(mShortWorkingPath);
+    }
   } else {
     mShortWorkingPath.Assign(mWorkingPath);
   }

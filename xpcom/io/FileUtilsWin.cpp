@@ -8,8 +8,10 @@
 #include <windows.h>
 
 #include "base/process_util.h"
+#include "mozilla/FilePreferences.h"
 #include "mozilla/ProfilerLabels.h"
 #include "mozilla/ScopeExit.h"
+#include "nsReadableUtils.h"
 #include "nsWindowsHelpers.h"
 
 namespace mozilla {
@@ -117,6 +119,58 @@ uint32_t GetExecutableArchitecture(const wchar_t* aPath) {
       return base::PROCESS_ARCH_ARM;
     default:
       return base::PROCESS_ARCH_INVALID;
+  }
+}
+
+static constexpr auto kUNCPrefix = u"\\\\"_ns;
+static constexpr auto kLocalDevicePrefix = u"\\\\.\\"_ns;
+static constexpr auto kDeviceUNCPrefix = u"\\\\?\\UNC\\"_ns;
+
+Win32FileApiPath PathForWin32FileApi(const nsAString& aPath) {
+  using FilePreferences::kDevicePathSpecifier;
+
+  // CreateDirectoryW has the lowest limit, it requires that an 8.3 file name
+  // can be appended to the path.
+  constexpr uint32_t kMaxUnprefixedLength = MAX_PATH - 12;
+
+  Win32FileApiPath path(aPath);
+  if (path.Length() < kMaxUnprefixedLength ||
+      StringBeginsWith(path, kDevicePathSpecifier) ||
+      StringBeginsWith(path, kLocalDevicePrefix)) {
+    return path;
+  }
+
+  // The prefix disables normalization, so it has to happen first.
+  DWORD bufferLength = ::GetFullPathNameW(path.get(), 0, nullptr, nullptr);
+  Win32FileApiPath fullPath{EmptyString()};
+  if (!bufferLength || !fullPath.SetLength(bufferLength, fallible)) {
+    return path;
+  }
+  DWORD length = ::GetFullPathNameW(
+      path.get(), bufferLength,
+      reinterpret_cast<wchar_t*>(fullPath.BeginWriting()), nullptr);
+  if (!length || length >= bufferLength) {
+    return path;
+  }
+  fullPath.Truncate(length);
+
+  if (FilePreferences::StartsWithDiskDesignatorAndBackslash(fullPath)) {
+    fullPath.Insert(kDevicePathSpecifier, 0);
+  } else if (StringBeginsWith(fullPath, kUNCPrefix) &&
+             !StringBeginsWith(fullPath, kDevicePathSpecifier) &&
+             !StringBeginsWith(fullPath, kLocalDevicePrefix)) {
+    fullPath.Replace(0, kUNCPrefix.Length(), kDeviceUNCPrefix);
+  }
+  return fullPath;
+}
+
+void StripWin32FileApiPrefix(nsAString& aPath) {
+  using FilePreferences::kDevicePathSpecifier;
+
+  if (StringBeginsWith(aPath, kDeviceUNCPrefix)) {
+    aPath.Replace(0, kDeviceUNCPrefix.Length(), kUNCPrefix);
+  } else if (StringBeginsWith(aPath, kDevicePathSpecifier)) {
+    aPath.Cut(0, kDevicePathSpecifier.Length());
   }
 }
 

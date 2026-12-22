@@ -3035,12 +3035,15 @@ nsresult XRE_GetFileFromPath(const char* aPath, nsIFile** aResult) {
 
   return NS_NewNativeLocalFile(nsDependentCString(fullPath), aResult);
 #elif defined(XP_WIN)
-  WCHAR fullPath[MAXPATHLEN];
+  constexpr size_t kMaxLongPathLength = 32768;
+  auto fullPath = std::make_unique<wchar_t[]>(kMaxLongPathLength);
 
-  if (!_wfullpath(fullPath, NS_ConvertUTF8toUTF16(aPath).get(), MAXPATHLEN))
+  if (!_wfullpath(fullPath.get(), NS_ConvertUTF8toUTF16(aPath).get(),
+                  kMaxLongPathLength)) {
     return NS_ERROR_FAILURE;
+  }
 
-  return NS_NewLocalFile(nsDependentString(fullPath), aResult);
+  return NS_NewLocalFile(nsDependentString(fullPath.get()), aResult);
 #else
 #  error Platform-specific logic needed here.
 #endif
