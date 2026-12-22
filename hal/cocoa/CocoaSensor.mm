@@ -5,6 +5,7 @@
 #include "nsITimer.h"
 #include "smslib.h"
 #include "nsComponentManagerUtils.h"
+#include "nsObjCExceptions.h"
 
 #include <mach/mach.h>
 #include <cmath>
@@ -37,6 +38,8 @@ static float LMUvalueToLux(uint64_t aValue) {
   return lux > 0 ? lux : 0;
 }
 void UpdateHandler(nsITimer* aTimer, void* aClosure) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   for (int i = 0; i < NUM_SENSOR_TYPE; i++) {
     if (!sActiveSensors[i]) {
       continue;
@@ -72,6 +75,8 @@ void UpdateHandler(nsITimer* aTimer, void* aClosure) {
     hal::SensorData sdata(sensor, PR_Now(), values);
     hal::NotifySensorChange(sdata);
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 void EnableSensorNotifications(SensorType aSensor) {
   if (aSensor == SENSOR_ACCELERATION) {

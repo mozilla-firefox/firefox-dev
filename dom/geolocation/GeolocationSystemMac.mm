@@ -14,6 +14,7 @@
 #include "mozilla/WeakPtr.h"
 #include "mozilla/dom/BrowsingContext.h"
 #include "nsIGeolocationUIUtils.h"
+#include "nsObjCExceptions.h"
 
 extern mozilla::LazyLogModule gGeolocationLog;
 
@@ -111,6 +112,8 @@ class MacGeolocationPermissionRequest final
   // Stop will be called when we get a locationManagerDidChangeAuthorization
   // with a useful auth value (granted or not), or when the user presses cancel.
   void Stop() override {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
     MOZ_ASSERT(NS_IsMainThread());
     if (!mIsRunning) {
       return;
@@ -142,6 +145,8 @@ class MacGeolocationPermissionRequest final
     }
 
     DismissPrompt();
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
   }
 
   bool IsStopped() { return !mIsRunning; }
@@ -185,6 +190,8 @@ class MacGeolocationPermissionRequest final
 };
 
 SystemGeolocationPermissionBehavior GetGeolocationPermissionBehavior() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (@available(macOS 11.0, *)) {
     CLLocationManager* locationManager = [[CLLocationManager alloc] init];
     NS_ENSURE_TRUE(locationManager,
@@ -249,11 +256,15 @@ SystemGeolocationPermissionBehavior GetGeolocationPermissionBehavior() {
     // not.
     return SystemGeolocationPermissionBehavior::NoPrompt;
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 already_AddRefed<SystemGeolocationPermissionRequest>
 RequestLocationPermissionFromUser(BrowsingContext* aBrowsingContext,
                                   ParentRequestResolver&& aResolver) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   auto permission = GetGeolocationPermissionBehavior();
   if (permission == SystemGeolocationPermissionBehavior::NoPrompt) {
     // We unexpectedly got permission somehow.  Nothing to do.
@@ -269,6 +280,8 @@ RequestLocationPermissionFromUser(BrowsingContext* aBrowsingContext,
     return nullptr;
   }
   return permissionRequest.forget();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace mozilla::dom::geolocation

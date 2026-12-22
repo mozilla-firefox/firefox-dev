@@ -240,6 +240,8 @@ CoreLocationLocationProvider::CoreLocationLocationProvider()
 
 NS_IMETHODIMP
 CoreLocationLocationProvider::Startup() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!mCLObjects) {
     auto clObjs = std::make_unique<CoreLocationObjects>();
 
@@ -258,6 +260,8 @@ CoreLocationLocationProvider::Startup() {
       .Add();
   LOGI("CoreLocationLocationProvider requested location updates.");
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
@@ -272,6 +276,8 @@ CoreLocationLocationProvider::Watch(nsIGeolocationUpdate* aCallback) {
 
 NS_IMETHODIMP
 CoreLocationLocationProvider::Shutdown() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NS_ENSURE_STATE(mCLObjects);
 
   [mCLObjects->mLocationManager stopUpdatingLocation];
@@ -287,16 +293,22 @@ CoreLocationLocationProvider::Shutdown() {
 
   LOGI("CoreLocationLocationProvider stopped location updates.");
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 CoreLocationLocationProvider::SetHighAccuracy(bool aEnable) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NS_ENSURE_STATE(mCLObjects);
 
   mCLObjects->mLocationManager.desiredAccuracy =
       aEnable ? kCLLocationAccuracyBest : kDefaultAccuracy;
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void CoreLocationLocationProvider::Update(nsIDOMGeoPosition* aSomewhere) {

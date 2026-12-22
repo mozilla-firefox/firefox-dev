@@ -10,6 +10,7 @@
 #include "Serial.h"
 #include "SerialLogging.h"
 #include "mozilla/ScopeExit.h"
+#include "nsObjCExceptions.h"
 
 namespace mozilla::dom {
 
@@ -119,6 +120,8 @@ Maybe<nsString> LookupMacBluetoothServiceClassId(io_service_t aDevice) {
   // services], -[IOBluetoothSDPDataElement getArrayValue], ...) all return
   // autoreleased objects, so install a pool for the duration of the lookup
   // so they don't leak.
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozilla::MacAutoreleasePool pool;
 
   Maybe<uint8_t> channel = ReadRFCOMMChannel(aDevice);
@@ -167,6 +170,8 @@ Maybe<nsString> LookupMacBluetoothServiceClassId(io_service_t aDevice) {
           ("LookupMacBluetoothServiceClassId: no SDP record matched channel %u",
            channel.value()));
   return Nothing();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace mozilla::dom
