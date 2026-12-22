@@ -11,6 +11,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BreachAlertsData:
     "moz-src:///toolkit/components/passwordmgr/BreachAlertsData.sys.mjs",
   FX_MONITOR_OAUTH_CLIENT_ID: "resource://gre/modules/FxAccountsCommon.sys.mjs",
+  NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   ONLOGIN_NOTIFICATION: "resource://gre/modules/FxAccountsCommon.sys.mjs",
   ONVERIFIED_NOTIFICATION: "resource://gre/modules/FxAccountsCommon.sys.mjs",
   ONLOGOUT_NOTIFICATION: "resource://gre/modules/FxAccountsCommon.sys.mjs",
@@ -441,14 +442,20 @@ class BreachedStatus {
       return this.getForSite(site);
     }
 
-    if (hasMonitor && !this.#isMonitorAlertsEnabled()) {
-      // When Monitor-specific UI isn't enabled yet, don't suggest Monitor to
-      // users who already use it.
-      return { status: "disabled" };
-    }
 
     const breaches = await this.#breachAlertsData.getAllBreaches();
     if (breaches.length === 0) {
+      return { status: "disabled" };
+    }
+
+    if (hasMonitor) {
+      lazy.NimbusFeatures.trustPanelMonitorAlerts.recordExposureEvent({
+        once: true,
+      });
+    }
+    if (hasMonitor && !this.#isMonitorAlertsEnabled()) {
+      // When Monitor-specific UI isn't enabled yet, don't suggest Monitor to
+      // users who already use it.
       return { status: "disabled" };
     }
 

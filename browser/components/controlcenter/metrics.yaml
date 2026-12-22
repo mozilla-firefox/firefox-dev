@@ -27,7 +27,7 @@ trustpanel:
     data_sensitivity:
       - interaction
     notification_emails: &trustpanel_emails
-      - tcinotto@mozilla.com
+      - hthai@mozilla.com
       - monitor-ops@mozilla.com
     expires: never
     extra_keys:

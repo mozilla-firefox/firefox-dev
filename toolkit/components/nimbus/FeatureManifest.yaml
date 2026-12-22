@@ -794,6 +794,7 @@ urlbar:
         Boolean used to determine if the "x trackers blocked" pill should be
         shown in the urlbar. Should be false for Control branch of an
         experiment.
+
     unitConversionEnabled:
       type: boolean
       setPref:
@@ -3140,6 +3141,26 @@ protectionsPanelRedesign:
       description: >-
         Enables the new protections panel redesign, including updated purple theme,
         favicon display for top trackers, and improved tracker details UI.
+
+trustPanelMonitorAlerts:
+  description: >-
+    Enables breach alerts in the Trust Panel based on a user's Mozilla Monitor
+    account.
+  owner: monitor-ops@mozilla.com
+  hasExposure: true
+  exposureDescription: >-
+    Sent when a Monitor user visits a website, and we check whether their
+    account is known to be affected by a breach of that website (in which case
+    we animate the shield icon in the awesomebar).
+  variables:
+    enabled:
+      type: boolean
+      setPref:
+        branch: default
+        pref: browser.urlbar.trustPanel.monitorAlerts.featureGate
+      description: >-
+        Whether to use the Monitor API to determine a Monitor user's breached
+        status in the Trust Panel.
 
 backgroundTaskMessage:
   description: "A Firefox Messaging System message for the background task message channel"

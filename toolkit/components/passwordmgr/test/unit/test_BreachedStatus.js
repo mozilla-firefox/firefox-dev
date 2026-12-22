@@ -21,6 +21,9 @@ const { sinon } = ChromeUtils.importESModule(
 const { getFxAccountsSingleton } = ChromeUtils.importESModule(
   "resource://gre/modules/FxAccounts.sys.mjs"
 );
+const { NimbusFeatures } = ChromeUtils.importESModule(
+  "resource://nimbus/ExperimentAPI.sys.mjs"
+);
 const { FX_MONITOR_OAUTH_CLIENT_ID } = ChromeUtils.importESModule(
   "resource://gre/modules/FxAccountsCommon.sys.mjs"
 );
@@ -338,15 +341,31 @@ add_task(
   },
   async function test_disabled_for_monitor_user_when_gate_off() {
     const status = await getBlankBreachedStatus({ hasMonitor: true });
-
-    Assert.deepEqual(await status.getForSite(RECENT_BREACH.Domain), {
-      status: "disabled",
-    });
+    const exposureSpy = sinon.spy(
+      NimbusFeatures.trustPanelMonitorAlerts,
+      "recordExposureEvent"
+    );
+    try {
+      Assert.deepEqual(await status.getForSite(RECENT_BREACH.Domain), {
+        status: "disabled",
+      });
+      Assert.ok(
+        exposureSpy.calledOnceWithExactly({ once: true }),
+        "Exposure is recorded for Monitor users even when the feature gate is off"
+      );
+    } finally {
+      exposureSpy.restore();
+    }
   }
 );
 
+
 add_task(async function test_monitor_affected() {
   const status = await getBlankBreachedStatus({ hasMonitor: true });
+  const exposureSpy = sinon.spy(
+    NimbusFeatures.trustPanelMonitorAlerts,
+    "recordExposureEvent"
+  );
   setServerResponse([
     {
       id: RECENT_BREACH.Name,
@@ -354,16 +373,24 @@ add_task(async function test_monitor_affected() {
     },
   ]);
 
-  status.invalidateUserBreachesForTests();
-  await status.refresh();
+  try {
+    status.invalidateUserBreachesForTests();
+    await status.refresh();
 
-  const result = await status.getForSite(RECENT_BREACH.Domain);
-  Assert.equal(result.status, "affected");
-  Assert.deepEqual(result.affectedEmails, ["me@example.com"]);
-  Assert.deepEqual(
-    result.applicableBreaches.map(breach => breach.Name),
-    [RECENT_BREACH.Name]
-  );
+    const result = await status.getForSite(RECENT_BREACH.Domain);
+    Assert.equal(result.status, "affected");
+    Assert.deepEqual(result.affectedEmails, ["me@example.com"]);
+    Assert.deepEqual(
+      result.applicableBreaches.map(breach => breach.Name),
+      [RECENT_BREACH.Name]
+    );
+    Assert.ok(
+      exposureSpy.calledOnceWithExactly({ once: true }),
+      "Exposure is recorded when a Monitor user gets a breach status"
+    );
+  } finally {
+    exposureSpy.restore();
+  }
 });
 
 add_task(async function test_monitor_resolved() {

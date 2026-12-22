@@ -3100,6 +3100,22 @@ export const FeatureManifest: {
             };
         };
     };
+    trustPanelMonitorAlerts: {
+        description: string;
+        owner: string;
+        hasExposure: boolean;
+        exposureDescription: string;
+        variables: {
+            enabled: {
+                type: string;
+                setPref: {
+                    branch: string;
+                    pref: string;
+                };
+                description: string;
+            };
+        };
+    };
     backgroundTaskMessage: {
         description: string;
         owner: string;
