@@ -16,6 +16,7 @@
 #include "nsCommandLine.h"
 #include "nsIDocShell.h"
 #include "nsMacRemoteServer.h"
+#include "nsObjCExceptions.h"
 #include "nsXPCOM.h"
 #include "RemoteUtils.h"
 
@@ -30,14 +31,21 @@ CFDataRef messageServerCallback(CFMessagePortRef aLocal, int32_t aMsgid,
 // aData contains serialized Dictionary, which in turn contains command line
 // arguments
 void nsMacRemoteServer::HandleCommandLine(CFDataRef aData) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozilla::MacAutoreleasePool pool;
 
   if (aData) {
-    NSDictionary* dict =
-        [NSKeyedUnarchiver unarchiveObjectWithData:(NSData*)aData];
+    NSDictionary* dict = nil;
+    @try {
+      dict = [NSKeyedUnarchiver unarchiveObjectWithData:(NSData*)aData];
+    } @catch (NSException* e) {
+      NS_WARNING("Malformed command line passed to the Remote Server");
+      return;
+    }
     if (dict && [dict isKindOfClass:[NSDictionary class]]) {
       NSArray* args = dict[@"args"];
-      if (!args) {
+      if (!args || ![args isKindOfClass:[NSArray class]]) {
         NS_ERROR("Wrong parameters passed to the Remote Server");
         return;
       }
@@ -47,6 +55,12 @@ void nsMacRemoteServer::HandleCommandLine(CFDataRef aData) {
       // Converting Objective-C array into a C array,
       // which nsICommandLineRunner understands.
       int argc = [args count];
+      for (int i = 0; i < argc; i++) {
+        if (![[args objectAtIndex:i] isKindOfClass:[NSString class]]) {
+          NS_ERROR("Wrong parameters passed to the Remote Server");
+          return;
+        }
+      }
       const char** argv = new const char*[argc];
       for (int i = 0; i < argc; i++) {
         const char* arg = [[args objectAtIndex:i] UTF8String];
@@ -69,7 +83,8 @@ void nsMacRemoteServer::HandleCommandLine(CFDataRef aData) {
       cmdLine->Run();
 
       NSNumber* raise = dict[@"raise"];
-      if (!raise || [raise boolValue]) {
+      if (!raise || ![raise isKindOfClass:[NSNumber class]] ||
+          [raise boolValue]) {
         // Activating the application brings the most recent window to the
         // foreground.
         ProcessSerialNumber psn;
@@ -79,10 +94,14 @@ void nsMacRemoteServer::HandleCommandLine(CFDataRef aData) {
       }
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult nsMacRemoteServer::Startup(const char* aAppName,
                                     const char* aProfileName) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // This is the first instance ever.
   // Let's register a notification listener here,
   // In case future instances would want to notify us about command line
@@ -120,6 +139,8 @@ nsresult nsMacRemoteServer::Startup(const char* aAppName,
   CFRunLoopAddSource(runLoop, mRunLoopSource, kCFRunLoopDefaultMode);
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsMacRemoteServer::Shutdown() {

@@ -9,6 +9,7 @@
 
 #include "MacAutoreleasePool.h"
 #include "nsMacRemoteClient.h"
+#include "nsObjCExceptions.h"
 #include "RemoteUtils.h"
 
 using namespace mozilla;
@@ -18,6 +19,8 @@ nsresult nsMacRemoteClient::Init() { return NS_OK; }
 nsresult nsMacRemoteClient::SendCommandLine(const char* aProgram,
                                             const char* aProfile, int32_t argc,
                                             const char** argv, bool aRaise) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozilla::MacAutoreleasePool pool;
 
   nsString className;
@@ -53,4 +56,6 @@ nsresult nsMacRemoteClient::SendCommandLine(const char* aProgram,
   }
 
   return NS_ERROR_NOT_AVAILABLE;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
