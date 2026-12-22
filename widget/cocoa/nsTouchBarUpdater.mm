@@ -10,6 +10,7 @@
 
 #include "nsIBaseWindow.h"
 #include "nsIWidget.h"
+#include "nsObjCExceptions.h"
 
 // defined in nsCocoaWindow.mm.
 extern BOOL sTouchBarIsInitialized;
@@ -19,6 +20,8 @@ NS_IMPL_ISUPPORTS(nsTouchBarUpdater, nsITouchBarUpdater);
 NS_IMETHODIMP
 nsTouchBarUpdater::UpdateTouchBarInputs(
     nsIBaseWindow* aWindow, const nsTArray<RefPtr<nsITouchBarInput>>& aInputs) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!sTouchBarIsInitialized || !aWindow) {
     return NS_OK;
   }
@@ -55,11 +58,15 @@ nsTouchBarUpdater::UpdateTouchBarInputs(
   }
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsTouchBarUpdater::ShowPopover(nsIBaseWindow* aWindow,
                                nsITouchBarInput* aPopover, bool aShowing) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!sTouchBarIsInitialized || !aPopover || !aWindow) {
     return NS_OK;
   }
@@ -82,12 +89,18 @@ nsTouchBarUpdater::ShowPopover(nsIBaseWindow* aWindow,
     [(nsTouchBar*)cocoaWin.touchBar showPopover:popoverItem showing:aShowing];
   }
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsTouchBarUpdater::EnterCustomizeMode() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [NSApp toggleTouchBarCustomizationPalette:(id)this];
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP

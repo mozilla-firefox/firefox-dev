@@ -10,6 +10,7 @@
 #include "mozilla/dom/Element.h"
 #include "nsGkAtoms.h"
 #include "nsISupports.h"
+#include "nsObjCExceptions.h"
 
 using namespace mozilla;
 
@@ -23,6 +24,8 @@ nsStandaloneNativeMenu::~nsStandaloneNativeMenu() = default;
 
 NS_IMETHODIMP
 nsStandaloneNativeMenu::Init(Element* aElement) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NS_ASSERTION(mMenu == nullptr, "nsNativeMenu::Init - mMenu not null!");
 
   NS_ENSURE_ARG(aElement);
@@ -34,10 +37,14 @@ nsStandaloneNativeMenu::Init(Element* aElement) {
   mMenu = new mozilla::widget::NativeMenuMac(aElement);
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsStandaloneNativeMenu::MenuWillOpen(bool* aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NS_ASSERTION(mMenu != nullptr,
                "nsStandaloneNativeMenu::OnOpen - mMenu is null!");
 
@@ -45,11 +52,15 @@ nsStandaloneNativeMenu::MenuWillOpen(bool* aResult) {
 
   *aResult = true;
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsStandaloneNativeMenu::ActivateNativeMenuItemAt(
     const nsAString& aIndexString) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!mMenu) {
     return NS_ERROR_NOT_INITIALIZED;
   }
@@ -59,10 +70,14 @@ nsStandaloneNativeMenu::ActivateNativeMenuItemAt(
   }
 
   return NS_ERROR_FAILURE;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsStandaloneNativeMenu::ForceUpdateNativeMenuAt(const nsAString& aIndexString) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!mMenu) {
     return NS_ERROR_NOT_INITIALIZED;
   }
@@ -70,11 +85,17 @@ nsStandaloneNativeMenu::ForceUpdateNativeMenuAt(const nsAString& aIndexString) {
   mMenu->ForceUpdateNativeMenuAt(aIndexString);
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsStandaloneNativeMenu::Dump() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mMenu->Dump();
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

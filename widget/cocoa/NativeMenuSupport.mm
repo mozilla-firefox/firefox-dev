@@ -13,11 +13,14 @@
 #include "nsContentUtils.h"
 #include "nsMenuBarX.h"
 #include "nsMenuUtilsX.h"
+#include "nsObjCExceptions.h"
 
 namespace mozilla::widget {
 
 void NativeMenuSupport::CreateNativeMenuBar(nsIWidget* aParent,
                                             dom::Element* aMenuBarElement) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MOZ_RELEASE_ASSERT(NS_IsMainThread(),
                      "Attempting to create native menu bar on wrong thread!");
   if (aMenuBarElement) {
@@ -42,6 +45,8 @@ void NativeMenuSupport::CreateNativeMenuBar(nsIWidget* aParent,
   // ownership.
   static_cast<nsCocoaWindow*>(aParent)->SetMenuBar(
       MakeRefPtr<nsMenuBarX>(aMenuBarElement));
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 already_AddRefed<NativeMenu> NativeMenuSupport::CreateNativePopupMenu(

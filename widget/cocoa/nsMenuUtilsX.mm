@@ -127,7 +127,11 @@ bool nsMenuUtilsX::EventMatchesKeyEquivalent(
   // ASCII-capable layout, as TISInputSourceWrapper::ComputeGeckoKeyCode()
   // does.
   auto typesASCII = [](uint32_t aChar) {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
     return aChar < 0x80 && !mozilla::widget::IsControlChar(aChar);
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
   };
   if (typesASCII(aInputSource.CharForKeyCode(aEvent.keyCode, 0)) ||
       typesASCII(aInputSource.CharForKeyCode(aEvent.keyCode, shiftKey))) {

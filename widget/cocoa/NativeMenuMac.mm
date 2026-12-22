@@ -48,9 +48,13 @@ NativeMenuMac::NativeMenuMac(dom::Element* aElement)
 }
 
 NativeMenuMac::~NativeMenuMac() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mMenu->DetachFromGroupOwnerRecursive();
   mMenu->ClearObserver();
   mMenu->ClearIconListener();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 static void UpdateMenu(nsMenuX* aMenu) {
@@ -234,6 +238,8 @@ static NSAppearance* NativeAppearanceForContent(nsIContent* aContent) {
 
 void NativeMenuMac::ShowMenuAnchored(nsIFrame* aClickedFrame,
                                      const nsMenuPopupFrame* aPopupFrame) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   const int8_t position = aPopupFrame->GetAlignmentPosition();
   // "Pulls down" in Cocoa means the menu does not overlap its anchor.
   const bool pullsDown = position < POPUPPOSITION_OVERLAP;
@@ -288,11 +294,15 @@ void NativeMenuMac::ShowMenuAnchored(nsIFrame* aClickedFrame,
                   anchorRect:buttonRect
                   anchorEdge:edge
                    pullsDown:pullsDown];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void NativeMenuMac::ShowMenuAtPosition(nsIFrame* aClickedFrame,
                                        const CSSIntPoint& aPosition,
                                        bool aIsContextMenu) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsPresContext* pc = aClickedFrame->PresContext();
   auto cssToDesktopScale =
       pc->CSSToDevPixelScale() / pc->DeviceContext()->GetDesktopToDeviceScale();
@@ -319,9 +329,13 @@ void NativeMenuMac::ShowMenuAtPosition(nsIFrame* aClickedFrame,
                   anchorRect:NSMakeRect(0, 0, 0, 0)  // unused
                   anchorEdge:NSRectEdgeMaxY          // unused
                    pullsDown:false];                 // unused
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool NativeMenuMac::Close() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mOpeningHandle) {
     // In case the menu was trying to open, but this Close() call interrupted
     // it, cancel opening.
@@ -329,6 +343,8 @@ bool NativeMenuMac::Close() {
         cancelAsynchronousOpening:mOpeningHandle];
   }
   return mMenu->Close();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 RefPtr<nsMenuX> NativeMenuMac::GetOpenMenuContainingElement(
@@ -390,6 +406,8 @@ static NSEventModifierFlags ConvertModifierFlags(Modifiers aModifiers) {
 void NativeMenuMac::ActivateItem(dom::Element* aItemElement,
                                  Modifiers aModifiers, int16_t aButton,
                                  ErrorResult& aRv) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   RefPtr<nsMenuX> menu = GetOpenMenuContainingElement(aItemElement);
   if (!menu) {
     aRv.ThrowInvalidStateError("Menu containing menu item is not open");
@@ -439,24 +457,34 @@ void NativeMenuMac::ActivateItem(dom::Element* aItemElement,
   MOZMenuOpeningCoordinator.needToUnwindForMenuClosing = YES;
 
   [nativeItem release];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void NativeMenuMac::OpenSubmenu(dom::Element* aMenuElement) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (RefPtr<nsMenuX> menu = GetOpenMenuContainingElement(aMenuElement)) {
     Maybe<nsMenuX::MenuChild> item = menu->GetItemForElement(aMenuElement);
     if (item && item->is<RefPtr<nsMenuX>>()) {
       item->as<RefPtr<nsMenuX>>()->MenuOpened();
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void NativeMenuMac::CloseSubmenu(dom::Element* aMenuElement) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (RefPtr<nsMenuX> menu = GetOpenMenuContainingElement(aMenuElement)) {
     Maybe<nsMenuX::MenuChild> item = menu->GetItemForElement(aMenuElement);
     if (item && item->is<RefPtr<nsMenuX>>()) {
       item->as<RefPtr<nsMenuX>>()->MenuClosed();
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 RefPtr<Element> NativeMenuMac::Element() { return mElement; }

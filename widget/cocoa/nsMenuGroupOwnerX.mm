@@ -283,15 +283,21 @@ void nsMenuGroupOwnerX::ContentAppended(nsIContent* aFirstNewContent,
 void nsMenuGroupOwnerX::AttributeChanged(dom::Element* aElement, int32_t,
                                          nsAtom* aAttribute, AttrModType,
                                          const nsAttrValue*) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsCOMPtr<nsIMutationObserver> kungFuDeathGrip(this);
   nsChangeObserver* obs = LookupContentChangeObserver(aElement);
   if (obs) {
     obs->ObserveAttributeChanged(aElement->OwnerDoc(), aElement, aAttribute);
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsMenuGroupOwnerX::ContentWillBeRemoved(nsIContent* aChild,
                                              const ContentRemoveInfo&) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsIContent* container = aChild->GetParent();
   if (!container) {
     return;
@@ -313,10 +319,14 @@ void nsMenuGroupOwnerX::ContentWillBeRemoved(nsIContent* aChild,
       }
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsMenuGroupOwnerX::ContentInserted(nsIContent* aChild,
                                         const ContentInsertInfo&) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsIContent* container = aChild->GetParent();
   if (!container) {
     return;
@@ -338,6 +348,8 @@ void nsMenuGroupOwnerX::ContentInserted(nsIContent* aChild,
       }
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // For change management, we don't use a |nsSupportsHashtable| because
@@ -433,6 +445,8 @@ void nsMenuGroupOwnerX::UnregisterKeyElement(dom::Element* aKeyElement,
 // the key element.
 NS_IMETHODIMP
 nsMenuGroupOwnerX::HandleEvent(dom::Event* aEvent) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   RefPtr<dom::Element> keyElement;
   RefPtr<dom::Event> event = aEvent;
   while (event) {
@@ -456,16 +470,22 @@ nsMenuGroupOwnerX::HandleEvent(dom::Event* aEvent) {
     nsMenuBarX::HighlightNativeMenuItem(appMenuItem);
   }
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsMenuGroupOwnerX::Observe(nsISupports* aSubject, const char* aTopic,
                            const char16_t* aData) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mMenuBar && !strcmp(aTopic, "intl:app-locales-changed")) {
     // Rebuild the menu with the new locale strings.
     mMenuBar->SetNeedsRebuild();
   }
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsChangeObserver* nsMenuGroupOwnerX::LookupContentChangeObserver(

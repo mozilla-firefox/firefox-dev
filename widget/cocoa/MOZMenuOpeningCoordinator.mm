@@ -60,8 +60,12 @@ static BOOL sNeedToUnwindForMenuClosing = NO;
   if (!sInstance) {
     sInstance = [[MOZMenuOpeningCoordinator alloc] init];
     mozilla::RunOnShutdown([&]() {
+      NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
       [sInstance release];
       sInstance = nil;
+
+      NS_OBJC_END_TRY_ABORT_BLOCK;
     });
   }
   return sInstance;

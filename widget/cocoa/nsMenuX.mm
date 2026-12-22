@@ -242,10 +242,18 @@ void nsMenuX::DetachFromGroupOwnerRecursive() {
   for (auto& child : mMenuChildren) {
     child.match(
         [](const RefPtr<nsMenuX>& aMenu) {
+          NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
           aMenu->DetachFromGroupOwnerRecursive();
+
+          NS_OBJC_END_TRY_ABORT_BLOCK;
         },
         [](const RefPtr<nsMenuItemX>& aMenuItem) {
+          NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
           aMenuItem->DetachFromGroupOwner();
+
+          NS_OBJC_END_TRY_ABORT_BLOCK;
         });
   }
 }
@@ -346,7 +354,11 @@ void nsMenuX::CopyAllUserKeyEquivalentsToKeyElements() {
           aMenu->CopyAllUserKeyEquivalentsToKeyElements();
         },
         [](const RefPtr<nsMenuItemX>& aMenuItem) {
+          NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
           aMenuItem->CopyUserKeyEquivalentToKeyElement();
+
+          NS_OBJC_END_TRY_ABORT_BLOCK;
         });
   }
 }
@@ -500,13 +512,21 @@ void nsMenuX::WillInsertChild(const MenuChild& aChild) {
 void nsMenuX::WillRemoveChild(const MenuChild& aChild) {
   aChild.match(
       [](const RefPtr<nsMenuX>& aMenu) {
+        NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
         aMenu->DetachFromGroupOwnerRecursive();
         aMenu->DetachFromParent();
         aMenu->SetObserver(nullptr);
+
+        NS_OBJC_END_TRY_ABORT_BLOCK;
       },
       [](const RefPtr<nsMenuItemX>& aMenuItem) {
+        NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
         aMenuItem->DetachFromGroupOwner();
         aMenuItem->DetachFromParent();
+
+        NS_OBJC_END_TRY_ABORT_BLOCK;
       });
 }
 
@@ -559,11 +579,15 @@ void nsMenuX::MenuOpened() {
 
     // TODO: Convert this to MOZ_CAN_RUN_SCRIPT (bug 1415230, bug 1535398)
     MOZ_CAN_RUN_SCRIPT_BOUNDARY nsresult Run() override {
+      NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
       if (RefPtr<nsMenuX> menu = mMenu) {
         menu->MenuOpenedAsync();
         mMenu = nullptr;
       }
       return NS_OK;
+
+      NS_OBJC_END_TRY_ABORT_BLOCK;
     }
     nsresult Cancel() override {
       mMenu = nullptr;
@@ -643,11 +667,15 @@ void nsMenuX::MenuClosed() {
 
     // TODO: Convert this to MOZ_CAN_RUN_SCRIPT (bug 1415230, bug 1535398)
     MOZ_CAN_RUN_SCRIPT_BOUNDARY nsresult Run() override {
+      NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
       if (RefPtr<nsMenuX> menu = mMenu) {
         menu->MenuClosedAsync();
         mMenu = nullptr;
       }
       return NS_OK;
+
+      NS_OBJC_END_TRY_ABORT_BLOCK;
     }
     nsresult Cancel() override {
       mMenu = nullptr;
@@ -1316,16 +1344,24 @@ void nsMenuX::CompleteDeferredChildSetup() {
   for (auto& child : mMenuChildren) {
     child.match(
         [](const RefPtr<nsMenuX>& aMenu) {
+          NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
           aMenu->TruncateDeferredTitle();
           if (aMenu->HasDeferredIconLoad()) {
             aMenu->SetupIcon();
           }
+
+          NS_OBJC_END_TRY_ABORT_BLOCK;
         },
         [](const RefPtr<nsMenuItemX>& aMenuItem) {
+          NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
           aMenuItem->TruncateDeferredTitle();
           if (aMenuItem->HasDeferredIconLoad()) {
             aMenuItem->SetupIcon();
           }
+
+          NS_OBJC_END_TRY_ABORT_BLOCK;
         });
   }
 }
@@ -1426,7 +1462,11 @@ void nsMenuX::Dump(uint32_t aIndent) const {
     subitem.match(
         [=](const RefPtr<nsMenuX>& aMenu) { aMenu->Dump(aIndent + 1); },
         [=](const RefPtr<nsMenuItemX>& aMenuItem) {
+          NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
           aMenuItem->Dump(aIndent + 1);
+
+          NS_OBJC_END_TRY_ABORT_BLOCK;
         });
   }
 }
