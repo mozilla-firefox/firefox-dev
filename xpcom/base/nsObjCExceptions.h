@@ -5,6 +5,8 @@
 #ifndef nsObjCExceptions_h_
 #define nsObjCExceptions_h_
 
+#include "mozilla/Assertions.h"
+
 // Undo the damage that exception_defines.h does.
 #undef try
 #undef catch
