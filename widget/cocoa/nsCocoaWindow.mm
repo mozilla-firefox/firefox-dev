@@ -387,6 +387,7 @@ void nsCocoaWindow::MaybeScheduleUnsuspendAsyncCATransactions() {
 }
 
 void nsCocoaWindow::UnsuspendAsyncCATransactions() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   mUnsuspendAsyncCATransactionsRunnable = nullptr;
 
   if (mNativeLayerRoot->UnsuspendOffMainThreadCommits()) {
@@ -402,6 +403,8 @@ void nsCocoaWindow::UnsuspendAsyncCATransactions() {
   if (mCompositorBridgeChild) {
     mCompositorBridgeChild->SetForceSyncFlushRendering(false);
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult nsCocoaWindow::SynthesizeNativeKeyEvent(
@@ -409,10 +412,13 @@ nsresult nsCocoaWindow::SynthesizeNativeKeyEvent(
     nsIWidget::NativeModifiers aModifierFlags, const nsAString& aCharacters,
     const nsAString& aUnmodifiedCharacters,
     nsISynthesizedEventCallback* aCallback) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   AutoSynthesizedEventCallbackNotifier notifier(aCallback);
   return mTextInputHandler->SynthesizeNativeKeyEvent(
       aNativeKeyboardLayout, aNativeKeyCode, aModifierFlags, aCharacters,
       aUnmodifiedCharacters);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult nsCocoaWindow::SynthesizeNativeMouseEvent(
@@ -522,6 +528,7 @@ nsresult nsCocoaWindow::SynthesizeNativeMouseEvent(
 
 nsresult nsCocoaWindow::SynthesizeNativeMouseMove(
     LayoutDeviceIntPoint aPoint, nsISynthesizedEventCallback* aCallback) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   if (GetNativePointerLockedMode()) {
     AutoSynthesizedEventCallbackNotifier notifier(aCallback);
     sNativeLockedPoint = aPoint - WidgetToScreenOffset();
@@ -538,6 +545,8 @@ nsresult nsCocoaWindow::SynthesizeNativeMouseMove(
   return SynthesizeNativeMouseEvent(
       aPoint, NativeMouseMessage::Move, mozilla::MouseButton::eNotPressed,
       nsIWidget::NativeModifiers::NO_MODIFIERS, aCallback);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult nsCocoaWindow::SynthesizeNativeMouseScrollEvent(
@@ -1215,6 +1224,7 @@ void nsCocoaWindow::DestroyCompositor() {
 
 void nsCocoaWindow::NotifyCompositorSessionLost(
     mozilla::layers::CompositorSession* aSession) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   // The GPU process has crashed.
   //
   // Trigger a repaint of this window.
@@ -1235,6 +1245,8 @@ void nsCocoaWindow::NotifyCompositorSessionLost(
                    afterDelay:kTriggerPaintDelayAfterGpuProcessCrash];
 
   nsIWidget::NotifyCompositorSessionLost(aSession);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsCocoaWindow::SetCompositorWidgetDelegate(
@@ -1296,6 +1308,7 @@ void nsCocoaWindow::UpdateCurrentInputEventCount() {
 
 void nsCocoaWindow::SetInputContext(const InputContext& aContext,
                                     const InputContextAction& aAction) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   NS_ENSURE_TRUE_VOID(mTextInputHandler);
 
   if (mTextInputHandler->IsFocused()) {
@@ -1335,9 +1348,12 @@ void nsCocoaWindow::SetInputContext(const InputContext& aContext,
     default:
       NS_ERROR("not implemented!");
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 InputContext nsCocoaWindow::GetInputContext() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   switch (mInputContext.mIMEState.mEnabled) {
     case IMEEnabled::Enabled:
       if (mTextInputHandler) {
@@ -1353,6 +1369,8 @@ InputContext nsCocoaWindow::GetInputContext() {
       break;
   }
   return mInputContext;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 TextEventDispatcherListener*
@@ -1365,8 +1383,11 @@ nsCocoaWindow::GetNativeTextEventDispatcherListener() {
 
 nsresult nsCocoaWindow::AttachNativeKeyEvent(
     mozilla::WidgetKeyboardEvent& aEvent) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   NS_ENSURE_TRUE(mTextInputHandler, NS_ERROR_NOT_AVAILABLE);
   return mTextInputHandler->AttachNativeKeyEvent(aEvent);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NSView<mozView>* nsCocoaWindow::GetEditorView() {
@@ -1433,6 +1454,7 @@ static LayoutDeviceIntRect FindFirstRectOfType(
 
 void nsCocoaWindow::UpdateThemeGeometries(
     const nsTArray<ThemeGeometry>& aThemeGeometries) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   if (!mChildView.window) {
     return;
   }
@@ -1451,6 +1473,8 @@ void nsCocoaWindow::UpdateThemeGeometries(
   [win placeWindowButtons:[mChildView convertRect:DevPixelsToCocoaPoints(
                                                       windowButtonRect)
                                            toView:nil]];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 static Maybe<VibrancyType> ThemeGeometryTypeToVibrancyType(
@@ -1556,6 +1580,7 @@ mozilla::VibrancyManager& nsCocoaWindow::EnsureVibrancyManager() {
 
 void nsCocoaWindow::UpdateWindowDraggingRegion(
     const LayoutDeviceIntRegion& aRegion) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   // mChildView returns YES from mouseDownCanMoveWindow, so we need to put
   // NSViews that return NO from mouseDownCanMoveWindow in the places that
   // shouldn't be draggable. We can't do it the other way round because
@@ -1583,6 +1608,8 @@ void nsCocoaWindow::UpdateWindowDraggingRegion(
     [[mChildView window] setMovableByWindowBackground:NO];
     [[mChildView window] setMovableByWindowBackground:YES];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsEventStatus nsCocoaWindow::DispatchAPZInputEvent(InputData& aEvent) {
@@ -5228,17 +5255,25 @@ nsresult nsCocoaWindow::GetSelectionAsPlaintext(nsAString& aResult) {
 
 #ifdef DEBUG
 nsresult nsCocoaWindow::SetHiDPIMode(bool aHiDPI) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsCocoaUtils::InvalidateHiDPIState();
   Preferences::SetInt("gfx.hidpi.enabled", aHiDPI ? 1 : 0);
   BackingScaleFactorChanged();
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult nsCocoaWindow::RestoreHiDPIMode() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsCocoaUtils::InvalidateHiDPIState();
   Preferences::ClearUser("gfx.hidpi.enabled");
   BackingScaleFactorChanged();
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 #endif
 
@@ -6027,6 +6062,7 @@ nsresult nsCocoaWindow::CreateNativeWindow(const NSRect& aRect,
 }
 
 void nsCocoaWindow::Destroy() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   if (mOnDestroyCalled) {
     return;
   }
@@ -6082,6 +6118,8 @@ void nsCocoaWindow::Destroy() {
 
   nsIWidget::OnDestroy();
   nsIWidget::Destroy();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void* nsCocoaWindow::GetNativeData(uint32_t aDataType) {
@@ -6203,7 +6241,13 @@ void nsCocoaWindow::SetModal(bool aModal) {
   NS_OBJC_END_TRY_IGNORE_BLOCK;
 }
 
-bool nsCocoaWindow::IsRunningAppModal() { return [NSApp _isRunningAppModal]; }
+bool nsCocoaWindow::IsRunningAppModal() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
+  return [NSApp _isRunningAppModal];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
+}
 
 static void SyncPopoverBounds(NSPopover* aPopover,
                               nsMenuPopupFrame* aPopupFrame) {
@@ -6252,7 +6296,13 @@ void nsCocoaWindow::Show(bool aState) {
   // If it stays set, isVisibleOrBeingShown gets stuck reporting true, which
   // makes IsVisible() lie and causes the early-return guard above to refuse a
   // later Show(true).
-  auto resetBeingShown = MakeScopeExit([&] { mWindow.isBeingShown = NO; });
+  auto resetBeingShown = MakeScopeExit([&] {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
+    mWindow.isBeingShown = NO;
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
+  });
   if (aState && !mWasShown) {
     mWasShown = true;
   }
@@ -6452,10 +6502,13 @@ void nsCocoaWindow::Show(bool aState) {
 // the assigned space even when opened from another display. Apply the
 // workaround whenever more than one display is enabled.
 bool nsCocoaWindow::NeedsRecreateToReshow() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   // Limit the workaround to popup windows because only they need to override
   // the "Assign To" setting. i.e., to display where the parent window is.
   return mWindowType == WindowType::Popup && mWasShown &&
          NSScreen.screens.count > 1;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool nsCocoaWindow::ShouldUseOffMainThreadCompositing() {
@@ -6858,11 +6911,14 @@ void nsCocoaWindow::MoveVisibleWindowToWorkspace(int32_t workspaceID) {
 }
 
 void nsCocoaWindow::SuppressAnimation(bool aSuppress) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   if ([mWindow respondsToSelector:@selector(setAnimationBehavior:)]) {
     mWindow.isAnimationSuppressed = aSuppress;
     mWindow.animationBehavior =
         aSuppress ? NSWindowAnimationBehaviorNone : mWindowAnimationBehavior;
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // This has to preserve the window's frame bounds.
@@ -6990,6 +7046,7 @@ static bool AlwaysUsesNativeFullScreen() {
 
 /* virtual */ bool nsCocoaWindow::PrepareForFullscreenTransition(
     nsISupports** aData) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   if (AlwaysUsesNativeFullScreen()) {
     return false;
   }
@@ -7028,6 +7085,8 @@ static bool AlwaysUsesNativeFullScreen() {
   *aData = data;
   NS_ADDREF(data);
   return true;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 /* virtual */ void nsCocoaWindow::CleanupFullscreenTransition() {
@@ -7038,6 +7097,7 @@ static bool AlwaysUsesNativeFullScreen() {
 /* virtual */ void nsCocoaWindow::PerformFullscreenTransition(
     FullscreenTransitionStage aStage, uint16_t aDuration, nsISupports* aData,
     nsIRunnable* aCallback) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   auto data = static_cast<FullscreenTransitionData*>(aData);
   FullscreenTransitionDelegate* delegate =
       [[FullscreenTransitionDelegate alloc] init];
@@ -7061,6 +7121,8 @@ static bool AlwaysUsesNativeFullScreen() {
   [mFullscreenTransitionAnimation setDelegate:delegate];
   [mFullscreenTransitionAnimation setDuration:aDuration / 1000.0];
   [mFullscreenTransitionAnimation startAnimation];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsCocoaWindow::CocoaWindowWillEnterFullscreen(bool aFullscreen) {
@@ -7197,11 +7259,19 @@ void nsCocoaWindow::UpdateFullscreenState(bool aFullScreen, bool aNativeMode) {
 }
 
 nsresult nsCocoaWindow::MakeFullScreen(bool aFullScreen) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   return DoMakeFullScreen(aFullScreen, AlwaysUsesNativeFullScreen());
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult nsCocoaWindow::MakeFullScreenWithNativeTransition(bool aFullScreen) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   return DoMakeFullScreen(aFullScreen, true);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult nsCocoaWindow::DoMakeFullScreen(bool aFullScreen,
@@ -7597,9 +7667,12 @@ void nsCocoaWindow::Resize(const DesktopRect& aRect, bool aRepaint) {
 
 // Coordinates are desktop pixels
 void nsCocoaWindow::Resize(const DesktopSize& aSize, bool aRepaint) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   double invScale = 1.0 / BackingScaleFactor();
   DoResize(mBounds.x * invScale, mBounds.y * invScale, aSize.width,
            aSize.height, aRepaint);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Return the area that the Gecko ChildView in our window should cover, as an
@@ -7654,7 +7727,13 @@ nsresult nsCocoaWindow::GetRestoredBounds(LayoutDeviceIntRect& aRect) {
   return NS_ERROR_FAILURE;
 }
 
-double nsCocoaWindow::GetDefaultScaleInternal() { return BackingScaleFactor(); }
+double nsCocoaWindow::GetDefaultScaleInternal() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
+  return BackingScaleFactor();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
+}
 
 CGFloat nsCocoaWindow::ComputeBackingScaleFactor() const {
   if (nsIWidget* parent = GetParent()) {
@@ -7738,10 +7817,13 @@ void nsCocoaWindow::BackingScaleFactorChanged() {
 }
 
 int32_t nsCocoaWindow::RoundsWidgetCoordinatesTo() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   if (BackingScaleFactor() == 2.0) {
     return 2;
   }
   return 1;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult nsCocoaWindow::SetTitle(const nsAString& aTitle) {
@@ -7784,6 +7866,7 @@ bool nsCocoaWindow::DragEvent(unsigned int aMessage,
 
 // Invokes callback and ProcessEvent methods on Event Listener object
 nsEventStatus nsCocoaWindow::DispatchEvent(WidgetGUIEvent* event) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   RefPtr kungFuDeathGrip{this};
   if (event->mFlags.mIsSynthesizedForTests) {
     if (WidgetKeyboardEvent* keyEvent = event->AsKeyboardEvent()) {
@@ -7794,6 +7877,8 @@ nsEventStatus nsCocoaWindow::DispatchEvent(WidgetGUIEvent* event) {
     }
   }
   return nsIWidget::DispatchEvent(event);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // aFullScreen should be the window's mInFullScreenMode. We don't have access to
@@ -7973,6 +8058,7 @@ void nsCocoaWindow::SetMenuBar(RefPtr<nsMenuBarX>&& aMenuBar) {
 
 void nsCocoaWindow::SetFocus(Raise aRaise,
                              mozilla::dom::CallerType aCallerType) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   if (!mWindow) return;
 
   if (aRaise == Raise::Yes && (mWindow.isVisible || mWindow.isMiniaturized)) {
@@ -7989,6 +8075,8 @@ void nsCocoaWindow::SetFocus(Raise aRaise,
       [NSApp activateIgnoringOtherApps:YES];
     }
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 LayoutDeviceIntPoint nsCocoaWindow::WidgetToScreenOffset() {
@@ -8238,6 +8326,7 @@ void nsCocoaWindow::SetWindowTransform(const gfx::Matrix& aTransform) {
 }
 
 void nsCocoaWindow::SetInputRegion(const InputRegion& aInputRegion) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
   MOZ_ASSERT(mWindowType == WindowType::Popup,
              "This should only be called on popup windows.");
   // TODO: Somehow support aInputRegion.mMargin? Though maybe not.
@@ -8246,6 +8335,8 @@ void nsCocoaWindow::SetInputRegion(const InputRegion& aInputRegion) {
   } else {
     [mWindow setIgnoresMouseEvents:NO];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool nsCocoaWindow::GetSupportsNativeFullscreen() {
@@ -8328,8 +8419,12 @@ void nsCocoaWindow::SetHideTitlebarSeparator(bool aHide) {
 }
 
 bool nsCocoaWindow::IsMacTitlebarDirectionRTL() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   return mWindow && mWindow.windowTitlebarLayoutDirection ==
                         NSUserInterfaceLayoutDirectionRightToLeft;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsCocoaWindow::SetCustomTitlebar(bool aState) {
@@ -8392,13 +8487,21 @@ bool nsCocoaWindow::GetEditCommands(NativeKeyBindingsType aType,
 }
 
 already_AddRefed<nsIWidget> nsIWidget::CreateTopLevelWindow() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsCOMPtr<nsIWidget> window = new nsCocoaWindow();
   return window.forget();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 already_AddRefed<nsIWidget> nsIWidget::CreateChildWindow() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsCOMPtr<nsIWidget> window = new nsCocoaWindow();
   return window.forget();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 @implementation WindowDelegate
@@ -8792,10 +8895,14 @@ LayoutDeviceIntPoint nsCocoaWindow::GetNativeLockedPoint() {
     // hidden window's own when none has by then.
     NS_DispatchToCurrentThread(NS_NewRunnableFunction(
         "ShowHiddenWindowMenuBarIfNoMainWindow", [hiddenWindowMenuBar] {
+          NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
           // An inactive app may report no main window either.
           if (NSApp.active && !NSApp.mainWindow) {
             hiddenWindowMenuBar->ShowMenuBarOf(nullptr);
           }
+
+          NS_OBJC_END_TRY_ABORT_BLOCK;
         }));
   }
   if (hiddenWindowMenuBar) {
@@ -9758,6 +9865,8 @@ static bool ShouldShiftByMenubarHeightInFullscreen(nsCocoaWindow* aWindow) {
 
 static CGFloat DefaultTitlebarHeight() {
   static CGFloat sDefaultHeight = [] {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
     NSWindow* window =
         [[NSWindow alloc] initWithContentRect:NSZeroRect
                                     styleMask:NSWindowStyleMaskTitled
@@ -9766,6 +9875,8 @@ static CGFloat DefaultTitlebarHeight() {
     CGFloat height = window.frame.size.height;
     [window release];
     return height;
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
   }();
   return sDefaultHeight;
 }

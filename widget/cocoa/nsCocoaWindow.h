@@ -457,7 +457,11 @@ class nsCocoaWindow final : public nsIWidget {
                         const LayoutDeviceIntPoint& aPoint) override;
 
   mozilla::DesktopToLayoutDeviceScale GetDesktopToDeviceScale() const final {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
     return mozilla::DesktopToLayoutDeviceScale(BackingScaleFactor());
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
   }
 
   nsresult SetTitle(const nsAString& aTitle) override;
