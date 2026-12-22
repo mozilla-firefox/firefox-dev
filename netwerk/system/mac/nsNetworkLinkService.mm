@@ -40,6 +40,7 @@
 #include "nsIObserverService.h"
 #include "nsNetCID.h"
 #include "nsNetworkLinkService.h"
+#include "nsObjCExceptions.h"
 #include "nsServiceManagerUtils.h"
 #include "nsString.h"
 #include "nsThreadUtils.h"
@@ -818,6 +819,8 @@ void nsNetworkLinkService::DNSConfigChanged(uint32_t aDelayMs) {
 }
 
 nsresult nsNetworkLinkService::Init(void) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsresult rv;
 
   nsCOMPtr<nsIObserverService> observerService;
@@ -953,6 +956,8 @@ nsresult nsNetworkLinkService::Init(void) {
   DNSConfigChanged(0);
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult nsNetworkLinkService::Shutdown() {

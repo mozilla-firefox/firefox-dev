@@ -7,9 +7,6 @@
 // add new entries.
 //
 // ALLOW("path relative to the top source directory", "qualified name")
-ALLOW("netwerk/protocol/http/MicrosoftEntraSSOUtils.mm", "mozilla::net::AddMicrosoftEntraSSO")
-ALLOW("netwerk/system/mac/nsNetworkLinkService.mm", "nsNetworkLinkService::Init")
-ALLOW("security/manager/ssl/OSReauthenticatorDarwin.mm", "ReauthenticateUserMacOS")
 ALLOW("widget/cocoa/MOZMenuOpeningCoordinator.mm", "lambda in +[MOZMenuOpeningCoordinator sharedInstance]")
 ALLOW("widget/cocoa/MediaHardwareKeysEventSourceMac.mm", "mozilla::widget::MediaHardwareKeysEventSourceMac::EventTapCallback")
 ALLOW("widget/cocoa/MediaHardwareKeysEventSourceMacMediaCenter.mm", "mozilla::widget::MediaHardwareKeysEventSourceMacMediaCenter::BeginListeningForEvents")

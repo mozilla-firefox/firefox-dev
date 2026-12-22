@@ -5,6 +5,7 @@
 #include "OSReauthenticator.h"
 
 #include "mozilla/MacStringHelpers.h"
+#include "nsObjCExceptions.h"
 
 using namespace mozilla;
 
@@ -16,6 +17,8 @@ static const int32_t kPasswordNotSetErrorCode = -1000;
 nsresult ReauthenticateUserMacOS(const nsAString& aPrompt,
                                  /* out */ bool& aReauthenticated,
                                  /* out */ bool& aIsBlankPassword) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // The idea here is that we ask to be authorized to unlock the user's session.
   // This should cause a prompt to come up for the user asking them for their
   // password. If they correctly enter it, we'll set aReauthenticated to true.
@@ -58,4 +61,6 @@ nsresult ReauthenticateUserMacOS(const nsAString& aPrompt,
 
   [context release];
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

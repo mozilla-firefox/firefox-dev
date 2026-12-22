@@ -16,6 +16,7 @@
 #include "nsHttp.h"
 #include "nsHttpChannel.h"
 #include "nsIURI.h"
+#include "nsObjCExceptions.h"
 #include "nsTHashMap.h"
 #include "nsThreadUtils.h"
 
@@ -396,6 +397,8 @@ bool MicrosoftEntraSSOUtils::AddMicrosoftEntraSSOInternal() {
 API_AVAILABLE(macos(13.3))
 nsresult AddMicrosoftEntraSSO(nsHttpChannel* aChannel, bool aDeviceOnly,
                               std::function<void()>&& aResultCallback) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   MOZ_ASSERT(XRE_IsParentProcess());
 
   // The service is used by this function and the delegate, and it should be
@@ -414,6 +417,8 @@ nsresult AddMicrosoftEntraSSO(nsHttpChannel* aChannel, bool aDeviceOnly,
   }
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 }  // namespace net
 }  // namespace mozilla
