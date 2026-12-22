@@ -157,6 +157,8 @@ nsresult SetFileTypeCode(CFURLRef url, OSType typeCode) {
 void AddOriginMetadataToFile(const CFStringRef filePath,
                              const CFURLRef sourceURL,
                              const CFURLRef referrerURL) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsAutoreleasePool localPool;
 
   typedef OSStatus (*MDItemSetAttribute_type)(MDItemRef, CFStringRef,
@@ -207,6 +209,8 @@ void AddOriginMetadataToFile(const CFStringRef filePath,
 
   ::CFRelease(list);
   ::CFRelease(mdItem);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Can be called off of the main thread.
@@ -249,6 +253,8 @@ void AddQuarantineMetadataToFile(const CFStringRef filePath,
                                  const CFURLRef referrerURL,
                                  const bool isFromWeb,
                                  const bool createProps /* = false */) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsAutoreleasePool localPool;
 
   CFURLRef fileURL = ::CFURLCreateWithFileSystemPath(
@@ -287,11 +293,15 @@ void AddQuarantineMetadataToFile(const CFStringRef filePath,
 
   ::CFRelease(fileURL);
   ::CFRelease(mutQuarantineProps);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Can be called off of the main thread.
 void CopyQuarantineReferrerUrl(const CFStringRef aFilePath,
                                nsAString& aReferrer) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsAutoreleasePool localPool;
 
   CFURLRef fileURL = ::CFURLCreateWithFileSystemPath(
@@ -314,9 +324,13 @@ void CopyQuarantineReferrerUrl(const CFStringRef aFilePath,
   }
 
   ::CFRelease(mutQuarantineProps);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 CFTypeRefPtr<CFURLRef> GetProductDirectory(bool aLocal) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsAutoreleasePool localPool;
 
   NSSearchPathDirectory folderType =
@@ -325,6 +339,8 @@ CFTypeRefPtr<CFURLRef> GetProductDirectory(bool aLocal) {
   return CFTypeRefPtr<CFURLRef>::WrapUnderGetRule((__bridge CFURLRef)[[manager
       URLsForDirectory:folderType
              inDomains:NSUserDomainMask] firstObject]);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace CocoaFileUtils

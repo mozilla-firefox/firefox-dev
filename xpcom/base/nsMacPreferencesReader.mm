@@ -5,6 +5,7 @@
 #include "nsMacPreferencesReader.h"
 #include "CFTypeRefPtr.h"
 #include "MacStringHelpers.h"
+#include "nsObjCExceptions.h"
 #include "nsString.h"
 
 #include <sys/stat.h>
@@ -154,6 +155,8 @@ static bool IsEnabledIn(CFStringRef aUser, CFStringRef aHost) {
 
 NS_IMETHODIMP
 nsMacPreferencesReader::PoliciesEnabled(bool* aPoliciesEnabled) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   CFStringRef key = CFSTR(ENTERPRISE_POLICIES_ENABLED_KEY);
   bool forced = false;
   if (CFPreferencesAppValueIsForced(key, kCFPreferencesCurrentApplication)) {
@@ -166,11 +169,15 @@ nsMacPreferencesReader::PoliciesEnabled(bool* aPoliciesEnabled) {
       IsEnabledIn(kCFPreferencesCurrentUser, kCFPreferencesAnyHost) ||
       IsEnabledIn(kCFPreferencesCurrentUser, kCFPreferencesCurrentHost);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsMacPreferencesReader::ReadPolicySources(
     JSContext* aCx, JS::MutableHandle<JS::Value> aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   NSDictionary<NSString*, id>* managed = DeviceManagedPreferences();
 
   JSONStringWriteFunc<nsAutoCString> jsonStr;
@@ -188,4 +195,6 @@ nsMacPreferencesReader::ReadPolicySources(
 
   aResult.set(val);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

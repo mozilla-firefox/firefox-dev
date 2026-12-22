@@ -4,11 +4,16 @@
 
 #include "DarwinFileUtils.h"
 #include <Foundation/Foundation.h>
+#include "nsObjCExceptions.h"
 
 namespace DarwinFileUtils {
 
 void GetTemporaryDirectory(nsACString& aTempDir) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   aTempDir.Assign([::NSTemporaryDirectory() UTF8String]);
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 }  // namespace DarwinFileUtils
