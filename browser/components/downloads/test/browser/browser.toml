@@ -58,6 +58,8 @@ support-files = ["cookies-json.sjs"]
 
 ["browser_downloads_panel_context_menu.js"]
 
+["browser_downloads_panel_context_menu_native.js"]
+
 ["browser_downloads_panel_ctrl_click.js"]
 
 ["browser_downloads_panel_disable_items.js"]

@@ -261,6 +261,8 @@ support-files = ["file_embedded_document.html"]
 
 ["browser_customization_context_menus.js"]
 
+["browser_customization_remove_from_toolbar.js"]
+
 ["browser_customize_telemetry.js"]
 
 ["browser_customizemode_contextmenu_menubuttonstate.js"]

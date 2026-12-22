@@ -70,6 +70,8 @@ run-if = [
   "os == 'mac'",
 ]
 
+["browser_contextmenu_middleclick_reload.js"]
+
 ["browser_contextmenu_plaintextlinks.js"]
 
 ["browser_contextmenu_save_blocked.js"]
