@@ -53,6 +53,8 @@ nsPrintSettingsServiceX::DeserializeToPrintSettings(
 
 nsresult nsPrintSettingsServiceX::_CreatePrintSettings(
     nsIPrintSettings** _retval) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   nsresult rv;
   *_retval = nullptr;
 
@@ -74,4 +76,6 @@ nsresult nsPrintSettingsServiceX::_CreatePrintSettings(
   // global defaults that we want, doesn't it?
   InitPrintSettingsFromPrefs(*_retval, false, globalPrintSettings);
   return rv;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

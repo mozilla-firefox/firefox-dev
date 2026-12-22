@@ -329,6 +329,8 @@ nsresult nsDeviceContextSpecX::PrintPDFViaPrintSession(CFURLRef aPDFURL) {
 
 already_AddRefed<PrintTarget> nsDeviceContextSpecX::MakePrintTarget() {
   auto stream = [&]() -> nsCOMPtr<nsIOutputStream> {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
     if (mOutputStream) {
       return mOutputStream;
     }
@@ -369,6 +371,8 @@ already_AddRefed<PrintTarget> nsDeviceContextSpecX::MakePrintTarget() {
       return nullptr;
     }
     return stream;
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
   }();
   return PrintTargetSkPDF::CreateOrNull(stream);
 }

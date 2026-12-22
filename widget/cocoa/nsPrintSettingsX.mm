@@ -222,8 +222,15 @@ NSPrintInfo* nsPrintSettingsX::CreateOrCopyPrintInfo(bool aWithScaling) {
       [printSettings setObject:setting.mValue forKey:setting.mName];
     }
     auto applySetting = [&](const nsACString& aKey, const nsACString& aValue) {
-      [printSettings setObject:nsCocoaUtils::ToNSString(aValue)
-                        forKey:nsCocoaUtils::ToNSString(aKey)];
+      NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
+      NSString* value = nsCocoaUtils::ToNSString(aValue);
+      NSString* key = nsCocoaUtils::ToNSString(aKey);
+      if (value && key) {
+        [printSettings setObject:value forKey:key];
+      }
+
+      NS_OBJC_END_TRY_ABORT_BLOCK;
     };
     nsPrinterCUPS::ForEachExtraMonochromeSetting(applySetting);
   }
@@ -293,10 +300,14 @@ void nsPrintSettingsX::SetFromPrintInfo(NSPrintInfo* aPrintInfo,
   }
 
   mOutputDestination = [&] {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
     if ([aPrintInfo jobDisposition] == NSPrintSaveJob) {
       return kOutputDestinationFile;
     }
     return kOutputDestinationPrinter;
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
   }();
 
   NSDictionary* dict = [aPrintInfo dictionary];
@@ -348,6 +359,8 @@ void nsPrintSettingsX::SetFromPrintInfo(NSPrintInfo* aPrintInfo,
   }
 
   const bool color = [&] {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
     if (NSString* value =
             [printSettings objectForKey:@"" CUPS_PRINT_COLOR_MODE]) {
       if ([value isEqualToString:@"" CUPS_PRINT_COLOR_MODE_COLOR]) {
@@ -367,6 +380,8 @@ void nsPrintSettingsX::SetFromPrintInfo(NSPrintInfo* aPrintInfo,
       }
     }
     return true;
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
   }();
 
   SetPrintInColor(color);

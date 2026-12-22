@@ -10,6 +10,7 @@
 #endif
 
 #import <Cocoa/Cocoa.h>
+#include "nsObjCExceptions.h"
 #include "nsPrintSettingsImpl.h"
 
 // clang-format off
@@ -63,9 +64,13 @@ class nsPrintSettingsX : public nsPrintSettings {
 
  protected:
   virtual ~nsPrintSettingsX() {
+    NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
     if (mSystemPrintInfo) {
       [mSystemPrintInfo release];
     }
+
+    NS_OBJC_END_TRY_ABORT_BLOCK;
   };
 
   nsPrintSettingsX& operator=(const nsPrintSettingsX& rhs);
