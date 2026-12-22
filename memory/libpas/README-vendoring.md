@@ -56,5 +56,15 @@ compact heap reservation (128 MB) counts against the commit limit in every
 process, though an idle process uses about 20 MB of it, and test runs with many
 processes run out of commit. `pas_compact_heap_reservation.c` is patched to use
 its PlayStation path on Windows too: reserve the range with `MEM_RESERVE` and
-commit pages as the bottom and top bump fronts reach them. This is the only
-change to the vendored sources.
+commit pages as the bottom and top bump fronts reach them.
+
+On Linux and Android, `pas_page_malloc.c` no longer calls
+`madvise(MADV_DODUMP)` when it commits pages and `madvise(MADV_DONTDUMP)` when
+it decommits them. Those calls only choose what goes into core dumps, which
+Firefox does not use (crash reports are minidumps), but each one changes the
+mapping's flags, so it takes the kernel's address-space lock for writing and
+splits mappings. Commits happen on the allocation path, and the calls cost
+~1.6% of the content main thread on Android in Speedometer 3; dropping them
+improved Speedometer 3 by about 3% on Linux and Android.
+
+These two patches are the only changes to the vendored sources.
