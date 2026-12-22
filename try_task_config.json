@@ -1,0 +1,36 @@
+{
+    "parameters": {
+        "base_rev": "58d2c916b7bc1944b9cf34f0d74ce909fbe73e65",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "build-ios-non-unified/plain",
+                "build-ios-sim/debug",
+                "build-ios-sim/opt",
+                "build-ios/debug",
+                "build-ios/opt",
+                "build-macosx64-aarch64/debug",
+                "build-macosx64-aarch64/opt",
+                "build-macosx64/debug",
+                "build-macosx64/opt",
+                "source-test-mozlint-c-includes",
+                "test-macosx1500-aarch64/debug-gtest-1proc",
+                "test-macosx1500-aarch64/debug-mochitest-a11y-1proc",
+                "test-macosx1500-aarch64/debug-mochitest-browser-chrome-*",
+                "test-macosx1500-aarch64/debug-mochitest-chrome-1proc-*",
+                "test-macosx1500-aarch64/debug-mochitest-plain-*",
+                "test-macosx1500-aarch64/debug-xpcshell-*",
+                "test-macosx1500-aarch64/opt-gtest-1proc",
+                "test-macosx1500-aarch64/opt-mochitest-a11y-1proc",
+                "test-macosx1500-aarch64/opt-mochitest-browser-chrome-*",
+                "test-macosx1500-aarch64/opt-mochitest-chrome-1proc-*",
+                "test-macosx1500-aarch64/opt-mochitest-plain-*",
+                "test-macosx1500-aarch64/opt-xpcshell-*"
+            ]
+        }
+    },
+    "version": 2
+}
