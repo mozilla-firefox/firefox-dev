@@ -10,6 +10,7 @@
 #include "gfxFont.h"
 #include "gfxFontConstants.h"
 #include "mozilla/FontPropertyTypes.h"
+#include "nsObjCExceptions.h"
 #include "nsStyleConsts.h"
 
 using namespace mozilla;
@@ -44,6 +45,8 @@ void nsLookAndFeel::RefreshImpl() {
 
 nsresult nsLookAndFeel::NativeGetColor(ColorID aID, ColorScheme aColorScheme,
                                        nscolor& aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   EnsureInit();
 
   nsresult res = NS_OK;
@@ -208,6 +211,8 @@ nsresult nsLookAndFeel::NativeGetColor(ColorID aID, ColorScheme aColorScheme,
   }
 
   return res;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
@@ -342,6 +347,8 @@ bool nsLookAndFeel::NativeGetFont(FontID aID, nsString& aFontName,
 }
 
 void nsLookAndFeel::EnsureInit() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mInitialized) {
     return;
   }
@@ -350,4 +357,6 @@ void nsLookAndFeel::EnsureInit() {
   mColorDarkText = GetColorFromUIColor([UIColor darkTextColor]);
 
   RecordTelemetry();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }

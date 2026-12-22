@@ -686,17 +686,25 @@ nsWindow::nsWindow()
       mParent(nullptr) {}
 
 nsWindow::~nsWindow() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [mNativeView widgetDestroyed];  // Safe if mNativeView is nil.
   TearDownView();                 // Safe if called twice.
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsWindow::TearDownView() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!mNativeView) return;
 
   [mNativeView performSelectorOnMainThread:@selector(delayedTearDown)
                                 withObject:nil
                              waitUntilDone:false];
   mNativeView = nil;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 bool nsWindow::IsTopLevel() {
@@ -711,6 +719,8 @@ bool nsWindow::IsTopLevel() {
 
 nsresult nsWindow::Create(nsIWidget* aParent, const LayoutDeviceIntRect& aRect,
                           const widget::InitData& aInitData) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   ALOG("nsWindow[%p]::Create %p [%d %d %d %d]", (void*)this, (void*)aParent,
        aRect.x, aRect.y, aRect.width, aRect.height);
   nsWindow* parent = (nsWindow*)aParent;
@@ -752,9 +762,13 @@ nsresult nsWindow::Create(nsIWidget* aParent, const LayoutDeviceIntRect& aRect,
   mTextInputHandler = new widget::TextInputHandler(this);
 
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsWindow::Destroy() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   for (uint32_t i = 0; i < mChildren.Length(); ++i) {
     // why do we still have children?
     mChildren[i]->ClearParent();
@@ -778,9 +792,13 @@ void nsWindow::Destroy() {
   TearDownView();
 
   nsIWidget::OnDestroy();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsWindow::Show(bool aState) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (aState != mVisible) {
     mNativeView.hidden = aState ? NO : YES;
     if (aState) {
@@ -791,9 +809,13 @@ void nsWindow::Show(bool aState) {
     }
     mVisible = aState;
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsWindow::Move(const DesktopPoint& aPoint) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!mNativeView || (mBounds.x == aPoint.x && mBounds.y == aPoint.y)) {
     return;
   }
@@ -811,6 +833,8 @@ void nsWindow::Move(const DesktopPoint& aPoint) {
   if (mVisible) [mNativeView setNeedsDisplay];
 
   ReportMoveEvent();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsWindow::Resize(const DesktopRect& aRect, bool aRepaint) {
@@ -819,6 +843,8 @@ void nsWindow::Resize(const DesktopRect& aRect, bool aRepaint) {
 
 void nsWindow::DoResize(double aX, double aY, double aWidth, double aHeight,
                         bool aRepaint) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // FIXME: This code is confused about integers vs. double coords, and desktop
   // vs. device pixels.
   BOOL isMoving = mBounds.x != aX || mBounds.y != aY;
@@ -846,9 +872,13 @@ void nsWindow::DoResize(double aX, double aY, double aWidth, double aHeight,
   if (isMoving) ReportMoveEvent();
 
   if (isResizing) ReportSizeEvent();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsWindow::Resize(const DesktopSize& aSize, bool aRepaint) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!mNativeView ||
       (mBounds.width == aSize.width && mBounds.height == aSize.height)) {
     return;
@@ -865,6 +895,8 @@ void nsWindow::Resize(const DesktopSize& aSize, bool aRepaint) {
   if (mVisible && aRepaint) [mNativeView setNeedsDisplay];
 
   ReportSizeEvent();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsWindow::SetSizeMode(nsSizeMode aMode) {
@@ -882,16 +914,24 @@ void nsWindow::SetSizeMode(nsSizeMode aMode) {
 }
 
 void nsWindow::Invalidate(const LayoutDeviceIntRect& aRect) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (!mNativeView || !mVisible) return;
 
   [mNativeView setNeedsLayout];
   [mNativeView setNeedsDisplayInRect:DevPixelsToUIKitPoints(
                                          mBounds, BackingScaleFactor())];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsWindow::SetFocus(Raise, mozilla::dom::CallerType) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   [[mNativeView window] makeKeyWindow];
   [mNativeView becomeFirstResponder];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsWindow::PaintWindow() {
@@ -937,6 +977,8 @@ LayoutDeviceIntRect nsWindow::GetScreenBounds() {
 }
 
 LayoutDeviceIntPoint nsWindow::WidgetToScreenOffset() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   LayoutDeviceIntPoint offset(0, 0);
   if (mParent) {
     offset = mParent->WidgetToScreenOffset();
@@ -953,6 +995,8 @@ LayoutDeviceIntPoint nsWindow::WidgetToScreenOffset() {
   offset.y += static_cast<int32_t>(temp.y);
 
   return offset;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsWindow::SetInputContext(const InputContext& aContext,
@@ -1002,13 +1046,19 @@ bool nsWindow::IsVirtualKeyboardDisabled() const {
 }
 
 void nsWindow::SetBackgroundColor(const nscolor& aColor) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mNativeView.backgroundColor = [UIColor colorWithRed:NS_GET_R(aColor)
                                                 green:NS_GET_G(aColor)
                                                  blue:NS_GET_B(aColor)
                                                 alpha:NS_GET_A(aColor)];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void* nsWindow::GetNativeData(uint32_t aDataType) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   void* retVal = nullptr;
 
   switch (aDataType) {
@@ -1042,13 +1092,19 @@ void* nsWindow::GetNativeData(uint32_t aDataType) {
   }
 
   return retVal;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 CGFloat nsWindow::BackingScaleFactor() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mNativeView) {
     return [mNativeView contentScaleFactor];
   }
   return [UIScreen mainScreen].scale;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 int32_t nsWindow::RoundsWidgetCoordinatesTo() {
@@ -1103,6 +1159,8 @@ void nsWindow::HandleMainThreadCATransaction() {
 // paint has been handled completely, which is when we return to the event loop
 // after layer display.
 void nsWindow::SuspendAsyncCATransactions() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mUnsuspendAsyncCATransactionsRunnable) {
     mUnsuspendAsyncCATransactionsRunnable->Cancel();
     mUnsuspendAsyncCATransactionsRunnable = nullptr;
@@ -1114,6 +1172,8 @@ void nsWindow::SuspendAsyncCATransactions() {
   [mNativeView markLayerForDisplay];
 
   mNativeLayerRoot->SuspendOffMainThreadCommits();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void nsWindow::MaybeScheduleUnsuspendAsyncCATransactions() {
@@ -1127,6 +1187,8 @@ void nsWindow::MaybeScheduleUnsuspendAsyncCATransactions() {
 }
 
 void nsWindow::UnsuspendAsyncCATransactions() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mUnsuspendAsyncCATransactionsRunnable = nullptr;
 
   if (mNativeLayerRoot->UnsuspendOffMainThreadCommits()) {
@@ -1137,6 +1199,8 @@ void nsWindow::UnsuspendAsyncCATransactions() {
     // which HandleMainThreadCATransaction will call CommitToScreen().
     [mNativeView markLayerForDisplay];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 EventDispatcher* nsWindow::GetEventDispatcher() const {

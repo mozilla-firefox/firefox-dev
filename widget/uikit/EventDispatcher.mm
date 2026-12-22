@@ -10,6 +10,7 @@
 #include "mozilla/dom/ScriptSettings.h"
 #include "mozilla/dom/TypedArray.h"
 #include "mozilla/widget/GeckoViewSupport.h"
+#include "nsObjCExceptions.h"
 
 using namespace mozilla;
 using namespace mozilla::widget;
@@ -354,13 +355,21 @@ class SwiftCallbackDelegate final : public nsIGeckoViewEventCallback {
 
   NS_IMETHOD OnSuccess(JS::Handle<JS::Value> aData, JSContext* aCx) override {
     return Call(aCx, aData, [&](const CFTypeRefPtr<CFTypeRef>& data) {
+      NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
       [mCallback sendSuccess:(id)data.get()];
+
+      NS_OBJC_END_TRY_ABORT_BLOCK;
     });
   }
 
   NS_IMETHOD OnError(JS::Handle<JS::Value> aData, JSContext* aCx) override {
     return Call(aCx, aData, [&](const CFTypeRefPtr<CFTypeRef>& data) {
+      NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
       [mCallback sendError:(id)data.get()];
+
+      NS_OBJC_END_TRY_ABORT_BLOCK;
     });
   }
 
@@ -491,13 +500,19 @@ static void CallbackFromSwift(nsIGeckoViewEventCallback* aCallback,
 namespace mozilla::widget {
 
 bool EventDispatcher::HasEmbedderListener(const nsAString& aEvent) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   id<SwiftEventDispatcher> dispatcher = (id<SwiftEventDispatcher>)mDispatcher;
   return [dispatcher hasListener:XPCOMStringToNSString(aEvent)];
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsresult EventDispatcher::DispatchToEmbedder(
     JSContext* aCx, const nsAString& aEvent, JS::Handle<JS::Value> aData,
     nsIGeckoViewEventCallback* aCallback) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   // Convert the data payload to CoreFoundation types
   CFTypeRefPtr<CFTypeRef> data;
   nsresult rv =
@@ -518,6 +533,8 @@ nsresult EventDispatcher::DispatchToEmbedder(
                       message:(id)data.get()
                      callback:callback];
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void EventDispatcher::Attach(id aDispatcher) {
@@ -545,15 +562,21 @@ void EventDispatcher::Attach(id aDispatcher) {
 }
 
 void EventDispatcher::Shutdown() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   AssertIsOnMainThread();
 
   if (mDispatcher) {
     [mDispatcher release];
   }
   mDispatcher = nullptr;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void EventDispatcher::Detach() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   AssertIsOnMainThread();
   MOZ_ASSERT(mDispatcher);
 
@@ -564,19 +587,29 @@ void EventDispatcher::Detach() {
   }
 
   Shutdown();
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 void EventDispatcher::Activate() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mDispatcher) {
     [(id<SwiftEventDispatcher>)mDispatcher activate];
   }
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 EventDispatcher::~EventDispatcher() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mDispatcher) {
     [mDispatcher release];
   }
   mDispatcher = nullptr;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 /* static */

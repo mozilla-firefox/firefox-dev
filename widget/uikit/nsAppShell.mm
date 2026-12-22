@@ -97,6 +97,8 @@ nsAppShell::nsAppShell()
 }
 
 nsAppShell::~nsAppShell() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   if (mAutoreleasePool) {
     [mAutoreleasePool release];
     mAutoreleasePool = NULL;
@@ -112,6 +114,8 @@ nsAppShell::~nsAppShell() {
   }
 
   gAppShell = NULL;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 // Init
@@ -278,6 +282,8 @@ bool nsAppShell::ProcessNextNativeEvent(bool aMayWait) {
 // public
 NS_IMETHODIMP
 nsAppShell::Run(void) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   ALOG("nsAppShell::Run");
 
   nsresult rv = NS_OK;
@@ -290,6 +296,8 @@ nsAppShell::Run(void) {
   }
 
   return rv;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP

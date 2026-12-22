@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "IOSBridge.h"
+#include "nsObjCExceptions.h"
 
 #import "mozilla/widget/GeckoViewSupport.h"
 
@@ -14,21 +15,29 @@ using namespace mozilla::widget;
 NS_IMPL_ISUPPORTS(nsIOSBridge, nsIGeckoViewEventDispatcher, nsIGeckoViewBridge)
 
 nsIOSBridge::nsIOSBridge() {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   auto dispatcher = mozilla::MakeRefPtr<mozilla::widget::EventDispatcher>();
   dispatcher->Attach([GetSwiftRuntime() runtimeDispatcher]);
   dispatcher->Activate();
   mEventDispatcher = dispatcher;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 NS_IMETHODIMP
 nsIOSBridge::GetDispatcherByName(const char* aName,
                                  nsIGeckoViewEventDispatcher** aResult) {
+  NS_OBJC_BEGIN_TRY_ABORT_BLOCK;
+
   mozilla::AssertIsOnMainThread();
   auto dispatcher = mozilla::MakeRefPtr<mozilla::widget::EventDispatcher>();
   dispatcher->Attach([GetSwiftRuntime() dispatcherByName:aName]);
   dispatcher->Activate();
   dispatcher.forget(aResult);
   return NS_OK;
+
+  NS_OBJC_END_TRY_ABORT_BLOCK;
 }
 
 nsIOSBridge::~nsIOSBridge() = default;
