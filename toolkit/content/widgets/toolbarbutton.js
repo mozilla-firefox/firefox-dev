@@ -93,11 +93,12 @@
     }
 
     attributeChangedCallback(name, oldValue, newValue) {
-      if (oldValue === newValue || !this.initializedAttributeInheritance) {
-        return;
-      }
       // Deal with single/multiline label inheritance:
-      if (name == "label" || name == "wrap") {
+      if (
+        (name == "label" || name == "wrap") &&
+        oldValue !== newValue &&
+        this.initializedAttributeInheritance
+      ) {
         this._setLabel();
       }
       // The normal implementation will deal with everything else.
@@ -108,6 +109,8 @@
       if (this.delayConnectedCallback()) {
         return;
       }
+
+      super.connectedCallback();
 
       // Defer creating DOM elements for content inside popups.
       // These will be added in the popupshown handler above.

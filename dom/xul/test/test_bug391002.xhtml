@@ -18,8 +18,8 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=391002
 
 
   <commandset>
-    <command id="cmd1" label="cmd1"/>
-    <command id="cmd2" label="cmd2"/>
+    <command id="cmd1"/>
+    <command id="cmd2" disabled="true"/>
   </commandset>
 
   <!-- test code goes here -->
@@ -28,7 +28,7 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=391002
     /** Test for Bug 391002 */
 
     $("btn1").setAttribute("command", "cmd2");
-    is($("btn1").getAttribute("label"), $("cmd2").getAttribute("label"))
+    is($("btn1").getAttribute("disabled"), "true")
 
   ]]></script>
 </window>

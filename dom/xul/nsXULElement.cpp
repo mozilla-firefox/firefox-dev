@@ -69,7 +69,6 @@
 #include "mozilla/dom/ReferrerPolicyBinding.h"
 #include "mozilla/dom/ScriptSettings.h"
 #include "mozilla/dom/UnbindContext.h"
-#include "mozilla/dom/XULBroadcastManager.h"
 #include "mozilla/dom/XULCommandEvent.h"
 #include "mozilla/dom/XULElementBinding.h"
 #include "mozilla/dom/nsCSPUtils.h"
@@ -584,13 +583,6 @@ nsresult nsXULElement::BindToTree(BindContext& aContext, nsINode& aParent) {
     AddTooltipSupport();
   }
 
-  if (XULBroadcastManager::MayNeedListener(*this)) {
-    if (!doc.HasXULBroadcastManager()) {
-      doc.InitializeXULBroadcastManager();
-    }
-    XULBroadcastManager* broadcastManager = doc.GetXULBroadcastManager();
-    broadcastManager->AddListener(this);
-  }
   return rv;
 }
 
@@ -606,14 +598,6 @@ void nsXULElement::UnbindFromTree(UnbindContext& aContext) {
 
   if (NeedTooltipSupport(*this)) {
     RemoveTooltipSupport();
-  }
-
-  Document* doc = GetComposedDoc();
-  if (doc && doc->HasXULBroadcastManager() &&
-      XULBroadcastManager::MayNeedListener(*this)) {
-    RefPtr<XULBroadcastManager> broadcastManager =
-        doc->GetXULBroadcastManager();
-    broadcastManager->RemoveListener(this);
   }
 
   // mControllers can own objects that are implemented
@@ -676,15 +660,6 @@ void nsXULElement::BeforeSetAttr(int32_t aNamespaceID, nsAtom* aName,
     if (aName == nsGkAtoms::accesskey || aName == nsGkAtoms::control ||
         aName == nsGkAtoms::value) {
       RegUnRegAccessKey(false);
-    } else if (aName == nsGkAtoms::command && IsInUncomposedDoc()) {
-      //         XXX sXBL/XBL2 issue! Owner or current document?
-      Document* doc = GetUncomposedDoc();
-      if (HasNonEmptyAttr(nsGkAtoms::command) &&
-          doc->HasXULBroadcastManager()) {
-        RefPtr<XULBroadcastManager> broadcastManager =
-            doc->GetXULBroadcastManager();
-        broadcastManager->RemoveListener(this);
-      }
 #ifdef DEBUG
     } else if (aName == nsGkAtoms::usercontextid) {
       const nsAttrValue* oldValue = GetParsedAttr(aName);
@@ -720,19 +695,6 @@ void nsXULElement::AfterSetAttr(int32_t aNamespaceID, nsAtom* aName,
           RemoveTooltipSupport();
         }
       }
-    }
-    Document* doc = GetComposedDoc();
-    if (doc && doc->HasXULBroadcastManager()) {
-      RefPtr<XULBroadcastManager> broadcastManager =
-          doc->GetXULBroadcastManager();
-      broadcastManager->AttributeChanged(this, aNamespaceID, aName);
-    }
-    if (doc && XULBroadcastManager::MayNeedListener(*this)) {
-      if (!doc->HasXULBroadcastManager()) {
-        doc->InitializeXULBroadcastManager();
-      }
-      XULBroadcastManager* broadcastManager = doc->GetXULBroadcastManager();
-      broadcastManager->AddListener(this);
     }
 
     if (IsXULElement(nsGkAtoms::key) &&

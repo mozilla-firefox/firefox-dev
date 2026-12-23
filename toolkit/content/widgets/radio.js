@@ -439,7 +439,7 @@
 
   customElements.define("radiogroup", MozRadiogroup);
 
-  class MozRadio extends MozElements.BaseText {
+  class MozRadio extends MozElements.CommandUserMixin(MozElements.BaseText) {
     static get markup() {
       return `
       <image class="radio-check"></image>
@@ -478,6 +478,8 @@
         return;
       }
 
+      super.connectedCallback();
+
       if (!this.connectedOnce) {
         this.connectedOnce = true;
         // If the caller didn't provide custom content then append the default:
@@ -494,6 +496,7 @@
     }
 
     disconnectedCallback() {
+      super.disconnectedCallback();
       if (this.control) {
         this.control.radioUnattached(this);
       }

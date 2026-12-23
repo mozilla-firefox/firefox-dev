@@ -7,7 +7,9 @@
 // This is loaded into all XUL windows. Wrap in a block to prevent
 // leaking to window scope.
 {
-  class MozButtonBase extends MozElements.BaseText {
+  class MozButtonBase extends MozElements.CommandUserMixin(
+    MozElements.BaseText
+  ) {
     constructor() {
       super();
 
@@ -270,7 +272,12 @@
     }
 
     connectedCallback() {
-      if (this.delayConnectedCallback() || this._hasConnected) {
+      if (this.delayConnectedCallback()) {
+        return;
+      }
+
+      super.connectedCallback();
+      if (this._hasConnected) {
         return;
       }
 

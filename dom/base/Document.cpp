@@ -287,7 +287,6 @@
 #include "mozilla/dom/WorkerDocumentListener.h"
 #include "mozilla/dom/XPathEvaluator.h"
 #include "mozilla/dom/XPathExpression.h"
-#include "mozilla/dom/XULBroadcastManager.h"
 #include "mozilla/dom/XULPersist.h"
 #include "mozilla/dom/fragmentdirectives_ffi_generated.h"
 #include "mozilla/dom/nsCSPContext.h"
@@ -2668,10 +2667,6 @@ Document::~Document() {
 
   if (mStyleImageLoader) {
     mStyleImageLoader->DropDocumentReference();
-  }
-
-  if (mXULBroadcastManager) {
-    mXULBroadcastManager->DropDocumentReference();
   }
 
   if (mXULPersist) {
@@ -8895,10 +8890,6 @@ void Document::EndUpdate() {
   --mUpdateNestLevel;
 
   nsContentUtils::RemoveScriptBlocker();
-
-  if (mXULBroadcastManager) {
-    mXULBroadcastManager->MaybeBroadcast();
-  }
 }
 
 void Document::BeginLoad() {
@@ -15888,13 +15879,6 @@ nsIDOMXULCommandDispatcher* Document::GetCommandDispatcher() {
     mCommandDispatcher = new nsXULCommandDispatcher(this);
   }
   return mCommandDispatcher;
-}
-
-void Document::InitializeXULBroadcastManager() {
-  if (mXULBroadcastManager) {
-    return;
-  }
-  mXULBroadcastManager = new XULBroadcastManager(this);
 }
 
 namespace {

@@ -19,7 +19,6 @@ EXPORTS += [
 ]
 
 EXPORTS.mozilla.dom += [
-    "XULBroadcastManager.h",
     "XULButtonElement.h",
     "XULFrameElement.h",
     "XULMenuBarElement.h",
@@ -43,7 +42,6 @@ UNIFIED_SOURCES += [
     "nsXULPrototypeCache.cpp",
     "nsXULPrototypeDocument.cpp",
     "nsXULSortService.cpp",
-    "XULBroadcastManager.cpp",
     "XULButtonElement.cpp",
     "XULFrameElement.cpp",
     "XULMenuBarElement.cpp",

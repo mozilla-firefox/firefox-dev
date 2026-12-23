@@ -231,7 +231,6 @@ namespace dom {
 class AnonymousContent;
 class Attr;
 class AutoSuppressNotifyingDevToolsOfNodeRemovals;
-class XULBroadcastManager;
 class XULPersist;
 class BrowserBridgeChild;
 class ChromeObserver;
@@ -4060,11 +4059,6 @@ class Document : public nsINode,
   }
 
   nsIDOMXULCommandDispatcher* GetCommandDispatcher();
-  bool HasXULBroadcastManager() const { return mXULBroadcastManager; };
-  void InitializeXULBroadcastManager();
-  XULBroadcastManager* GetXULBroadcastManager() const {
-    return mXULBroadcastManager;
-  }
   nsINode* GetPopupRangeParent(ErrorResult& aRv);
   int32_t GetPopupRangeOffset(ErrorResult& aRv);
 
@@ -6077,7 +6071,6 @@ class Document : public nsINode,
   nsCOMPtr<nsIDOMXULCommandDispatcher>
       mCommandDispatcher;  // [OWNER] of the focus tracker
 
-  RefPtr<XULBroadcastManager> mXULBroadcastManager;
   RefPtr<XULPersist> mXULPersist;
   RefPtr<ChromeObserver> mChromeObserver;
 

@@ -764,6 +764,42 @@
   MozElements.BaseTextMixin = BaseTextMixin;
   MozElements.BaseText = BaseTextMixin(MozXULElement);
 
+  // Mirrors the state of the <command> referenced by command="<id>", if present.
+  MozElements.CommandUserMixin = Base =>
+    class CommandUser extends Base {
+      #command = null;
+
+      static get observedAttributes() {
+        return [...super.observedAttributes, "command"];
+      }
+
+      attributeChangedCallback(name, oldValue, newValue) {
+        if (name == "command") {
+          this.#updateCommand();
+        }
+        super.attributeChangedCallback(name, oldValue, newValue);
+      }
+
+      connectedCallback() {
+        this.#updateCommand();
+      }
+
+      disconnectedCallback() {
+        this.#updateCommand();
+      }
+
+      #updateCommand() {
+        let id = this.isConnected && this.getAttribute("command");
+        let command = id ? this.ownerDocument.getElementById(id) : null;
+        if (command == this.#command) {
+          return;
+        }
+        this.#command?.userDetached(this);
+        this.#command = command;
+        command?.userAttached(this);
+      }
+    };
+
   // The corner of the popup that an alignment position leaves nearest the
   // anchor, as [block keyword, is inline-start] pairs. Positions that anchor to
   // a point rather than to an edge are deliberately absent.
