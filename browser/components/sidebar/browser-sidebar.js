@@ -2142,7 +2142,6 @@ var SidebarController = {
         updateToggleControlLabel(triggerNode);
       }
       this._panelTriggerNode = triggerNode;
-      this.updateToolbarButton();
       this.dismissSidebarBadge(commandID);
 
       this._fireFocusedEvent();
@@ -2204,6 +2203,7 @@ var SidebarController = {
 
       this._box.setAttribute("checked", "true");
       this._state.command = commandID;
+      this.updateToolbarButton();
 
       let { iconUrl, url, title, sourceL10nEl, contextMenuId, appendOpenType } =
         this.sidebars.get(commandID);
