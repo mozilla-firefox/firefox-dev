@@ -1328,5 +1328,11 @@ void SessionAccessibility::RegisterExistingTopLevelDocs() {
     }
   }
 
-  SendWindowContentChangedEvent();
+  // An empty document, such as the initial about:blank, has nothing to show.
+  // The document that replaces it sends its own events.
+  if (std::any_of(docs.begin(), docs.end(), [](DocAccessibleParent* aDoc) {
+        return aDoc->ChildCount() > 0;
+      })) {
+    SendWindowContentChangedEvent();
+  }
 }
