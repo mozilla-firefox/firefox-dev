@@ -839,6 +839,7 @@ MOZ_JEMALLOC_API void jemalloc_stats_lite(jemalloc_stats_lite_t* aStats) {
 
 MOZ_JEMALLOC_API void jemalloc_set_main_thread() {
   EnsureScavenger();
+  pas_scavenger_max_epoch_delta = 1000ull * 1000ull * 1000ull;
   if (gScavengerSuspended.exchange(false)) {
     pas_scavenger_resume();
   }
