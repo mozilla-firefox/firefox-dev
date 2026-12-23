@@ -36,12 +36,6 @@ int VideoEngine::SetAndroidObjects() {
     LOG(("Could not set capture Android VM"));
     return -1;
   }
-#  ifdef WEBRTC_INCLUDE_INTERNAL_VIDEO_RENDER
-  if (webrtc::SetRenderAndroidVM(javaVM) != 0) {
-    LOG(("Could not set render Android VM"));
-    return -1;
-  }
-#  endif
   return 0;
 }
 #endif
