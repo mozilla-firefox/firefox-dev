@@ -1,0 +1,18 @@
+{
+    "parameters": {
+        "base_rev": "a7e2219c438f305ad65f3a031d2b8b63f5e55a9c",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 3,
+            "tasks": [
+                "test-android-hw-a55-14-0-aarch64-shippable/opt-browsertime-benchmark-speedometer3-mobile-fenix",
+                "test-linux2404-64-shippable/opt-browsertime-benchmark-firefox-speedometer3",
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3"
+            ]
+        }
+    },
+    "version": 2
+}
