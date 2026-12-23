@@ -2034,29 +2034,6 @@ void GeckoViewSupport::AttachEditable(
 void GeckoViewSupport::AttachAccessibility(
     const GeckoSession::Window::LocalRef& inst,
     jni::Object::Param aSessionAccessibility) {
-  static bool sA11yBugDelayed = false;
-  if (!sA11yBugDelayed) {
-    __android_log_print(ANDROID_LOG_INFO, "A11yBug",
-                        "AttachAccessibility delaying 50ms window=%p",
-                        mWindow.get());
-    NS_DelayedDispatchToCurrentThread(
-        NS_NewRunnableFunction(
-            "A11yBugDelayedAttach",
-            [inst = GeckoSession::Window::GlobalRef(inst),
-             sa = jni::Object::GlobalRef(aSessionAccessibility),
-             window = mWindow, gvs = mWindow->mGeckoViewSupport] {
-              if (window->Destroyed()) {
-                return;
-              }
-              if (auto gvsAccess{gvs.Access()}) {
-                sA11yBugDelayed = true;
-                gvsAccess->AttachAccessibility(inst, sa);
-                sA11yBugDelayed = false;
-              }
-            }),
-        50);
-    return;
-  }
   java::SessionAccessibility::NativeProvider::LocalRef sessionAccessibility(
       inst.Env());
   sessionAccessibility = java::SessionAccessibility::NativeProvider::Ref::From(
