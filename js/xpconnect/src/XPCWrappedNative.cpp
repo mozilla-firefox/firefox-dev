@@ -127,12 +127,6 @@ void XPCWrappedNative::NoteTearoffs(nsCycleCollectionTraversalCallback& cb) {
   }
 }
 
-#ifdef XPC_CHECK_CLASSINFO_CLAIMS
-static void DEBUG_CheckClassInfoClaims(XPCWrappedNative* wrapper);
-#else
-#  define DEBUG_CheckClassInfoClaims(wrapper) ((void)0)
-#endif
-
 /***************************************************************************/
 static nsresult FinishCreate(JSContext* cx, XPCWrappedNativeScope* Scope,
                              XPCNativeInterface* Interface,
@@ -473,7 +467,6 @@ static nsresult FinishCreate(JSContext* cx, XPCWrappedNativeScope* Scope,
     }
   }
 
-  DEBUG_CheckClassInfoClaims(wrapper);
   wrapper.forget(resultWrapper);
   return NS_OK;
 }
@@ -1773,58 +1766,3 @@ char* XPCWrappedNative::ToString(
 #undef FMT_ADDR
 #undef PARAM_ADDR
 }
-
-/***************************************************************************/
-
-#ifdef XPC_CHECK_CLASSINFO_CLAIMS
-static void DEBUG_CheckClassInfoClaims(XPCWrappedNative* wrapper) {
-  if (!wrapper || !wrapper->GetClassInfo()) {
-    return;
-  }
-
-  nsISupports* obj = wrapper->GetIdentityObject();
-  XPCNativeSet* set = wrapper->GetSet();
-  uint16_t count = set->GetInterfaceCount();
-  for (uint16_t i = 0; i < count; i++) {
-    nsIClassInfo* clsInfo = wrapper->GetClassInfo();
-    XPCNativeInterface* iface = set->GetInterfaceAt(i);
-    const nsXPTInterfaceInfo* info = iface->GetInterfaceInfo();
-    nsISupports* ptr;
-
-    nsresult rv = obj->QueryInterface(info->IID(), (void**)&ptr);
-    if (NS_SUCCEEDED(rv)) {
-      NS_RELEASE(ptr);
-      continue;
-    }
-    if (rv == NS_ERROR_OUT_OF_MEMORY) {
-      continue;
-    }
-
-    // Houston, We have a problem...
-
-    char* className = nullptr;
-    char* contractID = nullptr;
-    const char* interfaceName = info->Name();
-
-    clsInfo->GetContractID(&contractID);
-    if (wrapper->GetScriptable()) {
-      wrapper->GetScriptable()->GetClassName(&className);
-    }
-
-    printf(
-        "\n!!! Object's nsIClassInfo lies about its interfaces!!!\n"
-        "   classname: %s \n"
-        "   contractid: %s \n"
-        "   unimplemented interface name: %s\n\n",
-        className ? className : "<unknown>",
-        contractID ? contractID : "<unknown>", interfaceName);
-
-    if (className) {
-      free(className);
-    }
-    if (contractID) {
-      free(contractID);
-    }
-  }
-}
-#endif
