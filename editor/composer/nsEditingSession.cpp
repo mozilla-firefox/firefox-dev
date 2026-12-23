@@ -527,54 +527,19 @@ NS_IMETHODIMP
 nsEditingSession::OnStateChange(nsIWebProgress* aWebProgress,
                                 nsIRequest* aRequest, uint32_t aStateFlags,
                                 nsresult aStatus) {
-#ifdef NOISY_DOC_LOADING
-  nsCOMPtr<nsIChannel> channel(do_QueryInterface(aRequest));
-  if (channel) {
-    nsAutoCString contentType;
-    channel->GetContentType(contentType);
-    if (!contentType.IsEmpty()) {
-      printf(" ++++++ MIMETYPE = %s\n", contentType.get());
-    }
-  }
-#endif
-
   //
   // A Request has started...
   //
   if (aStateFlags & nsIWebProgressListener::STATE_START) {
-#ifdef NOISY_DOC_LOADING
-    {
-      nsCOMPtr<nsIChannel> channel(do_QueryInterface(aRequest));
-      if (channel) {
-        nsCOMPtr<nsIURI> uri;
-        channel->GetURI(getter_AddRefs(uri));
-        if (uri) {
-          nsCString spec;
-          uri->GetSpec(spec);
-          printf(" **** STATE_START: CHANNEL URI=%s, flags=%x\n", spec.get(),
-                 aStateFlags);
-        }
-      } else {
-        printf("    STATE_START: NO CHANNEL flags=%x\n", aStateFlags);
-      }
-    }
-#endif
     // Page level notification...
     if (aStateFlags & nsIWebProgressListener::STATE_IS_NETWORK) {
       nsCOMPtr<nsIChannel> channel(do_QueryInterface(aRequest));
       StartPageLoad(channel);
-#ifdef NOISY_DOC_LOADING
-      printf("STATE_START & STATE_IS_NETWORK flags=%x\n", aStateFlags);
-#endif
     }
 
     // Document level notification...
     if (aStateFlags & nsIWebProgressListener::STATE_IS_DOCUMENT &&
         !(aStateFlags & nsIWebProgressListener::STATE_RESTORING)) {
-#ifdef NOISY_DOC_LOADING
-      printf("STATE_START & STATE_IS_DOCUMENT flags=%x\n", aStateFlags);
-#endif
-
       bool progressIsForTargetDocument =
           IsProgressForTargetDocument(aWebProgress);
 
@@ -623,41 +588,17 @@ nsEditingSession::OnStateChange(nsIWebProgress* aWebProgress,
   // A network or document Request has finished...
   //
   else if (aStateFlags & nsIWebProgressListener::STATE_STOP) {
-#ifdef NOISY_DOC_LOADING
-    {
-      nsCOMPtr<nsIChannel> channel(do_QueryInterface(aRequest));
-      if (channel) {
-        nsCOMPtr<nsIURI> uri;
-        channel->GetURI(getter_AddRefs(uri));
-        if (uri) {
-          nsCString spec;
-          uri->GetSpec(spec);
-          printf(" **** STATE_STOP: CHANNEL URI=%s, flags=%x\n", spec.get(),
-                 aStateFlags);
-        }
-      } else {
-        printf("     STATE_STOP: NO CHANNEL  flags=%x\n", aStateFlags);
-      }
-    }
-#endif
-
     // Document level notification...
     if (aStateFlags & nsIWebProgressListener::STATE_IS_DOCUMENT) {
       nsCOMPtr<nsIChannel> channel = do_QueryInterface(aRequest);
       EndDocumentLoad(aWebProgress, channel, aStatus,
                       IsProgressForTargetDocument(aWebProgress));
-#ifdef NOISY_DOC_LOADING
-      printf("STATE_STOP & STATE_IS_DOCUMENT flags=%x\n", aStateFlags);
-#endif
     }
 
     // Page level notification...
     if (aStateFlags & nsIWebProgressListener::STATE_IS_NETWORK) {
       nsCOMPtr<nsIChannel> channel = do_QueryInterface(aRequest);
       (void)EndPageLoad(aWebProgress, channel, aStatus);
-#ifdef NOISY_DOC_LOADING
-      printf("STATE_STOP & STATE_IS_NETWORK flags=%x\n", aStateFlags);
-#endif
     }
   }
 
@@ -785,10 +726,6 @@ nsEditingSession::GetEditorStatus(uint32_t* aStatus) {
 ----------------------------------------------------------------------------*/
 nsresult nsEditingSession::StartDocumentLoad(nsIWebProgress* aWebProgress,
                                              bool aIsToBeMadeEditable) {
-#ifdef NOISY_DOC_LOADING
-  printf("======= StartDocumentLoad ========\n");
-#endif
-
   NS_ENSURE_ARG_POINTER(aWebProgress);
 
   if (aIsToBeMadeEditable) {
@@ -808,17 +745,6 @@ nsresult nsEditingSession::EndDocumentLoad(
     nsIWebProgress* aWebProgress, [[maybe_unused]] nsIChannel* aChannel,
     nsresult aStatus, bool aIsToBeMadeEditable) {
   NS_ENSURE_ARG_POINTER(aWebProgress);
-
-#ifdef NOISY_DOC_LOADING
-  printf("======= EndDocumentLoad ========\n");
-  printf("with status %d, ", aStatus);
-  nsCOMPtr<nsIURI> uri;
-  nsCString spec;
-  if (NS_SUCCEEDED(aChannel->GetURI(getter_AddRefs(uri)))) {
-    uri->GetSpec(spec);
-    printf(" uri %s\n", spec.get());
-  }
-#endif
 
   // We want to call the base class EndDocumentLoad,
   // but avoid some of the stuff
@@ -914,9 +840,6 @@ void nsEditingSession::TimerCallback(nsITimer* /*aTimer*/, void* aClosure) {
   Called on start load of the entire page (incl. subframes)
 ----------------------------------------------------------------------------*/
 nsresult nsEditingSession::StartPageLoad(nsIChannel* /*aChannel*/) {
-#ifdef NOISY_DOC_LOADING
-  printf("======= StartPageLoad ========\n");
-#endif
   return NS_OK;
 }
 
@@ -929,24 +852,6 @@ nsresult nsEditingSession::StartPageLoad(nsIChannel* /*aChannel*/) {
 nsresult nsEditingSession::EndPageLoad(nsIWebProgress* aWebProgress,
                                        [[maybe_unused]] nsIChannel* aChannel,
                                        nsresult aStatus) {
-#ifdef NOISY_DOC_LOADING
-  printf("======= EndPageLoad ========\n");
-  printf("  with status %d, ", aStatus);
-  nsCOMPtr<nsIURI> uri;
-  nsCString spec;
-  if (NS_SUCCEEDED(aChannel->GetURI(getter_AddRefs(uri)))) {
-    uri->GetSpec(spec);
-    printf("uri %s\n", spec.get());
-  }
-
-  nsAutoCString contentType;
-  aChannel->GetContentType(contentType);
-  if (!contentType.IsEmpty()) {
-    printf("   flags = %d, status = %d, MIMETYPE = %s\n", mEditorFlags,
-           mEditorStatus, contentType.get());
-  }
-#endif
-
   // Set the error state -- we will create an editor anyway
   // and load empty doc later
   if (aStatus == NS_ERROR_FILE_NOT_FOUND) {
