@@ -2579,9 +2579,6 @@ FFmpegVideoDecoder<LIBAV_VER>::ProcessFlush() {
 #if LIBAVCODEC_VERSION_MAJOR < 58
   mPtsContext.Reset();
 #endif
-#ifdef MOZ_FFMPEG_USE_DURATION_MAP
-  mDurationMap.Clear();
-#endif
 #if defined(MOZ_USE_HWDECODE) && defined(MOZ_WIDGET_GTK)
   if (mVideoFramePool) {
     mVideoFramePool->FlushFFmpegFrames();
