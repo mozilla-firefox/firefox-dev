@@ -129,12 +129,6 @@ nsresult txNodeSet::addAndTransfer(txNodeSet* aNodes) {
   nsresult rv = add(*aNodes, transferElements, destroyElements);
   NS_ENSURE_SUCCESS(rv, rv);
 
-#ifdef TX_DONT_RECYCLE_BUFFER
-  if (aNodes->mStartBuffer) {
-    free(aNodes->mStartBuffer);
-    aNodes->mStartBuffer = aNodes->mEndBuffer = nullptr;
-  }
-#endif
   aNodes->mStart = aNodes->mEnd = aNodes->mStartBuffer;
 
   return NS_OK;
@@ -389,12 +383,6 @@ nsresult txNodeSet::sweep() {
 
 void txNodeSet::clear() {
   destroyElements(mStart, mEnd);
-#ifdef TX_DONT_RECYCLE_BUFFER
-  if (mStartBuffer) {
-    free(mStartBuffer);
-    mStartBuffer = mEndBuffer = nullptr;
-  }
-#endif
   mStart = mEnd = mStartBuffer;
   delete[] mMarks;
   mMarks = nullptr;
