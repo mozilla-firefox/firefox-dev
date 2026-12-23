@@ -225,6 +225,8 @@
     <string name="browser_menu_share">Share</string>
     <!-- Browser menu button that goes to the homepage screen -->
     <string name="browser_menu_homepage">Homepage</string>
+    <!-- Name of the browser menu button that goes to the homepage. The button only shows an icon, so this is read by screen readers. -->
+    <string name="browser_menu_home">Home</string>
     <!-- Browser menu button shown in custom tabs that opens the current tab in Fenix
         %1$s is the name of the app (for example "Firefox").  -->
     <string name="browser_menu_open_in_fenix">Open in %1$s</string>
