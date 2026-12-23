@@ -5,7 +5,6 @@
 /* Platform specific code to invoke XPCOM methods on native objects */
 
 #include "xptcprivate.h"
-#include "xptc_gcc_x86_unix.h"
 
 extern "C" {
 static void ATTRIBUTE_USED __attribute__ ((regparm(3)))
@@ -51,11 +50,11 @@ __asm__ (
 /* alignment here seems unimportant here; this was 16, now it's 2 which
    is what xptcstubs uses. */
 	".align 2\n\t"
-	".globl " SYMBOL_UNDERSCORE "NS_InvokeByIndex\n\t"
+	".globl NS_InvokeByIndex\n\t"
 #ifndef XP_MACOSX
-	".type  " SYMBOL_UNDERSCORE "NS_InvokeByIndex,@function\n"
+	".type  NS_InvokeByIndex,@function\n"
 #endif
-	SYMBOL_UNDERSCORE "NS_InvokeByIndex:\n\t"
+	"NS_InvokeByIndex:\n\t"
 	"pushl %ebp\n\t"
 	"movl  %esp, %ebp\n\t"
 	"movl  0x10(%ebp), %eax\n\t"
@@ -81,7 +80,7 @@ __asm__ (
 	"pushl %edx\n\t"                /* push this. esp % 16 == 0 */
 
 	"movl  0x14(%ebp), %edx\n\t"
-	"call  " SYMBOL_UNDERSCORE "invoke_copy_to_stack\n\t"
+	"call  invoke_copy_to_stack\n\t"
 	"movl  0x08(%ebp), %ecx\n\t"	/* 'that' */
 	"movl  (%ecx), %edx\n\t"
 	"movl  0x0c(%ebp), %eax\n\t"    /* function index */
@@ -91,6 +90,6 @@ __asm__ (
 	"popl  %ebp\n\t"
 	"ret\n"
 #ifndef XP_MACOSX
-	".size " SYMBOL_UNDERSCORE "NS_InvokeByIndex, . -" SYMBOL_UNDERSCORE "NS_InvokeByIndex\n\t"
+	".size NS_InvokeByIndex, . -NS_InvokeByIndex\n\t"
 #endif
 );
