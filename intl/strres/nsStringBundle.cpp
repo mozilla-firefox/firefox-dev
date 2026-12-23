@@ -34,12 +34,6 @@
 #include "mozilla/dom/ContentParent.h"
 #include "mozilla/dom/ipc/SharedStringMap.h"
 
-// for async loading
-#ifdef ASYNC_LOADING
-#  include "nsIBinaryInputStream.h"
-#  include "nsIStringStream.h"
-#endif
-
 using namespace mozilla;
 
 using mozilla::dom::ContentParent;
