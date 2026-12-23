@@ -164,12 +164,6 @@ bool ChannelWin::Send(mozilla::UniquePtr<Message> message) {
   mozilla::MutexAutoLock lock(SendMutex());
   chan_cap_.NoteLockHeld();
 
-#ifdef IPC_MESSAGE_DEBUG_EXTRA
-  DLOG(INFO) << "sending message @" << message.get() << " on channel @" << this
-             << " with type " << message->type() << " ("
-             << output_queue_.Count() << " in queue)";
-#endif
-
   if (pipe_ == INVALID_HANDLE_VALUE) {
     if (mozilla::ipc::LoggingEnabled()) {
       fprintf(stderr,
@@ -378,10 +372,6 @@ bool ChannelWin::ProcessIncomingMessages(MessageLoopForIO::IOContext* context,
       AddIPCProfilerMarker(m, other_pid_, MessageDirection::eReceiving,
                            MessagePhase::TransferEnd);
 
-#ifdef IPC_MESSAGE_DEBUG_EXTRA
-      DLOG(INFO) << "received message on channel @" << this << " with type "
-                 << m.type();
-#endif
       if (m.routing_id() == MSG_ROUTING_NONE &&
           m.type() == HELLO_MESSAGE_TYPE) {
         // The Hello message contains the process id and must include the
@@ -474,11 +464,6 @@ bool ChannelWin::ProcessOutgoingMessages(MessageLoopForIO::IOContext* context,
     if (err == ERROR_IO_PENDING) {
       output_state_.is_pending = this;
 
-#ifdef IPC_MESSAGE_DEBUG_EXTRA
-      DLOG(INFO) << "sent pending message @" << m << " on channel @" << this
-                 << " with type " << m->type();
-#endif
-
       return true;
     }
     if (err != ERROR_BROKEN_PIPE && err != ERROR_NO_DATA) {
@@ -487,11 +472,6 @@ bool ChannelWin::ProcessOutgoingMessages(MessageLoopForIO::IOContext* context,
     }
     return false;
   }
-
-#ifdef IPC_MESSAGE_DEBUG_EXTRA
-  DLOG(INFO) << "sent message @" << m << " on channel @" << this
-             << " with type " << m->type();
-#endif
 
   output_state_.is_pending = this;
   return true;

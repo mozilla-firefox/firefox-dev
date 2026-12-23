@@ -443,11 +443,6 @@ bool ChannelPosix::ProcessIncomingMessages() {
       AddIPCProfilerMarker(m, other_pid_, MessageDirection::eReceiving,
                            MessagePhase::TransferEnd);
 
-#ifdef IPC_MESSAGE_DEBUG_EXTRA
-      DLOG(INFO) << "received message on channel @" << this << " with type "
-                 << m.type();
-#endif
-
       if (m.routing_id() == MSG_ROUTING_NONE &&
           m.type() == HELLO_MESSAGE_TYPE) {
         // The Hello message contains only the process id.
@@ -701,10 +696,6 @@ bool ChannelPosix::ProcessOutgoingMessages() {
       AddIPCProfilerMarker(*msg, other_pid_, MessageDirection::eSending,
                            MessagePhase::TransferEnd);
 
-#ifdef IPC_MESSAGE_DEBUG_EXTRA
-      DLOG(INFO) << "sent message @" << msg << " on channel @" << this
-                 << " with type " << msg->type();
-#endif
       OutputQueuePop();
       // msg has been destroyed, so clear the dangling reference.
       msg = nullptr;
@@ -717,12 +708,6 @@ bool ChannelPosix::Send(mozilla::UniquePtr<Message> message) {
   // NOTE: This method may be called on threads other than `IOThread()`.
   mozilla::MutexAutoLock lock(SendMutex());
   chan_cap_.NoteLockHeld();
-
-#ifdef IPC_MESSAGE_DEBUG_EXTRA
-  DLOG(INFO) << "sending message @" << message.get() << " on channel @" << this
-             << " with type " << message->type() << " ("
-             << output_queue_.Count() << " in queue)";
-#endif
 
   // If the channel has been closed, ProcessOutgoingMessages() is never going
   // to pop anything off output_queue; output_queue will only get emptied when
