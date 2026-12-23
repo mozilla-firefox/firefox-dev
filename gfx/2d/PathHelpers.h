@@ -166,8 +166,8 @@ inline already_AddRefed<Path> MakeEmptyPath(const DrawTarget& aDrawTarget) {
  *                 start at the right of the top left edge and draw counter-
  *                 clockwise.
  */
-GFX2D_API void AppendRectToPath(PathBuilder* aPathBuilder, const Rect& aRect,
-                                bool aDrawClockwise = true);
+void AppendRectToPath(PathBuilder* aPathBuilder, const Rect& aRect,
+                      bool aDrawClockwise = true);
 
 inline already_AddRefed<Path> MakePathForRect(const DrawTarget& aDrawTarget,
                                               const Rect& aRect,
@@ -189,9 +189,10 @@ inline already_AddRefed<Path> MakePathForRect(const DrawTarget& aDrawTarget,
  *                 start at the right of the top left edge and draw counter-
  *                 clockwise.
  */
-GFX2D_API void AppendRoundedRectToPath(
-    PathBuilder* aPathBuilder, const Rect& aRect, const RectCornerRadii& aRadii,
-    bool aDrawClockwise = true, const Maybe<Matrix>& aTransform = Nothing());
+void AppendRoundedRectToPath(PathBuilder* aPathBuilder, const Rect& aRect,
+                             const RectCornerRadii& aRadii,
+                             bool aDrawClockwise = true,
+                             const Maybe<Matrix>& aTransform = Nothing());
 
 inline already_AddRefed<Path> MakePathForRoundedRect(
     const DrawTarget& aDrawTarget, const Rect& aRect,
@@ -208,9 +209,8 @@ inline already_AddRefed<Path> MakePathForRoundedRect(
  * The ellipse extends aDimensions.width / 2.0 in the horizontal direction
  * from aCenter, and aDimensions.height / 2.0 in the vertical direction.
  */
-GFX2D_API void AppendEllipseToPath(PathBuilder* aPathBuilder,
-                                   const Point& aCenter,
-                                   const Size& aDimensions);
+void AppendEllipseToPath(PathBuilder* aPathBuilder, const Point& aCenter,
+                         const Size& aDimensions);
 
 inline already_AddRefed<Path> MakePathForEllipse(const DrawTarget& aDrawTarget,
                                                  const Point& aCenter,
@@ -239,9 +239,9 @@ inline already_AddRefed<Path> MakePathForCircle(const DrawTarget& aDrawTarget,
  * @return Returns true if this function snaps aRect's vertices, else returns
  *   false.
  */
-GFX2D_API bool SnapLineToDevicePixelsForStroking(Point& aP1, Point& aP2,
-                                                 const DrawTarget& aDrawTarget,
-                                                 Float aLineWidth);
+bool SnapLineToDevicePixelsForStroking(Point& aP1, Point& aP2,
+                                       const DrawTarget& aDrawTarget,
+                                       Float aLineWidth);
 
 /**
  * This function paints each edge of aRect separately, snapping the edges using
@@ -250,10 +250,9 @@ GFX2D_API bool SnapLineToDevicePixelsForStroking(Point& aP1, Point& aP2,
  * possible, but also that the ends of stroke dashes start and end on device
  * pixels too.
  */
-GFX2D_API void StrokeSnappedEdgesOfRect(const Rect& aRect,
-                                        DrawTarget& aDrawTarget,
-                                        const ColorPattern& aColor,
-                                        const StrokeOptions& aStrokeOptions);
+void StrokeSnappedEdgesOfRect(const Rect& aRect, DrawTarget& aDrawTarget,
+                              const ColorPattern& aColor,
+                              const StrokeOptions& aStrokeOptions);
 
 /**
  * Return the margin, in device space, by which a stroke can extend beyond the
@@ -262,8 +261,8 @@ GFX2D_API void StrokeSnappedEdgesOfRect(const Rect& aRect,
  * @param  aTransform     The user space to device space transform.
  * @return                The stroke margin.
  */
-GFX2D_API Margin MaxStrokeExtents(const StrokeOptions& aStrokeOptions,
-                                  const Matrix& aTransform);
+Margin MaxStrokeExtents(const StrokeOptions& aStrokeOptions,
+                        const Matrix& aTransform);
 
 extern UserDataKey sDisablePixelSnapping;
 

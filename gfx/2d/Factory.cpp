@@ -57,7 +57,7 @@
 #include "mozilla/StaticPrefs_gfx.h"
 
 #if defined(MOZ_LOGGING)
-GFX2D_API mozilla::LogModule* GetGFX2DLog() {
+mozilla::LogModule* GetGFX2DLog() {
   static mozilla::LazyLogModule sLog("gfx2d");
   return sLog;
 }

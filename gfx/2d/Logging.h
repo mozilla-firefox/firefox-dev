@@ -26,7 +26,7 @@
 #include "mozilla/StaticPrefs_gfx.h"
 
 #if defined(MOZ_LOGGING)
-extern GFX2D_API mozilla::LogModule* GetGFX2DLog();
+extern mozilla::LogModule* GetGFX2DLog();
 #endif
 
 namespace mozilla {

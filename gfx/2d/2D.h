@@ -2223,7 +2223,7 @@ struct Config {
         mMaxAllocSize(52000000) {}
 };
 
-class GFX2D_API Factory {
+class Factory {
   using char_type = filesystem::Path::value_type;
 
  public:

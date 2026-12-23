@@ -114,7 +114,7 @@ class BaseMatrix {
                       TransformSize(aRect.Size()));
   }
 
-  GFX2D_API MatrixRect TransformBounds(const MatrixRect& aRect) const {
+  MatrixRect TransformBounds(const MatrixRect& aRect) const {
     int i;
     MatrixPoint quad[4];
     T min_x, max_x;
@@ -237,7 +237,7 @@ class BaseMatrix {
     return *this;
   }
 
-  GFX2D_API static BaseMatrix<T> Rotation(T aAngle);
+  static BaseMatrix<T> Rotation(T aAngle);
 
   /**
    * Similar to PreTranslate, but applies a rotation instead of a translation.
@@ -402,7 +402,7 @@ class BaseMatrix {
     return !std::isfinite(det) || det == 0;
   }
 
-  GFX2D_API BaseMatrix<T>& NudgeToIntegers() {
+  BaseMatrix<T>& NudgeToIntegers() {
     NudgeToInteger(&_11);
     NudgeToInteger(&_12);
     NudgeToInteger(&_21);
@@ -991,7 +991,7 @@ class Matrix4x4Typed {
   }
 
   template <class F>
-  GFX2D_API RectTyped<TargetUnits, F> TransformBounds(
+  RectTyped<TargetUnits, F> TransformBounds(
       const RectTyped<SourceUnits, F>& aRect) const {
     // If you change this also change Matrix4x4TypedFlagged::TransformBounds to
     // match.

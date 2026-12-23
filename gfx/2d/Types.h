@@ -1306,16 +1306,6 @@ enum class ForcedDeviceResetReason {
 // XXX: temporary
 typedef mozilla::gfx::SurfaceFormat gfxImageFormat;
 
-#if defined(XP_WIN) && defined(MOZ_GFX)
-#  ifdef GFX2D_INTERNAL
-#    define GFX2D_API __declspec(dllexport)
-#  else
-#    define GFX2D_API __declspec(dllimport)
-#  endif
-#else
-#  define GFX2D_API
-#endif
-
 namespace mozilla {
 
 // Side constants for use in various places.

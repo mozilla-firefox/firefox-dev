@@ -38,7 +38,7 @@ class DrawTargetSkia;
  * A spread N makes each output pixel the maximum value of all source
  * pixels within a square of side length 2N+1 centered on the output pixel.
  */
-class GFX2D_API GaussianBlur final {
+class GaussianBlur final {
  public:
   /** Constructs a Gaussian blur and computes the backing surface size.
    *
