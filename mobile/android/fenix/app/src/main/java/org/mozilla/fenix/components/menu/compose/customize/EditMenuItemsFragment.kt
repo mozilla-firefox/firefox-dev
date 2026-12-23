@@ -102,7 +102,7 @@ class EditMenuItemsFragment : Fragment(), UserInteractionHandler, SystemInsetsPa
 
     override fun onResume() {
         super.onResume()
-        showToolbar(getString(R.string.edit_menu_items))
+        showToolbar(getString(R.string.edit_menu_section))
     }
 
     override fun onBackPressed(): Boolean {

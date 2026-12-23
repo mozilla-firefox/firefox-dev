@@ -1819,7 +1819,7 @@
         <fragment
             android:id="@+id/editMenuItemsFragment"
             android:name="org.mozilla.fenix.components.menu.compose.customize.EditMenuItemsFragment"
-            android:label="@string/edit_menu_items">
+            android:label="@string/edit_menu_section">
             <argument
                 android:name="sectionId"
                 app:argType="string" />
