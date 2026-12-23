@@ -1768,7 +1768,7 @@ PRStatus nsSocketTransportService::DiscoverMaxCount() {
     gMaxCount = rlimitData.rlim_cur;
   }
 
-#elif defined(XP_WIN) && !defined(WIN_CE)
+#elif defined(XP_WIN)
   // >= XP is confirmed to have at least 1000
   static_assert(SOCKET_LIMIT_TARGET <= 1000,
                 "SOCKET_LIMIT_TARGET max value is 1000");
