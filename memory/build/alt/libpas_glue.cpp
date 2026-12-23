@@ -839,9 +839,6 @@ MOZ_JEMALLOC_API void jemalloc_stats_lite(jemalloc_stats_lite_t* aStats) {
 
 MOZ_JEMALLOC_API void jemalloc_set_main_thread() {
   EnsureScavenger();
-  if (gScavengerSuspended.exchange(false)) {
-    pas_scavenger_resume();
-  }
 }
 
 // Same as bmalloc::api::scavenge().
@@ -856,6 +853,7 @@ MOZ_JEMALLOC_API void jemalloc_free_dirty_pages() {
 
 // Only what the scavenger's own age policy would decommit on its next tick.
 MOZ_JEMALLOC_API void jemalloc_free_excess_dirty_pages() {
+  return;
   uint64_t epoch = pas_get_epoch();
   pas_physical_page_sharing_pool_scavenge(
       epoch > pas_scavenger_max_epoch_delta
