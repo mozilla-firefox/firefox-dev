@@ -16,11 +16,6 @@ mozilla::LazyLogModule gSignalingLog("signaling");
 
 void CSFLogV(CSFLogLevel priority, const char* sourceFile, int sourceLine,
              const char* tag, const char* format, va_list args) {
-#ifdef STDOUT_LOGGING
-  printf("%s\n:", tag);
-  vprintf(format, args);
-#else
-
   mozilla::LogLevel level =
       static_cast<mozilla::LogLevel>(static_cast<unsigned int>(priority));
 
@@ -42,7 +37,7 @@ void CSFLogV(CSFLogLevel priority, const char* sourceFile, int sourceLine,
     sourceFile++;
   }
 
-#  define MAX_MESSAGE_LENGTH 1024
+#define MAX_MESSAGE_LENGTH 1024
   char message[MAX_MESSAGE_LENGTH];
 
   const char* threadName = nullptr;
@@ -62,7 +57,6 @@ void CSFLogV(CSFLogLevel priority, const char* sourceFile, int sourceLine,
   VsprintfLiteral(message, format, args);
   MOZ_LOG_FMT(gSignalingLog, level, "[{}|{}] {}:{}: {}", threadName, tag,
               sourceFile, sourceLine, message);
-#endif
 }
 
 void CSFLog(CSFLogLevel priority, const char* sourceFile, int sourceLine,
