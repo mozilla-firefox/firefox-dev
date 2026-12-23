@@ -124,7 +124,6 @@ class nsMenuItemX final : public nsChangeObserver,
   NSMenuItem* mNativeMenuItem = nil;             // [strong]
   nsMenuX* mMenuParent = nullptr;                // [weak]
   nsMenuGroupOwnerX* mMenuGroupOwner = nullptr;  // [weak]
-  RefPtr<mozilla::dom::Element> mCommandElement;
   // The <key> element mContent's key attribute resolves to, observed so that
   // edits to it reach the native menu item.
   RefPtr<mozilla::dom::Element> mKeyElement;

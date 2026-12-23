@@ -68,23 +68,6 @@ nsMenuItemX::nsMenuItemX(nsMenuX* aParent, const nsString& aLabel,
 
   mMenuGroupOwner->RegisterForContentChanges(mContent, this);
 
-  // if we have a command associated with this menu item, register for changes
-  // to the command DOM node
-  if (dom::Document* doc = mContent->GetUncomposedDoc()) {
-    nsAutoString ourCommand;
-    mContent->AsElement()->GetAttr(nsGkAtoms::command, ourCommand);
-
-    if (!ourCommand.IsEmpty()) {
-      dom::Element* commandElement = doc->GetElementById(ourCommand);
-
-      if (commandElement) {
-        mCommandElement = commandElement;
-        // register to observe the command DOM element
-        mMenuGroupOwner->RegisterForContentChanges(mCommandElement, this);
-      }
-    }
-  }
-
   if (auto* img = dom::HTMLImageElement::FromNodeOrNull(
           mContent->GetFirstElementChild())) {
     mImageElement = img;
@@ -212,9 +195,6 @@ void nsMenuItemX::DetachFromGroupOwner() {
 
     if (mContent) {
       mMenuGroupOwner->UnregisterForContentChanges(mContent);
-    }
-    if (mCommandElement) {
-      mMenuGroupOwner->UnregisterForContentChanges(mCommandElement);
     }
     if (mKeyElement) {
       mMenuGroupOwner->UnregisterForContentChanges(mKeyElement);
@@ -537,8 +517,6 @@ void nsMenuItemX::SetEnabled() {
     // shortcuts like Cmd+Shift+Z inside a native sheet, not just grey the
     // menu out (bug 2040851).
     isEnabled = true;
-  } else if (mCommandElement) {
-    isEnabled = !mCommandElement->GetBoolAttr(nsGkAtoms::disabled);
   } else if (mContent->IsXULElement(nsGkAtoms::menucaption)) {
     isEnabled = false;
   } else {
@@ -638,22 +616,6 @@ void nsMenuItemX::ObserveAttributeChanged(dom::Document* aDocument,
     } else if (aAttribute == nsGkAtoms::tooltiptext) {
       SetTooltip();
     }
-  } else if (aContent == mCommandElement) {
-    // the only thing that really matters when the menu isn't showing is the
-    // enabled state since it enables/disables keyboard commands
-    if (aAttribute == nsGkAtoms::disabled) {
-      // first we sync our menu item DOM node with the command DOM node
-      const bool commandDisabled =
-          mCommandElement->GetBoolAttr(nsGkAtoms::disabled);
-      const bool menuDisabled =
-          mContent->AsElement()->GetBoolAttr(nsGkAtoms::disabled);
-      if (commandDisabled != menuDisabled) {
-        mContent->AsElement()->SetBoolAttr(nsGkAtoms::disabled,
-                                           commandDisabled);
-      }
-      // now we sync our native menu item with the command DOM node
-      SetEnabled();
-    }
   } else if (aContent == mKeyElement) {
     if (aAttribute == nsGkAtoms::key || aAttribute == nsGkAtoms::keycode ||
         aAttribute == nsGkAtoms::modifiers ||
@@ -682,10 +644,6 @@ void nsMenuItemX::ObserveContentRemoved(dom::Document* aDocument,
   MOZ_RELEASE_ASSERT(mMenuGroupOwner);
   MOZ_RELEASE_ASSERT(mMenuParent);
 
-  if (aChild == mCommandElement) {
-    mMenuGroupOwner->UnregisterForContentChanges(mCommandElement);
-    mCommandElement = nullptr;
-  }
   if (aChild == mImageElement) {
     mMenuGroupOwner->UnregisterForContentChanges(mImageElement);
     mImageElement = nullptr;
