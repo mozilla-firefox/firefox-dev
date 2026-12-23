@@ -75,7 +75,7 @@ using namespace mozilla::alt;
 
 // Windows has no weak symbols, so it gets this from --with-malloc-conf.
 #ifndef XP_WIN
-const char* je_malloc_conf = "narenas:4,tcache:false";
+const char* je_malloc_conf = "narenas:4,tcache:false,dirty_decay_ms:-1,muzzy_decay_ms:-1";
 #endif
 
 namespace {
@@ -492,6 +492,8 @@ MOZ_JEMALLOC_API bool moz_enable_deferred_purge(bool aEnable) {
 MOZ_JEMALLOC_API may_purge_now_result_t
 moz_may_purge_now(bool aPeekOnly, uint32_t aMinPurgeDelayMS, uint32_t,
                   purge_keep_going_t aKeepGoing, void* aClosure) {
+  static volatile bool sOff = true;
+  if (sOff) return Done;
   if (!gNextDecayArena) {
     if (!AnyUnpurgedPages()) {
       return Done;
