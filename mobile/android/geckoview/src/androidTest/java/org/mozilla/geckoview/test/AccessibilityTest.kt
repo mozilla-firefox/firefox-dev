@@ -247,7 +247,13 @@ class AccessibilityTest : BaseSessionTest() {
                 @AssertCalled(count = 1) override fun onFocused(event: AccessibilityEvent) {}
 
                 @AssertCalled override fun onWinStateChanged(event: AccessibilityEvent) {}
-
+            }
+        )
+        // The page's content-changed event follows its state change. Waiting
+        // for it separately skips any content-changed event that came earlier,
+        // for example when attaching registered the initial about:blank.
+        sessionRule.waitUntilCalled(
+            object : EventDelegate {
                 @AssertCalled override fun onWinContentChanged(event: AccessibilityEvent) {}
             }
         )
