@@ -53,12 +53,6 @@
 #include "nsIHttpChannelInternal.h"
 #include "sdp/SdpMediaSection.h"
 
-namespace test {
-#ifdef USE_FAKE_PCOBSERVER
-class AFakePCObserver;
-#endif
-}  // namespace test
-
 class nsIPrincipal;
 
 namespace mozilla {
@@ -82,13 +76,8 @@ struct RTCRtpParameters;
 class RTCRtpSender;
 class MediaStreamTrack;
 
-#ifdef USE_FAKE_PCOBSERVER
-typedef test::AFakePCObserver PeerConnectionObserver;
-typedef const char* PCObserverString;
-#else
 class PeerConnectionObserver;
 typedef NS_ConvertUTF8toUTF16 PCObserverString;
-#endif
 }  // namespace dom
 }  // namespace mozilla
 

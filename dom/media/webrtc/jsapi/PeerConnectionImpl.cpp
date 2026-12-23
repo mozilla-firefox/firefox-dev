@@ -126,11 +126,7 @@
 
 #include "MediaSegment.h"
 
-#ifdef USE_FAKE_PCOBSERVER
-#  include "FakePCObserver.h"
-#else
-#  include "mozilla/dom/PeerConnectionObserverBinding.h"
-#endif
+#include "mozilla/dom/PeerConnectionObserverBinding.h"
 #include "mozilla/dom/PeerConnectionObserverEnumsBinding.h"
 
 #define ICE_PARSING \
