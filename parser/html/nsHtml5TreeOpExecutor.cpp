@@ -426,11 +426,6 @@ nsHtml5TreeOpExecutor::DidBuildModel(bool aTerminated) {
   // document.)
   parser->DropStreamParser();
   DropParserAndPerfHint();
-#ifdef GATHER_DOCWRITE_STATISTICS
-  printf("UNSAFE SCRIPTS: %d\n", sUnsafeDocWrites);
-  printf("TOKENIZER-SAFE SCRIPTS: %d\n", sTokenSafeDocWrites);
-  printf("TREEBUILDER-SAFE SCRIPTS: %d\n", sTreeSafeDocWrites);
-#endif
 #ifdef DEBUG
   LOG(("MAX NOTIFICATION BATCH LEN: %d\n", sAppendBatchMaxSize));
   if (sAppendBatchExaminations != 0) {
