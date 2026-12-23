@@ -1142,10 +1142,6 @@ bool nsMenuX::OnOpen() {
 void nsMenuX::DidFirePopupShowing() {
   mDidFirePopupshowingAndIsApprovedToOpen = true;
 
-  // If the open is going to succeed we need to walk our menu items, checking to
-  // see if any of them have a command attribute. If so, several attributes
-  // must potentially be updated.
-
   nsCOMPtr<nsIContent> popupContent = GetMenuPopupContent();
   if (!popupContent) {
     return;

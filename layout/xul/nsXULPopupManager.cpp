@@ -1798,7 +1798,7 @@ void nsXULPopupManager::BeginShowingPopup(const PendingPopup& aPendingPopup,
 
   if (popupType == PopupType::Menu &&
       status != nsEventStatus_eConsumeNoDefault) {
-    UpdateMenuItems(popup);
+    UnlockCommandUpdating(popup);
   }
 
   popup->OwnerDoc()->FlushPendingNotifications(FlushType::Frames);
@@ -2240,50 +2240,14 @@ void nsXULPopupManager::UpdateKeyboardListeners() {
   }
 }
 
-void nsXULPopupManager::UpdateMenuItems(Element* aPopup) {
-  // Walk all of the menupopup's children, checking to see if any of them has a
-  // command attribute. If so, then several attributes must potentially be
-  // updated.
-  nsCOMPtr<Document> document = aPopup->GetUncomposedDoc();
+void nsXULPopupManager::UnlockCommandUpdating(Element* aPopup) {
+  Document* document = aPopup->GetUncomposedDoc();
   if (!document) {
     return;
   }
-
-  // When a menu is opened, make sure that command updating is unlocked first.
-  nsCOMPtr<nsIDOMXULCommandDispatcher> commandDispatcher =
-      document->GetCommandDispatcher();
-  if (commandDispatcher) {
+  if (nsCOMPtr<nsIDOMXULCommandDispatcher> commandDispatcher =
+          document->GetCommandDispatcher()) {
     commandDispatcher->Unlock();
-  }
-
-  for (nsCOMPtr<nsIContent> grandChild = aPopup->GetFirstChild(); grandChild;
-       grandChild = grandChild->GetNextSibling()) {
-    if (grandChild->IsXULElement(nsGkAtoms::menugroup)) {
-      if (grandChild->GetChildCount() == 0) {
-        continue;
-      }
-      grandChild = grandChild->GetFirstChild();
-    }
-    if (grandChild->IsXULElement(nsGkAtoms::menuitem)) {
-      // See if we have a command attribute.
-      Element* grandChildElement = grandChild->AsElement();
-      nsAutoString command;
-      grandChildElement->GetAttr(nsGkAtoms::command, command);
-      if (!command.IsEmpty()) {
-        // We do! Look it up in our document
-        RefPtr<dom::Element> commandElement = document->GetElementById(command);
-        if (commandElement) {
-          // The menu's disabled state needs to be updated to match the command.
-          grandChildElement->SetBoolAttr(
-              nsGkAtoms::disabled,
-              commandElement->GetBoolAttr(nsGkAtoms::disabled));
-        }
-      }
-    }
-    if (!grandChild->GetNextSibling() &&
-        grandChild->GetParent()->IsXULElement(nsGkAtoms::menugroup)) {
-      grandChild = grandChild->GetParent();
-    }
   }
 }
 

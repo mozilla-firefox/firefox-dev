@@ -27,9 +27,6 @@
 
   // Forwards state from the <command> element to the elements that point to it
   // via their command attribute (see MozElements.CommandUserMixin).
-  //
-  // FIXME(emilio, bug 2109529): <menuitem> has bespoke code to do this on menu
-  // open.
   class MozCommand extends MozXULElement {
     static get observedAttributes() {
       return ["checked", "disabled", "hidden"];
@@ -39,10 +36,13 @@
 
     userAttached(element) {
       this.#users.add(element);
-      for (let name of MozCommand.observedAttributes) {
+      for (let name of element.constructor.commandAttributes) {
         let value = this.getAttribute(name);
         if (value !== null) {
           element.setAttribute(name, value);
+        } else if (name == "disabled") {
+          // For other attributes, we assume that the element supplies its own.
+          element.removeAttribute(name);
         }
       }
     }
@@ -56,6 +56,9 @@
         return;
       }
       for (let element of this.#users) {
+        if (!element.constructor.commandAttributes.includes(name)) {
+          continue;
+        }
         if (newValue === null) {
           element.removeAttribute(name);
         } else {

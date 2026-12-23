@@ -166,7 +166,14 @@
     { capture: true }
   );
 
-  class MozMenuItem extends MozMenuItemBaseMixin(MozXULElement) {
+  class MozMenuItem extends MozElements.CommandUserMixin(
+    MozMenuItemBaseMixin(MozXULElement)
+  ) {
+    // Menuitems manage their own checked and hidden state.
+    static get commandAttributes() {
+      return ["disabled"];
+    }
+
     static get observedAttributes() {
       return super.observedAttributes.concat("acceltext", "key");
     }
@@ -277,6 +284,8 @@
     }
 
     connectedCallback() {
+      super.connectedCallback();
+
       if (this.renderedOnce) {
         this._computeAccelTextFromKeyIfNeeded();
         return;

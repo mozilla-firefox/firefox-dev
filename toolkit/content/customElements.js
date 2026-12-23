@@ -769,6 +769,13 @@
     class CommandUser extends Base {
       #command = null;
 
+      /**
+       * The attributes to mirror from the command.
+       */
+      static get commandAttributes() {
+        return ["checked", "disabled", "hidden"];
+      }
+
       static get observedAttributes() {
         return [...super.observedAttributes, "command"];
       }

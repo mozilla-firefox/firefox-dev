@@ -618,8 +618,10 @@ PlacesController.prototype = {
           hideIfNoURIChildren ||
           !this._shouldShowMenuItem(item, metadata);
         item.hidden = shouldHideItem;
-        item.disabled =
-          shouldHideItem || item.getAttribute("start-disabled") == "true";
+        // Otherwise the command determines the disabled state.
+        if (!item.hasAttribute("command")) {
+          item.disabled = shouldHideItem || item.hasAttribute("start-disabled");
+        }
 
         if (!item.hidden) {
           visibleItemsBeforeSep = true;

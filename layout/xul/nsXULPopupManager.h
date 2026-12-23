@@ -673,12 +673,10 @@ class nsXULPopupManager final : public nsIDOMEventListener,
   bool HasContextMenu(nsMenuPopupFrame* aPopup);
 
   /**
-   * Update the commands for the menus within the menu popup for a given
-   * content node. aPopup should be a XUL menupopup element. This method
-   * changes attributes on the children of aPopup, and deals only with the
-   * content of the popup, not the frames.
+   * When a menu is opened, make sure that command updating is unlocked. aPopup
+   * should be a XUL menupopup element.
    */
-  void UpdateMenuItems(Element* aPopup);
+  void UnlockCommandUpdating(Element* aPopup);
 
   /**
    * Stop the timer which hides a popup after a delay, started by a previous

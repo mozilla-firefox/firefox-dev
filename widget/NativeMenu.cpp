@@ -102,7 +102,7 @@ dom::Element* NativeMenu::GetIconOwner(const nsINode& aNode) {
 
 void NativeMenu::DidFirePopupShowing(dom::Element& aPopup) {
   if (nsXULPopupManager* pm = nsXULPopupManager::GetInstance()) {
-    pm->UpdateMenuItems(&aPopup);
+    pm->UnlockCommandUpdating(&aPopup);
   }
 }
 

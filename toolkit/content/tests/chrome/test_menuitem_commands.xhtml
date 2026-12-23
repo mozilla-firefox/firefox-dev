@@ -49,9 +49,9 @@ function runTestSet(suffix)
   var four = $("four" + suffix);
 
   checkAttributes(one, "One", null, false, false);
-  checkAttributes(two, null, null, true, false);
+  checkAttributes(two, null, null, false, false);
   checkAttributes(three, "Three", "T", true, false);
-  checkAttributes(four, "Four", "F", false, false);
+  checkAttributes(four, "Four", "F", true, false);
 
   if (isMac && suffix) {
     var utils = window.windowUtils;
