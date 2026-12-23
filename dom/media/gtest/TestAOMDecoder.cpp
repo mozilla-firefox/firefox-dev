@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "AOMDecoder.h"
+#include "MediaInfo.h"
 #include "gtest/gtest.h"
 #include "mozilla/gfx/Types.h"
 #include "nsTArray.h"
@@ -190,4 +191,27 @@ TEST(AOMDecoder, ReadOBUsTemporalId)
   EXPECT_TRUE(obu.mExtensionFlag);
   EXPECT_EQ(obu.mTemporalId, 5u);
   EXPECT_FALSE(iter.HasNext());
+}
+
+TEST(AOMDecoder, SetVideoInfoColorFromCodecString)
+{
+  // Profile 2, level 12M, 12 bits, not monochrome, 4:2:0, BT.2020 primaries
+  // (9), PQ transfer (16), BT.2020 non-constant matrix (9), limited range.
+  VideoInfo info;
+  ASSERT_TRUE(
+      AOMDecoder::SetVideoInfo(&info, u"av01.2.12M.12.0.110.09.16.09.0"_ns));
+  EXPECT_EQ(info.mColorPrimaries, Some(gfx::ColorSpace2::BT2020));
+  EXPECT_EQ(info.mTransferFunction, Some(gfx::TransferFunction::PQ));
+  EXPECT_EQ(info.mColorDepth, gfx::ColorDepth::COLOR_12);
+}
+
+TEST(AOMDecoder, SetVideoInfoDefaultColor)
+{
+  // Without the optional fields the AV1 codecs parameter defaults to BT.709
+  // primaries and transfer, per https://aomediacodec.github.io/av1-isobmff/
+  VideoInfo info;
+  ASSERT_TRUE(AOMDecoder::SetVideoInfo(&info, u"av01.0.08M.10"_ns));
+  EXPECT_EQ(info.mColorPrimaries, Some(gfx::ColorSpace2::BT709));
+  EXPECT_EQ(info.mTransferFunction, Some(gfx::TransferFunction::BT709));
+  EXPECT_EQ(info.mColorDepth, gfx::ColorDepth::COLOR_10);
 }
