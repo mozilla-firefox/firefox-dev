@@ -272,7 +272,7 @@ class NrUdpSocketIpc : public NrSocketIpc {
   void connect_i(const nsACString& host, const uint16_t port);
   void sendto_i(const net::NetAddr& addr, UniquePtr<MediaPacket> buf);
   void close_i();
-#if defined(MOZILLA_INTERNAL_API) && !defined(MOZILLA_XPCOMRT_API)
+#if defined(MOZILLA_INTERNAL_API)
   void destroy_i();
 #endif
   // STS thread executor
