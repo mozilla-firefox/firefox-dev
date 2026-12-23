@@ -948,25 +948,6 @@ int32_t nsTableFrame::GetAdjustmentForStoredIndex(int32_t aStoredIndex) {
 // this cannot extend beyond a single row group
 void nsTableFrame::RemoveRows(nsTableRowFrame& aFirstRowFrame,
                               int32_t aNumRowsToRemove, bool aConsiderSpans) {
-#ifdef TBD_OPTIMIZATION
-  // decide if we need to rebalance. we have to do this here because the row
-  // group cannot do it when it gets the dirty reflow corresponding to the frame
-  // being destroyed
-  bool stopTelling = false;
-  for (nsIFrame* kidFrame = aFirstFrame.FirstChild(); (kidFrame && !stopAsking);
-       kidFrame = kidFrame->GetNextSibling()) {
-    nsTableCellFrame* cellFrame = do_QueryFrame(kidFrame);
-    if (cellFrame) {
-      stopTelling = tableFrame->CellChangedWidth(
-          *cellFrame, cellFrame->GetPass1MaxElementWidth(),
-          cellFrame->GetMaximumWidth(), true);
-    }
-  }
-  // XXX need to consider what happens if there are cells that have rowspans
-  // into the deleted row. Need to consider moving rows if a rebalance doesn't
-  // happen
-#endif
-
   int32_t firstRowIndex = aFirstRowFrame.GetRowIndex();
 #ifdef DEBUG_TABLE_CELLMAP
   printf("=== removeRowsBefore firstRow=%d numRows=%d\n", firstRowIndex,
