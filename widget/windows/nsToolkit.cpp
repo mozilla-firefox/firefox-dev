@@ -27,13 +27,7 @@ HINSTANCE nsToolkit::mDllInstance = 0;
 // constructor
 //
 //-------------------------------------------------------------------------
-nsToolkit::nsToolkit() {
-  MOZ_COUNT_CTOR(nsToolkit);
-
-#if defined(MOZ_STATIC_COMPONENT_LIBS)
-  nsToolkit::Startup(GetModuleHandle(nullptr));
-#endif
-}
+nsToolkit::nsToolkit() { MOZ_COUNT_CTOR(nsToolkit); }
 
 //-------------------------------------------------------------------------
 //
