@@ -35,58 +35,50 @@ function goUpdatePasteMenuItems() {
 }
 
 // Inject the commandset here instead of relying on preprocessor to share this across documents.
-window.addEventListener(
-  "DOMContentLoaded",
-  () => {
-    let container =
-      document.querySelector("commandset") || document.documentElement;
-    let fragment = MozXULElement.parseXULToFragment(`
-      <commandset id="editMenuCommands">
-        <commandset id="editMenuCommandSetAll" commandupdater="true" events="focus,select" />
-        <commandset id="editMenuCommandSetUndo" commandupdater="true" events="undo" />
-        <commandset id="editMenuCommandSetPaste" commandupdater="true" events="clipboard" />
-        <command id="cmd_undo" internal="true"/>
-        <command id="cmd_redo" internal="true" />
-        <command id="cmd_cut" internal="true" />
-        <command id="cmd_copy" internal="true" />
-        <command id="cmd_paste" internal="true" />
-        <command id="cmd_pasteNoFormatting" internal="true" />
-        <command id="cmd_delete" />
-        <command id="cmd_selectAll" internal="true" />
-        <command id="cmd_switchTextDirection" />
-      </commandset>
-    `);
+{
+  let fragment = MozXULElement.parseXULToFragment(`
+    <commandset id="editMenuCommands">
+      <commandset id="editMenuCommandSetAll" commandupdater="true" events="focus,select" />
+      <commandset id="editMenuCommandSetUndo" commandupdater="true" events="undo" />
+      <commandset id="editMenuCommandSetPaste" commandupdater="true" events="clipboard" />
+      <command id="cmd_undo" internal="true"/>
+      <command id="cmd_redo" internal="true" />
+      <command id="cmd_cut" internal="true" />
+      <command id="cmd_copy" internal="true" />
+      <command id="cmd_paste" internal="true" />
+      <command id="cmd_pasteNoFormatting" internal="true" />
+      <command id="cmd_delete" />
+      <command id="cmd_selectAll" internal="true" />
+      <command id="cmd_switchTextDirection" />
+    </commandset>
+  `);
 
-    let editMenuCommandSetAll = fragment.querySelector(
-      "#editMenuCommandSetAll"
-    );
-    editMenuCommandSetAll.addEventListener("commandupdate", function () {
-      goUpdateGlobalEditMenuItems();
-    });
+  let editMenuCommandSetAll = fragment.querySelector("#editMenuCommandSetAll");
+  editMenuCommandSetAll.addEventListener("commandupdate", function () {
+    goUpdateGlobalEditMenuItems();
+  });
 
-    let editMenuCommandSetUndo = fragment.querySelector(
-      "#editMenuCommandSetUndo"
-    );
-    editMenuCommandSetUndo.addEventListener("commandupdate", function () {
-      goUpdateUndoEditMenuItems();
-    });
+  let editMenuCommandSetUndo = fragment.querySelector(
+    "#editMenuCommandSetUndo"
+  );
+  editMenuCommandSetUndo.addEventListener("commandupdate", function () {
+    goUpdateUndoEditMenuItems();
+  });
 
-    let editMenuCommandSetPaste = fragment.querySelector(
-      "#editMenuCommandSetPaste"
-    );
-    editMenuCommandSetPaste.addEventListener("commandupdate", function () {
-      goUpdatePasteMenuItems();
-    });
+  let editMenuCommandSetPaste = fragment.querySelector(
+    "#editMenuCommandSetPaste"
+  );
+  editMenuCommandSetPaste.addEventListener("commandupdate", function () {
+    goUpdatePasteMenuItems();
+  });
 
-    fragment.firstElementChild.addEventListener("command", event => {
-      let commandID = event.target.id;
-      goDoCommand(commandID);
-    });
+  fragment.firstElementChild.addEventListener("command", event => {
+    let commandID = event.target.id;
+    goDoCommand(commandID);
+  });
 
-    container.appendChild(fragment);
-  },
-  { once: true }
-);
+  document.documentElement.appendChild(fragment);
+}
 
 /**
  * The context menu for HTML inputs and textareas in chrome documents, holding
