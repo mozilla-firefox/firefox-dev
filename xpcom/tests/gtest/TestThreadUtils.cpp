@@ -23,13 +23,6 @@ enum {
   TEST_CALL_NONVOID_ARG_NONVOID_RETURN,
   TEST_CALL_NONVOID_ARG_VOID_RETURN_EXPLICIT,
   TEST_CALL_NONVOID_ARG_NONVOID_RETURN_EXPLICIT,
-#ifdef HAVE_STDCALL
-  TEST_STDCALL_VOID_ARG_VOID_RETURN,
-  TEST_STDCALL_VOID_ARG_NONVOID_RETURN,
-  TEST_STDCALL_NONVOID_ARG_VOID_RETURN,
-  TEST_STDCALL_NONVOID_ARG_NONVOID_RETURN,
-  TEST_STDCALL_NONVOID_ARG_NONVOID_RETURN_EXPLICIT,
-#endif
   TEST_CALL_NEWTHREAD_SUICIDAL,
   MAX_TESTS
 };
@@ -100,31 +93,6 @@ class nsBar : public nsISupports {
       gRunnableExecuted[TEST_CALL_NONVOID_ARG_NONVOID_RETURN_EXPLICIT] = true;
     return NS_OK;
   }
-#ifdef HAVE_STDCALL
-  void __stdcall DoBar1std(void) {
-    gRunnableExecuted[TEST_STDCALL_VOID_ARG_VOID_RETURN] = true;
-  }
-  nsresult __stdcall DoBar2std(void) {
-    gRunnableExecuted[TEST_STDCALL_VOID_ARG_NONVOID_RETURN] = true;
-    return NS_OK;
-  }
-  void __stdcall DoBar3std(nsFoo* aFoo) {
-    aFoo->DoFoo(&gRunnableExecuted[TEST_STDCALL_NONVOID_ARG_VOID_RETURN]);
-  }
-  nsresult __stdcall DoBar4std(nsFoo* aFoo) {
-    return aFoo->DoFoo(
-        &gRunnableExecuted[TEST_STDCALL_NONVOID_ARG_NONVOID_RETURN]);
-  }
-  void __stdcall DoBar5std(nsFoo* aFoo) {
-    if (aFoo)
-      gRunnableExecuted[TEST_STDCALL_NONVOID_ARG_VOID_RETURN_EXPLICIT] = true;
-  }
-  nsresult __stdcall DoBar6std(char* aFoo) {
-    if (strlen(aFoo))
-      gRunnableExecuted[TEST_CALL_NONVOID_ARG_VOID_RETURN_EXPLICIT] = true;
-    return NS_OK;
-  }
-#endif
 };
 
 NS_IMPL_ISUPPORTS0(nsBar)
@@ -555,30 +523,6 @@ static void TestNewRunnableMethod(bool aNamed) {
             ? NewRunnableMethod<char*>("unused", bar, &nsBar::DoBar6, message)
             : NewRunnableMethod<char*>("nsBar::DoBar6", bar, &nsBar::DoBar6,
                                        message));
-#ifdef HAVE_STDCALL
-    NS_DispatchToMainThread(
-        aNamed ? NewRunnableMethod("unused", bar, &nsBar::DoBar1std)
-               : NewRunnableMethod(bar, &nsBar::DoBar1std));
-    NS_DispatchToMainThread(
-        aNamed ? NewRunnableMethod("unused", bar, &nsBar::DoBar2std)
-               : NewRunnableMethod(bar, &nsBar::DoBar2std));
-    NS_DispatchToMainThread(
-        aNamed ? NewRunnableMethod<RefPtr<nsFoo>>("unused", bar,
-                                                  &nsBar::DoBar3std, foo)
-               : NewRunnableMethod<RefPtr<nsFoo>>(bar, &nsBar::DoBar3std, foo));
-    NS_DispatchToMainThread(
-        aNamed ? NewRunnableMethod<RefPtr<nsFoo>>("unused", bar,
-                                                  &nsBar::DoBar4std, foo)
-               : NewRunnableMethod<RefPtr<nsFoo>>(bar, &nsBar::DoBar4std, foo));
-    NS_DispatchToMainThread(
-        aNamed ? NewRunnableMethod<nsFoo*>("unused", bar, &nsBar::DoBar5std,
-                                           rawFoo)
-               : NewRunnableMethod<nsFoo*>(bar, &nsBar::DoBar5std, rawFoo));
-    NS_DispatchToMainThread(
-        aNamed ? NewRunnableMethod<char*>("unused", bar, &nsBar::DoBar6std,
-                                          message)
-               : NewRunnableMethod<char*>(bar, &nsBar::DoBar6std, message));
-#endif
   }
 
   // Spin the event loop
