@@ -866,34 +866,6 @@ function updateFxaToolbarMenu(enable, isInitialUpdate = false) {
   }
 }
 
-function UpdateBackForwardCommands(aWebNavigation) {
-  var backCommand = document.getElementById("Browser:Back");
-  var forwardCommand = document.getElementById("Browser:Forward");
-
-  // Avoid setting attributes on commands if the value hasn't changed!
-  // Remember, guys, setting attributes on elements is expensive!  They
-  // get inherited into anonymous content, broadcast to other widgets, etc.!
-  // Don't do it if the value hasn't changed! - dwh
-
-  var backDisabled = backCommand.hasAttribute("disabled");
-  var forwardDisabled = forwardCommand.hasAttribute("disabled");
-  if (backDisabled == aWebNavigation.canGoBack) {
-    if (backDisabled) {
-      backCommand.removeAttribute("disabled");
-    } else {
-      backCommand.setAttribute("disabled", true);
-    }
-  }
-
-  if (forwardDisabled == aWebNavigation.canGoForward) {
-    if (forwardDisabled) {
-      forwardCommand.removeAttribute("disabled");
-    } else {
-      forwardCommand.setAttribute("disabled", true);
-    }
-  }
-}
-
 function updatePrintCommands(enabled) {
   var printCommand = document.getElementById("cmd_print");
   var printPreviewCommand = document.getElementById("cmd_printPreviewToggle");
@@ -1087,10 +1059,8 @@ const gSessionHistoryObserver = {
       return;
     }
 
-    var backCommand = document.getElementById("Browser:Back");
-    backCommand.setAttribute("disabled", "true");
-    var fwdCommand = document.getElementById("Browser:Forward");
-    fwdCommand.setAttribute("disabled", "true");
+    XULBrowserWindow.setBackDisabled(true);
+    XULBrowserWindow.setForwardDisabled(true);
 
     // Clear undo history of the URL bar
     gURLBar.editor.clearUndoRedo();
@@ -1977,6 +1947,25 @@ var XULBrowserWindow = {
     delete this.reloadCommand;
     return (this.reloadCommand = document.getElementById("Browser:Reload"));
   },
+  setBackDisabled(disabled) {
+    for (let id of ["Browser:Back", "Browser:BackOrBackDuplicate"]) {
+      document.getElementById(id).toggleAttribute("disabled", disabled);
+    }
+  },
+  setForwardDisabled(disabled) {
+    for (let id of ["Browser:Forward", "Browser:ForwardOrForwardDuplicate"]) {
+      document.getElementById(id).toggleAttribute("disabled", disabled);
+    }
+  },
+  setReloadDisabled(disabled) {
+    for (let id of [
+      "Browser:Reload",
+      "Browser:ReloadOrDuplicate",
+      "Browser:ReloadSkipCache",
+    ]) {
+      document.getElementById(id).toggleAttribute("disabled", disabled);
+    }
+  },
   get _elementsForTextBasedTypes() {
     delete this._elementsForTextBasedTypes;
     return (this._elementsForTextBasedTypes = [
@@ -2270,7 +2259,8 @@ var XULBrowserWindow = {
   onLocationChange(aWebProgress, aRequest, aLocationURI, aFlags, aIsSimulated) {
     var location = aLocationURI ? aLocationURI.spec : "";
 
-    UpdateBackForwardCommands(gBrowser.webNavigation);
+    this.setBackDisabled(!gBrowser.webNavigation.canGoBack);
+    this.setForwardDisabled(!gBrowser.webNavigation.canGoForward);
 
     Services.obs.notifyObservers(
       aWebProgress,
@@ -2300,20 +2290,16 @@ var XULBrowserWindow = {
     ) {
       gTrustPanelHandler.resetIconForNavigation(aLocationURI);
     }
-    if (
+    // Second condition is for new tabs, otherwise
+    // reload function is enabled until tab is refreshed.
+    let cantReload =
       (location == "about:blank" &&
         BrowserUIUtils.checkEmptyPageOrigin(gBrowser.selectedBrowser)) ||
       location == "" ||
       (location == "about:newtab" && !this.newTabPageEnabled) ||
       location == "chrome://browser/content/blanktab.html" ||
-      window.browsingContext.isDocumentPiP
-    ) {
-      // Second condition is for new tabs, otherwise
-      // reload function is enabled until tab is refreshed.
-      this.reloadCommand.setAttribute("disabled", "true");
-    } else {
-      this.reloadCommand.removeAttribute("disabled");
-    }
+      window.browsingContext.isDocumentPiP;
+    this.setReloadDisabled(cantReload);
 
     let isSessionRestore = !!(
       aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SESSION_STORE
@@ -3865,6 +3851,9 @@ var BrowserOffline = {
     var offlineLocked = Services.prefs.prefIsLocked("network.online");
     this._uiElement.toggleAttribute("disabled", !!offlineLocked);
     this._uiElement.toggleAttribute("checked", aOffline);
+    document
+      .getElementById("goOfflineMenuitem")
+      ?.toggleAttribute("checked", aOffline);
   },
 };
 

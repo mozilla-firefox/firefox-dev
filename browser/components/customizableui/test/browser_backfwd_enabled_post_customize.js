@@ -47,14 +47,12 @@ add_task(async function test_back_forward_buttons() {
   );
   await startCustomizing();
 
-  is(
-    backButton.getAttribute("disabled"),
-    "true",
+  ok(
+    backButton.hasAttribute("disabled"),
     "Back button should be disabled in customize mode"
   );
-  is(
-    forwardButton.getAttribute("disabled"),
-    "true",
+  ok(
+    forwardButton.hasAttribute("disabled"),
     "Forward button should be disabled in customize mode"
   );
 

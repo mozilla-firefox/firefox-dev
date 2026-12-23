@@ -424,12 +424,20 @@ var FullScreen = {
     // fullscreen menuitem, and menubars.
     let fullscreenCommand = document.getElementById("View:FullScreen");
     fullscreenCommand.toggleAttribute("checked", enterFS);
+    PanelMultiView.getViewNode(
+      document,
+      "appMenu-fullscreen-button2"
+    ).toggleAttribute("checked", enterFS);
 
     if (AppConstants.platform == "macosx") {
       // Make sure the menu items are adjusted.
       document.getElementById("enterFullScreenItem").hidden = enterFS;
       document.getElementById("exitFullScreenItem").hidden = !enterFS;
       this.shiftMacToolbarDown(0);
+    } else {
+      document
+        .getElementById("fullScreenItem")
+        .toggleAttribute("checked", enterFS);
     }
 
     let fstoggler = this.fullScreenToggler;

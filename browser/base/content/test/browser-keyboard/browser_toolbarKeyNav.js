@@ -117,7 +117,7 @@ function withNewBlankTab(taskFn) {
     // Therefore, explicitly disable the reload command.
     // We disable the command (rather than disabling the button directly) so the
     // button will be updated correctly for future page loads.
-    document.getElementById("Browser:Reload").setAttribute("disabled", "true");
+    XULBrowserWindow.setReloadDisabled(true);
     await taskFn();
   });
 }

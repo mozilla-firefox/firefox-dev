@@ -19,7 +19,6 @@
   "updateBookmarkToolbarVisibility",
   "gNavigatorBundle",
   "updateFxaToolbarMenu",
-  "UpdateBackForwardCommands",
   "updatePrintCommands",
   "SetClickAndHoldHandlers",
   "gClickAndHoldListenersOnElement",

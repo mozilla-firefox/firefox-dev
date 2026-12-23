@@ -487,9 +487,10 @@ var gBrowserInit = {
     }
 
     if (window.browsingContext.isDocumentPiP) {
-      for (const cmd of ["Browser:AddBookmarkAs", "Browser:Reload"]) {
-        document.getElementById(cmd).setAttribute("disabled", "true");
-      }
+      document
+        .getElementById("Browser:AddBookmarkAs")
+        .setAttribute("disabled", "true");
+      XULBrowserWindow.setReloadDisabled(true);
     }
 
     this._loadHandled = true;

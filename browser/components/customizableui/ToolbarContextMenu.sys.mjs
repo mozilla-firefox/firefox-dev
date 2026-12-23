@@ -197,8 +197,12 @@ export var ToolbarContextMenu = {
     if (aInsertPoint) {
       aInsertPoint.hidden = isVerticalTabStripMenu;
     }
-    document.getElementById("toolbar-context-customize").hidden =
-      isVerticalTabStripMenu;
+    let customizeItem = document.getElementById("toolbar-context-customize");
+    customizeItem.hidden = isVerticalTabStripMenu;
+    customizeItem.toggleAttribute(
+      "disabled",
+      document.getElementById("cmd_CustomizeToolbars").hasAttribute("disabled")
+    );
 
     if (!isVerticalTabStripMenu) {
       MozXULElement.insertFTLIfNeeded("browser/toolbarContextMenu.ftl");

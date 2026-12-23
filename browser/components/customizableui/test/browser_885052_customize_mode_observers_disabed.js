@@ -70,13 +70,13 @@ add_task(async function () {
     "wrapper-fullscreen-button"
   );
   ok(
-    fullscreenButtonWrapper.hasAttribute("itemobserves"),
-    "Observer should be moved to wrapper"
+    fullscreenButtonWrapper.hasAttribute("itemcommand"),
+    "Command should be moved to wrapper"
   );
   fullscreenButton = document.getElementById("fullscreen-button");
   ok(
-    !fullscreenButton.hasAttribute("observes"),
-    "Observer should be removed from button"
+    !fullscreenButton.hasAttribute("command"),
+    "Command should be removed from button"
   );
   ok(
     !fullscreenButton.checked,

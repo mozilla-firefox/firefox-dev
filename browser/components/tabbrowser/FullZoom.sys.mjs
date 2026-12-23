@@ -466,11 +466,10 @@ export class FullZoom {
       resetCmd.removeAttribute("disabled");
     }
 
-    let fullZoomCmd = this.document.getElementById("cmd_fullZoomToggle");
-    fullZoomCmd.toggleAttribute(
-      "checked",
-      !this.documentGlobal.ZoomManager.useFullZoom
-    );
+    let textZoom = !this.documentGlobal.ZoomManager.useFullZoom;
+    for (let id of ["cmd_fullZoomToggle", "toggle_zoom"]) {
+      this.document.getElementById(id).toggleAttribute("checked", textZoom);
+    }
   }
 
   // Setting & Pref Manipulation
