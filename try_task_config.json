@@ -1,0 +1,35 @@
+{
+    "parameters": {
+        "base_rev": "a05ab036b550f8363ea85944026437dd178abae0",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "tasks": [
+                "build-android-arm/debug",
+                "build-android-x86_64/opt",
+                "build-linux64/debug",
+                "build-macosx64/debug",
+                "build-win32/opt",
+                "build-win64/debug",
+                "test-android-em-14-x86_64/debug-geckoview-gtest-1proc",
+                "test-android-em-14-x86_64/opt-geckoview-gtest-1proc",
+                "test-linux2204-64-wayland/debug-gtest-1proc",
+                "test-linux2204-64-wayland/opt-gtest-1proc",
+                "test-linux2404-64-enterprise/opt-gtest-1proc",
+                "test-linux2404-64/debug-gtest-1proc",
+                "test-linux2404-64/opt-gtest-1proc",
+                "test-macosx1500-aarch64/debug-gtest-1proc",
+                "test-macosx1500-aarch64/opt-gtest-1proc",
+                "test-windows10-64-2009-qr/debug-gtest-1proc",
+                "test-windows10-64-2009-qr/opt-gtest-1proc",
+                "test-windows11-32-25h2/debug-gtest-1proc",
+                "test-windows11-32-25h2/opt-gtest-1proc",
+                "test-windows11-64-25h2/debug-gtest-1proc",
+                "test-windows11-64-25h2/opt-gtest-1proc"
+            ]
+        }
+    },
+    "version": 2
+}
