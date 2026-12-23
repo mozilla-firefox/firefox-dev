@@ -812,8 +812,6 @@ class CanvasRenderingContext2D : public nsICanvasRenderingContextInternal,
                       RefPtr<layers::PersistentBufferProvider>& aOutProvider,
                       ErrorResult& aError);
 
-  void RegisterAllocation();
-
   void SetInitialState();
 
   void SetErrorState();

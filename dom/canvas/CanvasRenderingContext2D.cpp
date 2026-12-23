@@ -107,7 +107,6 @@
 #include "nsIDocShell.h"
 #include "nsIFrame.h"
 #include "nsIInterfaceRequestorUtils.h"
-#include "nsIMemoryReporter.h"
 #include "nsImageRenderer.h"
 #include "nsLayoutUtils.h"
 #include "nsMathUtils.h"
@@ -148,9 +147,6 @@ namespace mozilla::dom {
 const Float SIGMA_MAX = 100;
 
 const size_t MAX_STYLE_STACK_SIZE = 1024;
-
-/* Memory reporter stuff */
-static Atomic<int64_t> gCanvasAzureMemoryUsed(0);
 
 static PredefinedColorSpace GetColorSpaceFromImageDataSettings(
     const ImageDataSettings& aSettings, PredefinedColorSpace aColorSpace) {
@@ -197,28 +193,6 @@ class MOZ_RAII AutoSaveRestore {
  private:
   RefPtr<CanvasRenderingContext2D> mCtx;
 };
-
-// This is KIND_OTHER because it's not always clear where in memory the pixels
-// of a canvas are stored.  Furthermore, this memory will be tracked by the
-// underlying surface implementations.  See bug 655638 for details.
-class Canvas2dPixelsReporter final : public nsIMemoryReporter {
-  ~Canvas2dPixelsReporter() = default;
-
- public:
-  NS_DECL_ISUPPORTS
-
-  NS_IMETHOD CollectReports(nsIHandleReportCallback* aHandleReport,
-                            nsISupports* aData, bool aAnonymize) override {
-    MOZ_COLLECT_REPORT("canvas-2d-pixels", KIND_OTHER, UNITS_BYTES,
-                       gCanvasAzureMemoryUsed,
-                       "Memory used by 2D canvases. Each canvas requires "
-                       "(width * height * 4) bytes.");
-
-    return NS_OK;
-  }
-};
-
-NS_IMPL_ISUPPORTS(Canvas2dPixelsReporter, nsIMemoryReporter)
 
 class CanvasConicGradient : public CanvasGradient {
  public:
@@ -1393,12 +1367,6 @@ void CanvasRenderingContext2D::ResetBitmap(bool aFreeBuffer) {
     mCanvasElement->InvalidateCanvas();
   }
 
-  // only do this for non-docshell created contexts,
-  // since those are the ones that we created a surface for
-  if (mTarget && IsTargetValid() && !mDocShell) {
-    gCanvasAzureMemoryUsed -= mWidth * mHeight * 4;
-  }
-
   bool forceReset = true;
   ReturnTarget(forceReset);
   mTarget = nullptr;
@@ -1899,7 +1867,6 @@ bool CanvasRenderingContext2D::EnsureTarget(ErrorResult& aError,
   mBufferNeedsClear = false;
   mTargetNeedsClipsAndTransforms = false;
 
-  RegisterAllocation();
   AddZoneWaitingForGC();
 
   RestoreClipsAndTransformToTarget();
@@ -1944,26 +1911,11 @@ void CanvasRenderingContext2D::SetInitialState() {
 void CanvasRenderingContext2D::SetErrorState() {
   EnsureErrorTarget();
 
-  if (mTarget && mTarget != sErrorTarget.get()) {
-    gCanvasAzureMemoryUsed -= mWidth * mHeight * 4;
-  }
-
   mTarget = sErrorTarget.get();
   mBufferProvider = nullptr;
 
   // clear transforms, clips, etc.
   SetInitialState();
-}
-
-void CanvasRenderingContext2D::RegisterAllocation() {
-  // XXX - It would make more sense to track the allocation in
-  // PeristentBufferProvider, rather than here.
-  static bool registered = false;
-  // FIXME: Disable the reporter for now, see bug 1241865
-  if (!registered && false) {
-    registered = true;
-    RegisterStrongMemoryReporter(MakeAndAddRef<Canvas2dPixelsReporter>());
-  }
 }
 
 void CanvasRenderingContext2D::AddZoneWaitingForGC() {
