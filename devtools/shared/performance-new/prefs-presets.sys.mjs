@@ -77,6 +77,7 @@ export const presets = {
       "stackwalk",
       "java",
       "processcpu",
+      "ipcmessages",
       "memory",
     ],
     threads: [
@@ -138,7 +139,14 @@ export const presets = {
   graphics: {
     entries: 128 * 1024 * 1024,
     interval: 1,
-    features: ["stackwalk", "js", "java", "processcpu", "memory"],
+    features: [
+      "stackwalk",
+      "js",
+      "java",
+      "processcpu",
+      "ipcmessages",
+      "memory",
+    ],
     threads: [
       "GeckoMain",
       "Compositor",
@@ -175,6 +183,7 @@ export const presets = {
       "audiocallbacktracing",
       "ipcmessages",
       "processcpu",
+      "java",
       "memory",
     ],
     threads: [
@@ -251,6 +260,7 @@ export const presets = {
       "java",
       "processcpu",
       "bandwidth",
+      "ipcmessages",
       "memory",
     ],
     threads: [
@@ -284,10 +294,10 @@ export const presets = {
       "screenshots",
       "js",
       "stackwalk",
-      "cpu",
       "java",
       "processcpu",
       "bandwidth",
+      "ipcmessages",
       "memory",
     ],
     threads: [
@@ -323,7 +333,6 @@ export const presets = {
     entries: 128 * 1024 * 1024,
     interval: 10,
     features: [
-      "screenshots",
       "js",
       "stackwalk",
       "processcpu",
@@ -332,7 +341,6 @@ export const presets = {
       "markersallthreads",
       "power",
       "bandwidth",
-      "memory",
     ],
     threads: ["GeckoMain", "Renderer"],
     duration: 0,
