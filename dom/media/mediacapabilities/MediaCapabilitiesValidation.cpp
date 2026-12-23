@@ -540,11 +540,9 @@ static bool ValidateMatchingCodecColorSpace(
     // fall through to the permissive default at the end of this function.
     //
     // Try parsing with AV1 decoder
-#ifdef MOZ_AV1
     if (!parsed && AOMDecoder::SetVideoInfo(&vi, codec)) {
       parsed = true;
     }
-#endif
     // Try parsing with VPX decoder (VP8, VP9)
     if (!parsed && VPXDecoder::SetVideoInfo(&vi, codec)) {
       parsed = true;

@@ -1196,6 +1196,12 @@ bool AOMDecoder::SetVideoInfo(VideoInfo* aDestInfo, const nsAString& aCodec) {
     info->mImage = aDestInfo->mImage;
   }
 
+  aDestInfo->mColorPrimaries =
+      gfxUtils::CicpToColorPrimaries(info->mColorSpace.mPrimaries, sPDMLog);
+  aDestInfo->mTransferFunction =
+      gfxUtils::CicpToTransferFunction(info->mColorSpace.mTransfer);
+  aDestInfo->mColorDepth = info->ColorDepth();
+
   RefPtr<MediaByteBuffer> extraData = new MediaByteBuffer();
   bool hasSeqHdr;
   WriteAV1CBox(info.value(), extraData, hasSeqHdr);
