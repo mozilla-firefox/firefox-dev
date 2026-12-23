@@ -27,10 +27,6 @@
 #  include <getopt.h>
 #endif
 
-#ifdef SUNOS4
-#  include "sunos4.h"
-#endif
-
 #ifdef NEXTSTEP
 #  include <bsd/libc.h>
 #endif
@@ -39,19 +35,9 @@
 #  include <unix.h>
 #endif
 
-#ifdef NEED_S_ISLNK
-#  if !defined(S_ISLNK) && defined(S_IFLNK)
-#    define S_ISLNK(a) (((a) & S_IFMT) == S_IFLNK)
-#  endif
-#endif
-
 #ifndef _DIRECTORY_SEPARATOR
 #  define _DIRECTORY_SEPARATOR "/"
 #endif /* _DIRECTORY_SEPARATOR */
-
-#ifdef NEED_FCHMOD_PROTO
-extern int fchmod(int fildes, mode_t mode);
-#endif
 
 static void usage(void) {
   fprintf(stderr,
@@ -287,31 +273,11 @@ int main(int argc, char** argv) {
   if (onlydir) return 0;
 
   if (!cwd) {
-#ifndef NEEDS_GETCWD
-#  ifndef GETCWD_CANT_MALLOC
     cwd = getcwd(0, PATH_MAX);
-#  else
-    cwd = malloc(PATH_MAX + 1);
-    cwd = getcwd(cwd, PATH_MAX);
-#  endif
-#else
-    cwd = malloc(PATH_MAX + 1);
-    cwd = getwd(cwd);
-#endif
   }
 
   xchdir(todir);
-#ifndef NEEDS_GETCWD
-#  ifndef GETCWD_CANT_MALLOC
   todir = getcwd(0, PATH_MAX);
-#  else
-  todir = malloc(PATH_MAX + 1);
-  todir = getcwd(todir, PATH_MAX);
-#  endif
-#else
-  todir = malloc(PATH_MAX + 1);
-  todir = getwd(todir);
-#endif
   xchdir(cwd);
   tdlen = strlen(todir);
 
