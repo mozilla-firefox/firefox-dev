@@ -21747,6 +21747,13 @@
   mirror: always
 #endif
 
+# Whether to associate our windows with a GtkApplication, which exports actions
+# (like quitting) to the desktop over D-Bus.
+- name: widget.gtk.application.enabled
+  type: bool
+  value: true
+  mirror: once
+
 # Whether native GTK global menubar support is enabled.
 # Disabled because there are some minor bugs and it needs deeper integration
 # with the front-end.

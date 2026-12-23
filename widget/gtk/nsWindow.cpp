@@ -95,6 +95,7 @@
 #include "nsGtkCursors.h"
 #include "nsGtkKeyUtils.h"
 #include "nsGtkUtils.h"
+#include "nsIAppStartup.h"
 #include "nsIFile.h"
 #include "nsIInterfaceRequestorUtils.h"
 #include "nsINode.h"
@@ -4094,6 +4095,40 @@ void nsWindow::ConfigureToplevelWindow() {
   ConfigureToplevelWindowNative();
 }
 
+static void QuitActivated(GSimpleAction*, GVariant*, gpointer) {
+  if (nsCOMPtr<nsIAppStartup> appStartup = components::AppStartup::Service()) {
+    appStartup->Quit(nsIAppStartup::eAttemptQuit, 0);
+  }
+}
+
+// Gets an application that's never ran and only exports our actions over D-Bus.
+static GtkApplication* GetGtkApplication() {
+  static GtkApplication* sApplication = []() -> GtkApplication* {
+    if (!StaticPrefs::widget_gtk_application_enabled_AtStartup()) {
+      return nullptr;
+    }
+    // G_APPLICATION_NON_UNIQUE avoids interfering with remoting.
+    GtkApplication* app =
+        gtk_application_new(nullptr, G_APPLICATION_NON_UNIQUE);
+    static constexpr GActionEntry kEntries[] = {
+        {"quit", QuitActivated, nullptr, nullptr, nullptr, {0, 0, 0}}};
+    g_action_map_add_action_entries(G_ACTION_MAP(app), kEntries,
+                                    std::size(kEntries), nullptr);
+    GUniquePtr<GError> error;
+    if (!g_application_register(G_APPLICATION(app), nullptr,
+                                getter_Transfers(error))) {
+      NS_WARNING(nsPrintfCString("Failed to register the GtkApplication: %s",
+                                 error->message)
+                     .get());
+      g_object_unref(app);
+      return nullptr;
+    }
+    // Intentionally leaked.
+    return app;
+  }();
+  return sApplication;
+}
+
 nsresult nsWindow::Create(nsIWidget* aParent, const LayoutDeviceIntRect& aRect,
                           const widget::InitData& aInitData) {
   MOZ_DIAGNOSTIC_ASSERT(aInitData.mWindowType != WindowType::Invisible);
@@ -4139,16 +4174,11 @@ nsresult nsWindow::Create(nsIWidget* aParent, const LayoutDeviceIntRect& aRect,
   mIsAlert = aInitData.mIsAlert;
   mIsDragPopup = aInitData.mIsDragPopup;
 
-  // For popups, use the standard GtkWindowType GTK_WINDOW_POPUP,
-  // which will use a Window with the override-redirect attribute
-  // (for temporary windows).
-  // For Wayland we have to always use GTK_WINDOW_POPUP to control
-  // popup window position.
-  GtkWindowType type = GTK_WINDOW_TOPLEVEL;
-  if (mWindowType == WindowType::Popup) {
-    type = GTK_WINDOW_POPUP;
+  const bool isToplevel = mWindowType != WindowType::Popup;
+  mShell = gtk_window_new(isToplevel ? GTK_WINDOW_TOPLEVEL : GTK_WINDOW_POPUP);
+  if (isToplevel) {
+    gtk_window_set_application(GTK_WINDOW(mShell), GetGtkApplication());
   }
-  mShell = gtk_window_new(type);
 
   // It is important that this happens before the realize() call below, so that
   // we don't get bogus CSD margins on Wayland, see bug 1794577.
