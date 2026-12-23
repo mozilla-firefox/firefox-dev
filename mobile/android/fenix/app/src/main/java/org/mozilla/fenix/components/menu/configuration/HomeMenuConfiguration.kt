@@ -52,7 +52,8 @@ object HomeMenuConfiguration {
      * @param customizedSectionsInfo The items of each browser menu section chosen by the user, keyed by section id. The
      *   Extensions section is left out when Extensions is not shown in the browser Tools section. The Accounts and
      *   settings section follows the order and visibility of the items in the browser menu, with Customize homepage
-     *   kept directly above Settings.
+     *   kept directly above Settings. The Libraries section follows the order and visibility of the items in the
+     *   browser menu.
      */
     fun sections(
         customizationInfo: CustomizedMenuInfo? = null,
@@ -62,7 +63,11 @@ object HomeMenuConfiguration {
             defaultSections()
                 .filterNot { it.id == EXTENSIONS_GROUP_ID && !isExtensionsShownInBrowserMenu(customizedSectionsInfo) }
                 .map {
-                    if (it.id == ACCOUNTS_AND_SETTINGS_GROUP_ID) it.withBrowserMenuItems(customizedSectionsInfo) else it
+                    when (it.id) {
+                        ACCOUNTS_AND_SETTINGS_GROUP_ID -> it.withBrowserMenuItems(customizedSectionsInfo)
+                        LIBRARY_GROUP_ID -> it.withBrowserLibraryItems(customizedSectionsInfo)
+                        else -> it
+                    }
                 }
         if (customizationInfo == null) return shownSections
 
@@ -107,6 +112,16 @@ object HomeMenuConfiguration {
         return copy(
             items = customizedItems.flatMap { if (it == Settings) listOf(CustomizeHomepage, it) else listOf(it) }
         )
+    }
+
+    /** This section with the order and visibility of its items in the browser menu. */
+    private fun MenuSectionConfiguration.withBrowserLibraryItems(
+        customizedSectionsInfo: Map<String, CustomizedSectionInfo>
+    ): MenuSectionConfiguration {
+        val sectionInfo = customizedSectionsInfo[BrowserMenuConfiguration.LIBRARY_GROUP_ID] ?: return this
+
+        val browserItems = items.associateBy { it.id }
+        return copy(items = sectionInfo.items.mapNotNull { browserItems[it.id] })
     }
 
     /** Whether Extensions is shown in the Tools section of the browser menu. */
