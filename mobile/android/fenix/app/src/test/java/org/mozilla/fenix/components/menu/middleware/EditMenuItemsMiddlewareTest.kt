@@ -43,6 +43,7 @@ import org.mozilla.fenix.components.menu.MenuHost
 import org.mozilla.fenix.components.menu.MenuItemProvider
 import org.mozilla.fenix.components.menu.MenuItemsRegistry
 import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration
+import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration.LIBRARY_GROUP_ID
 import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration.TOOLS_GROUP_ID
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem
 import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.DesktopSite
@@ -110,6 +111,21 @@ class EditMenuItemsMiddlewareTest {
             assertEquals(emptyList(), it.hiddenItems)
         }
     }
+
+    @Test
+    fun `GIVEN the library section and nothing saved WHEN the screen is shown THEN show its default items with none hidden`() =
+        runTest {
+            createStore(sectionsCustomization = MutableStateFlow(emptyMap()), sectionId = LIBRARY_GROUP_ID)
+            runCurrent()
+
+            captureActions.assertLastAction(Update::class) {
+                assertEquals(
+                    listOf("history", "bookmarks", "downloads", "passwords"),
+                    it.items.map { item -> item.id },
+                )
+                assertEquals(emptyList(), it.hiddenItems)
+            }
+        }
 
     @Test
     fun `GIVEN the customization was not read yet WHEN the screen is shown THEN show the items only after reading it`() =
@@ -318,21 +334,24 @@ class EditMenuItemsMiddlewareTest {
 
     private fun itemOf(id: String): MenuItem = StandardMenuItem(title = MenuItemTitle(Text.String(id)))
 
+    private fun registryOf(sectionId: String, providedItemIds: Set<String>?) =
+        MenuItemsRegistry(
+            configuration = BrowserMenuConfiguration.allSections().filter { it.id == sectionId },
+            resolver = { item ->
+                val isProvided = providedItemIds == null || item.id in providedItemIds
+                FakeMenuItemProvider(if (isProvided) listOf(itemOf(item.id)) else emptyList())
+            },
+        )
+
     // The customization is read on a scope that runTest cancels at the end of each test.
     private fun TestScope.createStore(
         sectionsCustomization: MutableStateFlow<Map<String, CustomizedSectionInfo>?>,
         providedItemIds: Set<String>? = null,
         isCustomizeMenuBannerEnabled: Boolean = true,
+        sectionId: String = TOOLS_GROUP_ID,
+        registry: MenuItemsRegistry = registryOf(sectionId, providedItemIds),
     ): CustomizableMenuItemsStore {
         every { repository.customizedSectionsInfo } returns sectionsCustomization
-        val registry =
-            MenuItemsRegistry(
-                configuration = BrowserMenuConfiguration.allSections().filter { it.id == TOOLS_GROUP_ID },
-                resolver = { item ->
-                    val isProvided = providedItemIds == null || item.id in providedItemIds
-                    FakeMenuItemProvider(if (isProvided) listOf(itemOf(item.id)) else emptyList())
-                },
-            )
 
         return CustomizableMenuItemsStore(
             middleware =
@@ -341,7 +360,7 @@ class EditMenuItemsMiddlewareTest {
                     EditMenuItemsMiddleware(
                         repository = repository,
                         registry = registry,
-                        sectionId = TOOLS_GROUP_ID,
+                        sectionId = sectionId,
                         scope = backgroundScope,
                         appStore = appStore,
                         cannotMoveAsSubItemMessage = cannotMoveAsSubItemMessage,

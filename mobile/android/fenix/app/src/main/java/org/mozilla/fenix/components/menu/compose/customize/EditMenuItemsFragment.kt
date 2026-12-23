@@ -16,6 +16,7 @@ import androidx.navigation.fragment.navArgs
 import mozilla.components.compose.menu.store.CustomizableMenuItemsAction.BackPressed
 import mozilla.components.compose.menu.store.CustomizableMenuItemsState
 import mozilla.components.compose.menu.store.CustomizableMenuItemsStore
+import mozilla.components.compose.menu.ui.customize.EditMenuGridItemsContent
 import mozilla.components.compose.menu.ui.customize.EditMenuItemsContent
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
 import mozilla.components.support.base.feature.UserInteractionHandler
@@ -23,6 +24,7 @@ import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.menu.MenuItemsRegistry
 import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration
+import org.mozilla.fenix.components.menu.configuration.MenuPresentationMode
 import org.mozilla.fenix.components.menu.middleware.EditMenuItemsMiddleware
 import org.mozilla.fenix.components.menu.middleware.EditMenuItemsNavigationMiddleware
 import org.mozilla.fenix.components.menu.middleware.EditMenuItemsTelemetryMiddleware
@@ -73,8 +75,13 @@ class EditMenuItemsFragment : Fragment(), UserInteractionHandler, SystemInsetsPa
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View = content {
+        val section = BrowserMenuConfiguration.allSections().first { it.id == args.sectionId }
         FirefoxTheme {
-            EditMenuItemsContent(store = store)
+            if (section.presentationMode == MenuPresentationMode.Grid) {
+                EditMenuGridItemsContent(store = store, showTitles = section.showTitles)
+            } else {
+                EditMenuItemsContent(store = store)
+            }
         }
     }
 
