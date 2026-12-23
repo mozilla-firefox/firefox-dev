@@ -795,7 +795,6 @@ STATIC_ATOMS = [
     Atom("nw", "nw"),
     Atom("object", "object"),
     Atom("objectType", "object-type"),
-    Atom("observes", "observes"),
     Atom("odd", "odd"),
     Atom("OFF", "OFF"),
     Atom("ol", "ol"),

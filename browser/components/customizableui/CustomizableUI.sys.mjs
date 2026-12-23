@@ -7118,7 +7118,6 @@ export var CustomizableUI = {
       "key",
       "disabled",
       "command",
-      "observes",
       "hidden",
       "class",
       "origin",

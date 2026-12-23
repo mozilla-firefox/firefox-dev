@@ -70,7 +70,7 @@ In order to uniquely identify a visual element a set of heuristics are used:
 2. If the DOM element has an ID set then that is used.
 3. If the DOM element's class contains one of `bookmark-item`,
    `tab-icon-sound` or `tab-close-button` then that is used.
-4. If the DOM element has a `preference` `key`, `command`, `observes` or
+4. If the DOM element has a `preference` `key`, `command` or
    `data-l10n-id` attribute then that is used.
 5. If there is still no identifier then this is repeated for the DOM element's
    parent element.

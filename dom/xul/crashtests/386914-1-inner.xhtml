@@ -1,6 +1,6 @@
 <window xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul" id="a">
 
-<box id="b" observes="a"/>
+<box id="b" command="a"/>
 
 <html:script xmlns:html="http://www.w3.org/1999/xhtml">
 document.getElementById('b').addEventListener('DOMAttrModified', function(e) {document.removeChild(document.documentElement);}, true);

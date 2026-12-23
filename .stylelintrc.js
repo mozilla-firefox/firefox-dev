@@ -183,7 +183,7 @@ module.exports = {
           "menuseparator",
           "notification",
           "notificationbox",
-          "observes",
+          // "observes",
           // overlay
           // page
           "panel",

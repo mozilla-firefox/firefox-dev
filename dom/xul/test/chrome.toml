@@ -16,12 +16,6 @@ support-files = [
 
 ["test_bug403868.xhtml"]
 
-["test_bug418216.xhtml"]
-
-["test_bug445177.xhtml"]
-
-["test_bug468176.xhtml"]
-
 ["test_bug583948.xhtml"]
 
 ["test_bug749367.xhtml"]

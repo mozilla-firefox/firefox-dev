@@ -676,18 +676,11 @@ void nsXULElement::BeforeSetAttr(int32_t aNamespaceID, nsAtom* aName,
     if (aName == nsGkAtoms::accesskey || aName == nsGkAtoms::control ||
         aName == nsGkAtoms::value) {
       RegUnRegAccessKey(false);
-    } else if ((aName == nsGkAtoms::command || aName == nsGkAtoms::observes) &&
-               IsInUncomposedDoc()) {
+    } else if (aName == nsGkAtoms::command && IsInUncomposedDoc()) {
       //         XXX sXBL/XBL2 issue! Owner or current document?
-      // XXX Why does this not also remove broadcast listeners if the
-      // "element" attribute was changed on an <observer>?
-      nsAutoString oldValue;
-      GetAttr(nsGkAtoms::observes, oldValue);
-      if (oldValue.IsEmpty()) {
-        GetAttr(nsGkAtoms::command, oldValue);
-      }
       Document* doc = GetUncomposedDoc();
-      if (!oldValue.IsEmpty() && doc->HasXULBroadcastManager()) {
+      if (HasNonEmptyAttr(nsGkAtoms::command) &&
+          doc->HasXULBroadcastManager()) {
         RefPtr<XULBroadcastManager> broadcastManager =
             doc->GetXULBroadcastManager();
         broadcastManager->RemoveListener(this);

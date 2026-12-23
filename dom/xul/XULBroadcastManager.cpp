@@ -22,12 +22,10 @@ struct nsAttrNameInfo {
 };
 
 static bool CanBroadcast(int32_t aNameSpaceID, nsAtom* aAttribute) {
-  // Don't push changes to the |id|, |persist|, |command| or
-  // |observes| attribute.
+  // Don't push changes to the |id|, |persist| or |command| attribute.
   if (aNameSpaceID == kNameSpaceID_None) {
     if ((aAttribute == nsGkAtoms::id) || (aAttribute == nsGkAtoms::persist) ||
-        (aAttribute == nsGkAtoms::command) ||
-        (aAttribute == nsGkAtoms::observes)) {
+        (aAttribute == nsGkAtoms::command)) {
       return false;
     }
   }
@@ -39,20 +37,18 @@ static LazyLogModule sXULBroadCastManager("XULBroadcastManager");
 
 class XULBroadcastManager::nsDelayedBroadcastUpdate {
  public:
-  nsDelayedBroadcastUpdate(Element* aBroadcaster, Element* aListener,
-                           const nsAString& aAttr)
+  nsDelayedBroadcastUpdate(Element* aBroadcaster, Element* aListener)
       : mBroadcaster(aBroadcaster),
         mListener(aListener),
-        mAttr(aAttr),
         mSetAttr(false),
         mNeedsAttrChange(false) {}
 
   nsDelayedBroadcastUpdate(Element* aBroadcaster, Element* aListener,
-                           nsAtom* aAttrName, const nsAString& aAttr,
+                           nsAtom* aAttrName, const nsAString& aValue,
                            bool aSetAttr, bool aNeedsAttrChange)
       : mBroadcaster(aBroadcaster),
         mListener(aListener),
-        mAttr(aAttr),
+        mValue(aValue),
         mAttrName(aAttrName),
         mSetAttr(aSetAttr),
         mNeedsAttrChange(aNeedsAttrChange) {}
@@ -62,9 +58,7 @@ class XULBroadcastManager::nsDelayedBroadcastUpdate {
 
   RefPtr<Element> mBroadcaster;
   RefPtr<Element> mListener;
-  // Note if mAttrName isn't used, this is the name of the attr, otherwise
-  // this is the value of the attribute.
-  nsString mAttr;
+  nsString mValue;
   RefPtr<nsAtom> mAttrName;
   bool mSetAttr;
   bool mNeedsAttrChange;
@@ -81,12 +75,6 @@ class XULBroadcastManager::nsDelayedBroadcastUpdate {
 
 /* static */
 bool XULBroadcastManager::MayNeedListener(const Element& aElement) {
-  if (aElement.NodeInfo()->Equals(nsGkAtoms::observes, kNameSpaceID_XUL)) {
-    return true;
-  }
-  if (aElement.HasAttr(nsGkAtoms::observes)) {
-    return true;
-  }
   if (aElement.HasAttr(nsGkAtoms::command) &&
       !(aElement.NodeInfo()->Equals(nsGkAtoms::menuitem, kNameSpaceID_XUL) ||
         aElement.NodeInfo()->Equals(nsGkAtoms::key, kNameSpaceID_XUL))) {
@@ -105,58 +93,42 @@ XULBroadcastManager::~XULBroadcastManager() = default;
 void XULBroadcastManager::DropDocumentReference(void) { mDocument = nullptr; }
 
 void XULBroadcastManager::SynchronizeBroadcastListener(Element* aBroadcaster,
-                                                       Element* aListener,
-                                                       const nsAString& aAttr) {
+                                                       Element* aListener) {
   if (!nsContentUtils::IsSafeToRunScript()) {
-    mDelayedBroadcasters.EmplaceBack(aBroadcaster, aListener, aAttr);
+    mDelayedBroadcasters.EmplaceBack(aBroadcaster, aListener);
     MaybeBroadcast();
     return;
   }
   bool notify = mHandlingDelayedBroadcasters;
 
-  if (aAttr.EqualsLiteral("*")) {
-    uint32_t count = aBroadcaster->GetAttrCount();
-    nsTArray<nsAttrNameInfo> attributes(count);
-    for (uint32_t i = 0; i < count; ++i) {
-      const nsAttrName* attrName = aBroadcaster->GetAttrNameAt(i);
-      int32_t nameSpaceID = attrName->NamespaceID();
-      nsAtom* name = attrName->LocalName();
+  uint32_t count = aBroadcaster->GetAttrCount();
+  nsTArray<nsAttrNameInfo> attributes(count);
+  for (uint32_t i = 0; i < count; ++i) {
+    const nsAttrName* attrName = aBroadcaster->GetAttrNameAt(i);
+    int32_t nameSpaceID = attrName->NamespaceID();
+    nsAtom* name = attrName->LocalName();
 
-      // _Don't_ push the |id|, |ref|, or |persist| attribute's value!
-      if (!CanBroadcast(nameSpaceID, name)) continue;
+    // _Don't_ push the |id|, |ref|, or |persist| attribute's value!
+    if (!CanBroadcast(nameSpaceID, name)) continue;
 
-      attributes.AppendElement(
-          nsAttrNameInfo(nameSpaceID, name, attrName->GetPrefix()));
-    }
+    attributes.AppendElement(
+        nsAttrNameInfo(nameSpaceID, name, attrName->GetPrefix()));
+  }
 
-    count = attributes.Length();
-    while (count-- > 0) {
-      int32_t nameSpaceID = attributes[count].mNamespaceID;
-      nsAtom* name = attributes[count].mName;
-      nsAutoString value;
-      if (aBroadcaster->GetAttr(nameSpaceID, name, value)) {
-        aListener->SetAttr(nameSpaceID, name, attributes[count].mPrefix, value,
-                           notify, IsKnownNewAttr::No);
-      }
-    }
-  } else {
-    // Find out if the attribute is even present at all.
-    RefPtr<nsAtom> name = NS_Atomize(aAttr);
-
+  count = attributes.Length();
+  while (count-- > 0) {
+    int32_t nameSpaceID = attributes[count].mNamespaceID;
+    nsAtom* name = attributes[count].mName;
     nsAutoString value;
-    if (aBroadcaster->GetAttr(name, value)) {
-      aListener->SetAttr(kNameSpaceID_None, name, value, notify,
-                         IsKnownNewAttr::No);
-    } else {
-      aListener->UnsetAttr(kNameSpaceID_None, name, notify);
+    if (aBroadcaster->GetAttr(nameSpaceID, name, value)) {
+      aListener->SetAttr(nameSpaceID, name, attributes[count].mPrefix, value,
+                         notify, IsKnownNewAttr::No);
     }
   }
 }
 
 void XULBroadcastManager::AddListenerFor(Element& aBroadcaster,
-                                         Element& aListener,
-                                         const nsAString& aAttr,
-                                         ErrorResult& aRv) {
+                                         Element& aListener, ErrorResult& aRv) {
   if (!mDocument) {
     aRv.Throw(NS_ERROR_FAILURE);
     return;
@@ -179,34 +151,25 @@ void XULBroadcastManager::AddListenerFor(Element& aBroadcaster,
   auto& entry = mBroadcasterMap.LookupOrInsert(&aBroadcaster);
 
   // Only add the listener if it's not there already!
-  RefPtr<nsAtom> attr = NS_Atomize(aAttr);
-
   for (size_t i = entry.Length() - 1; i != (size_t)-1; --i) {
-    BroadcastListener& bl = entry[i];
-    nsCOMPtr<Element> blListener = do_QueryReferent(bl.mListener);
-
-    if (blListener == &aListener && bl.mAttribute == attr) return;
+    nsCOMPtr<Element> listener = do_QueryReferent(entry[i]);
+    if (listener == &aListener) {
+      return;
+    }
   }
 
-  entry.AppendElement(BroadcastListener{
-      .mListener = do_GetWeakReference(&aListener),
-      .mAttribute = attr,
-  });
+  entry.AppendElement(do_GetWeakReference(&aListener));
 
-  SynchronizeBroadcastListener(&aBroadcaster, &aListener, aAttr);
+  SynchronizeBroadcastListener(&aBroadcaster, &aListener);
 }
 
 void XULBroadcastManager::RemoveListenerFor(Element& aBroadcaster,
-                                            Element& aListener,
-                                            const nsAString& aAttr) {
+                                            Element& aListener) {
   auto entry = mBroadcasterMap.Lookup(&aBroadcaster);
   if (entry) {
-    RefPtr<nsAtom> attr = NS_Atomize(aAttr);
     for (size_t i = entry->Length() - 1; i != (size_t)-1; --i) {
-      BroadcastListener& bl = entry->ElementAt(i);
-      nsCOMPtr<Element> blListener = do_QueryReferent(bl.mListener);
-
-      if (blListener == &aListener && bl.mAttribute == attr) {
+      nsCOMPtr<Element> listener = do_QueryReferent(entry->ElementAt(i));
+      if (listener == &aListener) {
         entry->RemoveElementAt(i);
 
         if (entry->IsEmpty()) {
@@ -237,36 +200,31 @@ void XULBroadcastManager::AttributeChanged(Element* aElement,
       bool attrSet = aElement->GetAttr(aAttribute, value);
 
       for (size_t i = entry->Length() - 1; i != (size_t)-1; --i) {
-        BroadcastListener& bl = entry->ElementAt(i);
-        if ((bl.mAttribute == aAttribute) ||
-            (bl.mAttribute == nsGkAtoms::_asterisk)) {
-          nsCOMPtr<Element> listenerEl = do_QueryReferent(bl.mListener);
-          if (listenerEl) {
-            nsAutoString currentValue;
-            bool hasAttr = listenerEl->GetAttr(aAttribute, currentValue);
-            // We need to update listener only if we're
-            // (1) removing an existing attribute,
-            // (2) adding a new attribute or
-            // (3) changing the value of an attribute.
-            bool needsAttrChange =
-                attrSet != hasAttr || !value.Equals(currentValue);
-            nsDelayedBroadcastUpdate delayedUpdate(aElement, listenerEl,
-                                                   aAttribute, value, attrSet,
-                                                   needsAttrChange);
+        nsCOMPtr<Element> listenerEl = do_QueryReferent(entry->ElementAt(i));
+        if (listenerEl) {
+          nsAutoString currentValue;
+          bool hasAttr = listenerEl->GetAttr(aAttribute, currentValue);
+          // We need to update listener only if we're
+          // (1) removing an existing attribute,
+          // (2) adding a new attribute or
+          // (3) changing the value of an attribute.
+          bool needsAttrChange =
+              attrSet != hasAttr || !value.Equals(currentValue);
+          nsDelayedBroadcastUpdate delayedUpdate(aElement, listenerEl,
+                                                 aAttribute, value, attrSet,
+                                                 needsAttrChange);
 
-            size_t index = mDelayedAttrChangeBroadcasts.IndexOf(
-                delayedUpdate, 0, nsDelayedBroadcastUpdate::Comparator());
-            if (index != mDelayedAttrChangeBroadcasts.NoIndex) {
-              if (mHandlingDelayedAttrChange) {
-                NS_WARNING("Broadcasting loop!");
-                continue;
-              }
-              mDelayedAttrChangeBroadcasts.RemoveElementAt(index);
+          size_t index = mDelayedAttrChangeBroadcasts.IndexOf(
+              delayedUpdate, 0, nsDelayedBroadcastUpdate::Comparator());
+          if (index != mDelayedAttrChangeBroadcasts.NoIndex) {
+            if (mHandlingDelayedAttrChange) {
+              NS_WARNING("Broadcasting loop!");
+              continue;
             }
-
-            mDelayedAttrChangeBroadcasts.AppendElement(
-                std::move(delayedUpdate));
+            mDelayedAttrChangeBroadcasts.RemoveElementAt(index);
           }
+
+          mDelayedAttrChangeBroadcasts.AppendElement(std::move(delayedUpdate));
         }
       }
     }
@@ -292,7 +250,7 @@ void XULBroadcastManager::MaybeBroadcast() {
         RefPtr<nsAtom> attrName = mDelayedAttrChangeBroadcasts[i].mAttrName;
         RefPtr<Element> listener = mDelayedAttrChangeBroadcasts[i].mListener;
         if (mDelayedAttrChangeBroadcasts[i].mNeedsAttrChange) {
-          const nsString& value = mDelayedAttrChangeBroadcasts[i].mAttr;
+          const nsString& value = mDelayedAttrChangeBroadcasts[i].mValue;
           if (mDelayedAttrChangeBroadcasts[i].mSetAttr) {
             listener->SetAttr(kNameSpaceID_None, attrName, value, true,
                               IsKnownNewAttr::No);
@@ -313,8 +271,7 @@ void XULBroadcastManager::MaybeBroadcast() {
           std::move(mDelayedBroadcasters);
       for (uint32_t i = 0; i < length; ++i) {
         SynchronizeBroadcastListener(delayedBroadcasters[i].mBroadcaster,
-                                     delayedBroadcasters[i].mListener,
-                                     delayedBroadcasters[i].mAttr);
+                                     delayedBroadcasters[i].mListener);
       }
       mHandlingDelayedBroadcasters = oldValue;
     }
@@ -324,65 +281,21 @@ void XULBroadcastManager::MaybeBroadcast() {
 nsresult XULBroadcastManager::FindBroadcaster(Element* aElement,
                                               Element** aListener,
                                               nsString& aBroadcasterID,
-                                              nsString& aAttribute,
                                               Element** aBroadcaster) {
   NodeInfo* ni = aElement->NodeInfo();
   *aListener = nullptr;
   *aBroadcaster = nullptr;
 
-  if (ni->Equals(nsGkAtoms::observes, kNameSpaceID_XUL)) {
-    // It's an <observes> element, which means that the actual
-    // listener is the _parent_ node. This element should have an
-    // 'element' attribute that specifies the ID of the
-    // broadcaster element, and an 'attribute' element, which
-    // specifies the name of the attribute to observe.
-    nsIContent* parent = aElement->GetParent();
-    if (!parent) {
-      // <observes> is the root element
-      return NS_FINDBROADCASTER_NOT_FOUND;
-    }
-
-    *aListener = Element::FromNode(parent);
-    NS_IF_ADDREF(*aListener);
-
-    aElement->GetAttr(nsGkAtoms::element, aBroadcasterID);
-    if (aBroadcasterID.IsEmpty()) {
-      return NS_FINDBROADCASTER_NOT_FOUND;
-    }
-    aElement->GetAttr(nsGkAtoms::attribute, aAttribute);
-  } else {
-    // It's a generic element, which means that we'll use the
-    // value of the 'observes' attribute to determine the ID of
-    // the broadcaster element, and we'll watch _all_ of its
-    // values.
-    aElement->GetAttr(nsGkAtoms::observes, aBroadcasterID);
-
-    // Bail if there's no aBroadcasterID
-    if (aBroadcasterID.IsEmpty()) {
-      // Try the command attribute next.
-      aElement->GetAttr(nsGkAtoms::command, aBroadcasterID);
-      if (!aBroadcasterID.IsEmpty()) {
-        // We've got something in the command attribute.  We
-        // only treat this as a normal broadcaster if we are
-        // not a menuitem or a key.
-
-        if (ni->Equals(nsGkAtoms::menuitem, kNameSpaceID_XUL) ||
-            ni->Equals(nsGkAtoms::key, kNameSpaceID_XUL)) {
-          return NS_FINDBROADCASTER_NOT_FOUND;
-        }
-      } else {
-        return NS_FINDBROADCASTER_NOT_FOUND;
-      }
-    }
-
-    *aListener = aElement;
-    NS_ADDREF(*aListener);
-
-    aAttribute.Assign('*');
+  aElement->GetAttr(nsGkAtoms::command, aBroadcasterID);
+  // Menuitems and keys deal with the command attribute on their own.
+  if (aBroadcasterID.IsEmpty() ||
+      ni->Equals(nsGkAtoms::menuitem, kNameSpaceID_XUL) ||
+      ni->Equals(nsGkAtoms::key, kNameSpaceID_XUL)) {
+    return NS_FINDBROADCASTER_NOT_FOUND;
   }
 
-  // Make sure we got a valid listener.
-  NS_ENSURE_TRUE(*aListener, NS_ERROR_UNEXPECTED);
+  *aListener = aElement;
+  NS_ADDREF(*aListener);
 
   // Try to find the broadcaster element in the document.
   Document* doc = aElement->GetComposedDoc();
@@ -402,18 +315,15 @@ nsresult XULBroadcastManager::FindBroadcaster(Element* aElement,
 
 nsresult XULBroadcastManager::UpdateListenerHookup(Element* aElement,
                                                    HookupAction aAction) {
-  // Resolve a broadcaster hookup. Look at the element that we're
-  // trying to resolve: it could be an '<observes>' element, or just
-  // a vanilla element with an 'observes' attribute on it.
+  // Resolve a broadcaster hookup.
   nsresult rv;
 
   nsCOMPtr<Element> listener;
   nsAutoString broadcasterID;
-  nsAutoString attribute;
   nsCOMPtr<Element> broadcaster;
 
   rv = FindBroadcaster(aElement, getter_AddRefs(listener), broadcasterID,
-                       attribute, getter_AddRefs(broadcaster));
+                       getter_AddRefs(broadcaster));
   switch (rv) {
     case NS_FINDBROADCASTER_NOT_FOUND:
       return NS_OK;
@@ -426,12 +336,12 @@ nsresult XULBroadcastManager::UpdateListenerHookup(Element* aElement,
   NS_ENSURE_ARG(broadcaster && listener);
   if (aAction == eHookupAdd) {
     ErrorResult domRv;
-    AddListenerFor(*broadcaster, *listener, attribute, domRv);
+    AddListenerFor(*broadcaster, *listener, domRv);
     if (domRv.Failed()) {
       return domRv.StealNSResult();
     }
   } else {
-    RemoveListenerFor(*broadcaster, *listener, attribute);
+    RemoveListenerFor(*broadcaster, *listener);
   }
 
   // Tell the world we succeeded
@@ -442,13 +352,12 @@ nsresult XULBroadcastManager::UpdateListenerHookup(Element* aElement,
       return rv;
     }
 
-    nsAutoCString attributeC, broadcasteridC;
-    LossyCopyUTF16toASCII(attribute, attributeC);
+    nsAutoCString broadcasteridC;
     LossyCopyUTF16toASCII(broadcasterID, broadcasteridC);
     MOZ_LOG(sXULBroadCastManager, LogLevel::Debug,
-            ("xul: broadcaster hookup <%s attribute='%s'> to %s",
+            ("xul: broadcaster hookup <%s> to %s",
              nsAtomCString(content->NodeInfo()->NameAtom()).get(),
-             attributeC.get(), broadcasteridC.get()));
+             broadcasteridC.get()));
   }
 
   return NS_OK;

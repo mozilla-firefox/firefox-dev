@@ -28,10 +28,9 @@ class XULBroadcastManager final {
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(XULBroadcastManager)
 
   /**
-   * Checks whether an element uses any of the special broadcaster attributes
-   * or is an observes element. This mimics the logic in FindBroadcaster, but
-   * is intended to be a lighter weight check and doesn't actually guarantee
-   * that the element will need a listener.
+   * Checks whether an element uses the command attribute. This mimics the
+   * logic in FindBroadcaster, but is intended to be a lighter weight check and
+   * doesn't actually guarantee that the element will need a listener.
    */
   static bool MayNeedListener(const Element& aElement);
 
@@ -46,35 +45,27 @@ class XULBroadcastManager final {
 
   nsresult UpdateListenerHookup(Element* aElement, HookupAction aAction);
 
-  void RemoveListenerFor(Element& aBroadcaster, Element& aListener,
-                         const nsAString& aAttr);
+  void RemoveListenerFor(Element& aBroadcaster, Element& aListener);
   void AddListenerFor(Element& aBroadcaster, Element& aListener,
-                      const nsAString& aAttr, ErrorResult& aRv);
+                      ErrorResult& aRv);
 
   // The out params of FindBroadcaster only have values that make sense when
   // the method returns NS_FINDBROADCASTER_FOUND.  In all other cases, the
   // values of the out params should not be relied on (though *aListener and
   // *aBroadcaster do need to be released if non-null, of course).
   nsresult FindBroadcaster(Element* aElement, Element** aListener,
-                           nsString& aBroadcasterID, nsString& aAttribute,
-                           Element** aBroadcaster);
+                           nsString& aBroadcasterID, Element** aBroadcaster);
 
-  void SynchronizeBroadcastListener(Element* aBroadcaster, Element* aListener,
-                                    const nsAString& aAttr);
+  void SynchronizeBroadcastListener(Element* aBroadcaster, Element* aListener);
 
   // This reference is nulled by the Document in it's destructor through
   // DropDocumentReference().
   Document* MOZ_NON_OWNING_REF mDocument;
 
-  struct BroadcastListener {
-    nsWeakPtr mListener;
-    RefPtr<nsAtom> mAttribute;
-  };
-
   /**
    * A map from a broadcaster element to a list of listener elements.
    */
-  nsTHashMap<Element*, nsTArray<BroadcastListener>> mBroadcasterMap;
+  nsTHashMap<Element*, nsTArray<nsWeakPtr>> mBroadcasterMap;
 
   class nsDelayedBroadcastUpdate;
   nsTArray<nsDelayedBroadcastUpdate> mDelayedBroadcasters;

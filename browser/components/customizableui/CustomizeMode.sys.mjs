@@ -1354,14 +1354,6 @@ export class CustomizeMode {
       aNode.removeAttribute("command");
     }
 
-    if (
-      aNode.hasAttribute("observes") &&
-      aNode.getAttribute(kKeepBroadcastAttributes) != "true"
-    ) {
-      wrapper.setAttribute("itemobserves", aNode.getAttribute("observes"));
-      aNode.removeAttribute("observes");
-    }
-
     if (aNode.hasAttribute("checked")) {
       wrapper.setAttribute("itemchecked", "true");
       aNode.removeAttribute("checked");
@@ -1473,13 +1465,6 @@ export class CustomizeMode {
       );
       aWrapper.remove();
       return null;
-    }
-
-    if (aWrapper.hasAttribute("itemobserves")) {
-      toolbarItem.setAttribute(
-        "observes",
-        aWrapper.getAttribute("itemobserves")
-      );
     }
 
     if (aWrapper.hasAttribute("itemchecked")) {

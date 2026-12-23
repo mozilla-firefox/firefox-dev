@@ -7,13 +7,7 @@
 // This is loaded into all XUL windows. Wrap in a block to prevent
 // leaking to window scope.
 {
-  const KEEP_CHILDREN = new Set([
-    "observes",
-    "template",
-    "menupopup",
-    "panel",
-    "tooltip",
-  ]);
+  const KEEP_CHILDREN = new Set(["template", "menupopup", "panel", "tooltip"]);
 
   window.addEventListener(
     "popupshowing",

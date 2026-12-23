@@ -923,12 +923,7 @@ export let BrowserUsageTelemetry = {
     }
 
     // One of these will at least let us know what the widget is for.
-    let possibleAttributes = [
-      "preference",
-      "command",
-      "observes",
-      "data-l10n-id",
-    ];
+    let possibleAttributes = ["preference", "command", "data-l10n-id"];
 
     // The key attribute on key elements is the actual key to listen for.
     if (node.localName != "key") {
