@@ -284,7 +284,6 @@ class ReflowCounter {
   void ClearTotals();
   void DisplayTotals(const char* aStr);
   void DisplayDiffTotals(const char* aStr);
-  void DisplayHTMLTotals(const char* aStr);
 
   void Add() { mTotal++; }
   void Add(uint32_t aTotal) { mTotal += aTotal; }
@@ -298,7 +297,6 @@ class ReflowCounter {
 
  protected:
   void DisplayTotals(uint32_t aTotal, const char* aTitle);
-  void DisplayHTMLTotals(uint32_t aTotal, const char* aTitle);
 
   uint32_t mTotal;
   uint32_t mCacheTotal;
@@ -338,7 +336,6 @@ class ReflowCountMgr {
   void ClearTotals();
   void ClearGrandTotals();
   void DisplayTotals(const char* aStr);
-  void DisplayHTMLTotals(const char* aStr);
   void DisplayDiffsInTotals();
 
   void Add(const char* aName, nsIFrame* aFrame);
@@ -347,8 +344,6 @@ class ReflowCountMgr {
   void PaintCount(const char* aName, gfxContext* aRenderingContext,
                   nsPresContext* aPresContext, nsIFrame* aFrame,
                   const nsPoint& aOffset, uint32_t aColor);
-
-  FILE* GetOutFile() { return mFD; }
 
   void SetPresContext(nsPresContext* aPresContext) {
     mPresContext = aPresContext;  // weak reference
@@ -365,17 +360,12 @@ class ReflowCountMgr {
 
  protected:
   void DisplayTotals(uint32_t aTotal, uint32_t* aDupArray, char* aTitle);
-  void DisplayHTMLTotals(uint32_t aTotal, uint32_t* aDupArray, char* aTitle);
 
   void DoGrandTotals();
   void DoIndiTotalsTree();
 
-  // HTML Output Methods
-  void DoGrandHTMLTotals();
-
   nsClassHashtable<nsCharPtrHashKey, ReflowCounter> mCounts;
   nsClassHashtable<nsCharPtrHashKey, IndiReflowCounter> mIndiFrameCounts;
-  FILE* mFD;
 
   bool mDumpFrameCounts;
   bool mDumpFrameByFrameCounts;
@@ -11250,7 +11240,6 @@ void PresShell::DumpReflows() {
       }
     }
     mReflowCountMgr->DisplayTotals(uriStr.get());
-    mReflowCountMgr->DisplayHTMLTotals(uriStr.get());
     mReflowCountMgr->DisplayDiffsInTotals();
   }
 }
@@ -11314,11 +11303,6 @@ void ReflowCounter::DisplayDiffTotals(const char* aStr) {
 }
 
 //------------------------------------------------------------------
-void ReflowCounter::DisplayHTMLTotals(const char* aStr) {
-  DisplayHTMLTotals(mTotal, aStr ? aStr : "Totals");
-}
-
-//------------------------------------------------------------------
 void ReflowCounter::DisplayTotals(uint32_t aTotal, const char* aTitle) {
   // figure total
   if (aTotal == 0) {
@@ -11328,26 +11312,6 @@ void ReflowCounter::DisplayTotals(uint32_t aTotal, const char* aTitle) {
 
   printf("%25s\t", aTitle);
   printf("%d\t", aTotal);
-  if (gTots != this && aTotal > 0) {
-    gTots->Add(aTotal);
-  }
-}
-
-//------------------------------------------------------------------
-void ReflowCounter::DisplayHTMLTotals(uint32_t aTotal, const char* aTitle) {
-  if (aTotal == 0) {
-    return;
-  }
-
-  ReflowCounter* gTots = (ReflowCounter*)mMgr->LookUp(kGrandTotalsStr);
-  FILE* fd = mMgr->GetOutFile();
-  if (!fd) {
-    return;
-  }
-
-  fprintf(fd, "<tr><td><center>%s</center></td>", aTitle);
-  fprintf(fd, "<td><center>%d</center></td></tr>\n", aTotal);
-
   if (gTots != this && aTotal > 0) {
     gTots->Add(aTotal);
   }
@@ -11549,28 +11513,6 @@ void ReflowCountMgr::DoIndiTotalsTree() {
   }
 }
 
-//------------------------------------------------------------------
-void ReflowCountMgr::DoGrandHTMLTotals() {
-  mCounts.WithEntryHandle(kGrandTotalsStr, [this](auto&& entry) {
-    if (!entry) {
-      entry.Insert(std::make_unique<ReflowCounter>(this));
-    } else {
-      entry.Data()->ClearTotals();
-    }
-  });
-
-  static const char* titles[] = {"Class", "Reflows"};
-  fprintf(mFD, "<tr>");
-  for (const char* title : titles) {
-    fprintf(mFD, "<td><center><b>%s<b></center></td>", title);
-  }
-  fprintf(mFD, "</tr>\n");
-
-  for (const auto& entry : mCounts) {
-    entry.GetData()->DisplayHTMLTotals(entry.GetKey());
-  }
-}
-
 //------------------------------------
 void ReflowCountMgr::DisplayTotals(const char* aStr) {
   if (mDumpFrameCounts) {
@@ -11579,37 +11521,6 @@ void ReflowCountMgr::DisplayTotals(const char* aStr) {
   if (mDumpFrameByFrameCounts) {
     DoIndiTotalsTree();
   }
-}
-//------------------------------------
-void ReflowCountMgr::DisplayHTMLTotals(const char* aStr) {
-#  ifdef WIN32x  // XXX NOT XP!
-  char name[1024];
-
-  char* sptr = strrchr(aStr, '/');
-  if (sptr) {
-    sptr++;
-    strcpy(name, sptr);
-    char* eptr = strrchr(name, '.');
-    if (eptr) {
-      *eptr = 0;
-    }
-    strcat(name, "_stats.html");
-  }
-  mFD = fopen(name, "w");
-  if (mFD) {
-    fprintf(mFD, "<html><head><title>Reflow Stats</title></head><body>\n");
-    const char* title = aStr ? aStr : "No name";
-    fprintf(mFD,
-            "<center><b>%s</b><br><table border=1 "
-            "style=\"background-color:#e0e0e0\">",
-            title);
-    DoGrandHTMLTotals();
-    fprintf(mFD, "</center></table>\n");
-    fprintf(mFD, "</body></html>\n");
-    fclose(mFD);
-    mFD = nullptr;
-  }
-#  endif  // not XP!
 }
 
 //------------------------------------------------------------------
