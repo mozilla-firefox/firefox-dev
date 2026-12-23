@@ -236,7 +236,7 @@ inline Result<Ok, E> ToResult(nsresult aValue);
  * dependency on NSPR libs, so we skip the debug thread-safety
  * checks, and we cannot use the THREADSAFE_ISUPPORTS macros.
  */
-#if defined(XPCOM_GLUE) && !defined(XPCOM_GLUE_USE_NSPR)
+#ifdef XPCOM_GLUE
 #  define XPCOM_GLUE_AVOID_NSPR
 #endif
 
