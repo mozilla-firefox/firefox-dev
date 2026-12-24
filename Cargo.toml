@@ -211,6 +211,17 @@ panic = "unwind"
 inherits = "release"
 panic = "unwind"
 
+# aimalloc shares links with other Rust libraries where mozglue is linked into
+# programs; rustc's LTO keeps its panic handler out of the global symbols (the
+# backend also builds it without -Clinker-plugin-lto).
+[profile.dev-aimalloc]
+inherits = "dev"
+lto = true
+
+[profile.release-aimalloc]
+inherits = "release"
+lto = true
+
 [patch.crates-io]
 # The build system doesn't want those to be used, but they are pulled anyways (because
 # dependencies can't be disabled based on features), but remain unused. We ensure they

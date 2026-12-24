@@ -10,6 +10,7 @@
 
 #![cfg_attr(not(test), no_std)]
 #![allow(clippy::missing_safety_doc)]
+#![cfg_attr(test, allow(dead_code))]
 
 mod alloc;
 mod arena;
@@ -33,22 +34,23 @@ pub use stats::*;
 
 use core::sync::atomic::{AtomicPtr, AtomicU32, AtomicU64};
 
-/// The fixed part of the metadata range, at its start.
+/// The fixed part of the metadata range, at its start. Everything before
+/// `large_pages` is usable from init; the large page table and records are
+/// committed as the large range grows (see vm::meta_commit).
 #[repr(C)]
 pub struct Fixed {
     span_table: [AtomicU64; span::NSPANS],
     next_span: sync::Lock<usize>,
-    large_pages: [AtomicU32; large::NPAGES],
-    large_records: [large::Record; large::MAX_LARGE],
     large_range: sync::Lock<large::LargeRange>,
     huge: sync::Lock<huge::HugeState>,
     caches: [AtomicPtr<tcache::Cache>; tcache::MAX_CACHES],
+    large_pages: [AtomicU32; large::NPAGES],
+    large_records: [large::Record; large::MAX_LARGE],
 }
 
 fn random_u32() -> u32 {
     let mut r = 0u32;
-    // SAFETY: writes 4 bytes into r.
-    unsafe { sys::getentropy((&raw mut r).cast(), 4) };
+    sys::random((&raw mut r).cast(), 4);
     r
 }
 

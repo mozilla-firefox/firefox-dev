@@ -21,17 +21,16 @@ pub fn crash(reason: &'static CStr) -> ! {
     // MFBT_DATA, in the same dylib. The store to address 0 is the intended
     // fault.
     unsafe {
-        let b = reason.to_bytes();
-        crate::sys::write(2, b.as_ptr().cast(), b.len());
-        crate::sys::write(2, c"\n".as_ptr().cast(), 1);
+        crate::sys::write_stderr(reason.to_bytes());
+        crate::sys::write_stderr(b"\n");
         #[cfg(feature = "gecko")]
         core::ptr::write_volatile(&raw mut gMozCrashReason, reason.as_ptr());
         #[cfg(not(feature = "gecko"))]
         let _ = reason;
         #[cfg(target_arch = "aarch64")]
         core::arch::asm!("str {l}, [{a}]", a = in(reg) 0usize, l = in(reg) line, options(nostack));
-        #[cfg(not(target_arch = "aarch64"))]
-        let _ = line;
+        #[cfg(target_arch = "x86_64")]
+        core::arch::asm!("mov qword ptr [{a}], {l}", a = in(reg) 0usize, l = in(reg) line, options(nostack));
         crate::sys::abort()
     }
 }

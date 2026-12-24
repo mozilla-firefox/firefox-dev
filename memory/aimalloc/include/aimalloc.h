@@ -53,19 +53,8 @@ typedef struct {
   size_t size;
 } AimPtrInfo;
 
-// Constants the Rust side declares by hand.
 #define AIM_PAGE_SIZE 16384
 #define AIM_SPAN_SIZE (256 * 1024)
-#define AIM_PROT_NONE 0
-#define AIM_PROT_READ 1
-#define AIM_PROT_WRITE 2
-#define AIM_MAP_PRIVATE 0x2
-#define AIM_MAP_FIXED 0x10
-#define AIM_MAP_ANON 0x1000
-#define AIM_MADV_FREE_REUSABLE 7
-#define AIM_MADV_FREE_REUSE 8
-#define AIM_CLOCK_UPTIME_RAW 8
-#define AIM_SC_PAGESIZE 29
 
 uintptr_t aim_arena_create(const AimArenaParams* aParams);
 void aim_arena_dispose(uintptr_t aId);

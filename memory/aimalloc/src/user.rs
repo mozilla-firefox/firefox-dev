@@ -21,8 +21,7 @@ static KEY: AtomicU64 = AtomicU64::new(0);
 
 pub fn init() {
     let mut k = 0u64;
-    // SAFETY: writes 8 bytes into k.
-    unsafe { crate::sys::getentropy((&raw mut k).cast(), 8) };
+    crate::sys::random((&raw mut k).cast(), 8);
     KEY.store(k | 1, Relaxed);
 }
 

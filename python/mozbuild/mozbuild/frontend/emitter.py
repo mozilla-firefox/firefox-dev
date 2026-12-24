@@ -497,6 +497,10 @@ class TreeMetadataEmitter(LoggingMixin):
         def rust_libraries(obj):
             libs = []
             for o in obj.linked_libraries:
+                # aimalloc is no_std and exports only its C API, so it can
+                # share a link with another Rust library.
+                if isinstance(o, RustLibrary) and o.basename == "aimalloc":
+                    continue
                 if isinstance(o, (HostRustLibrary, RustLibrary)):
                     libs.append(o)
                 elif isinstance(o, (HostLibrary, StaticLibrary, SandboxedWasmLibrary)):

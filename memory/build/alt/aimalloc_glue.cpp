@@ -7,28 +7,105 @@
 // exported by the Rust crate itself; this file maps the rest onto its aim_*
 // functions and gives Rust the foreign-pointer helpers.
 
-#include <sys/mman.h>
-#include <time.h>
-#include <unistd.h>
+#ifndef XP_WIN
+#  include <pthread.h>
+#  include <sys/mman.h>
+#  include <time.h>
+#  include <unistd.h>
+#endif
+#ifdef XP_LINUX
+#  include <sys/syscall.h>
+#endif
 
 #include "AltCommon.h"
 #include "aimalloc.h"
+#include "mozilla/RandomNum.h"
 
 using namespace mozilla::alt;
 
+static_assert(sizeof(void*) == 8, "aimalloc is 64-bit only");
 static_assert(sizeof(AimArenaParams) == 24);
 static_assert(sizeof(AimStats) == 10 * sizeof(size_t));
 static_assert(sizeof(AimBinStats) == 7 * sizeof(size_t));
 static_assert(sizeof(AimPtrInfo) == 3 * sizeof(size_t));
-static_assert(AIM_PROT_NONE == PROT_NONE && AIM_PROT_READ == PROT_READ &&
-              AIM_PROT_WRITE == PROT_WRITE);
-static_assert(AIM_MAP_PRIVATE == MAP_PRIVATE && AIM_MAP_FIXED == MAP_FIXED &&
-              AIM_MAP_ANON == MAP_ANON);
-static_assert(AIM_MADV_FREE_REUSABLE == MADV_FREE_REUSABLE &&
-              AIM_MADV_FREE_REUSE == MADV_FREE_REUSE);
-static_assert(AIM_CLOCK_UPTIME_RAW == CLOCK_UPTIME_RAW);
-static_assert(AIM_SC_PAGESIZE == _SC_PAGESIZE);
+
+// The constants memory/aimalloc/src/sys/*.rs declares by hand.
+#ifdef XP_DARWIN
+static_assert(PROT_NONE == 0 && PROT_READ == 1 && PROT_WRITE == 2);
+static_assert(MAP_PRIVATE == 0x2 && MAP_FIXED == 0x10 && MAP_ANON == 0x1000);
+static_assert(MADV_FREE_REUSABLE == 7 && MADV_FREE_REUSE == 8);
+static_assert(CLOCK_UPTIME_RAW == 8);
+static_assert(_SC_PAGESIZE == 29);
 static_assert(sizeof(pthread_key_t) == sizeof(size_t));
+#elif defined(XP_LINUX)
+static_assert(PROT_NONE == 0 && PROT_READ == 1 && PROT_WRITE == 2);
+static_assert(MAP_PRIVATE == 0x2 && MAP_FIXED == 0x10 &&
+              MAP_ANONYMOUS == 0x20 && MAP_NORESERVE == 0x4000);
+static_assert(MADV_DONTNEED == 4);
+static_assert(CLOCK_MONOTONIC == 1);
+#  ifdef ANDROID
+static_assert(_SC_PAGESIZE == 0x27);
+#  else
+static_assert(_SC_PAGESIZE == 30);
+#  endif
+#  if defined(__x86_64__)
+static_assert(SYS_futex == 202);
+#    ifdef SYS_getrandom
+static_assert(SYS_getrandom == 318);
+#    endif
+#  elif defined(__aarch64__)
+static_assert(SYS_futex == 98);
+#    ifdef SYS_getrandom
+static_assert(SYS_getrandom == 278);
+#    endif
+#  endif
+static_assert(sizeof(pthread_key_t) == sizeof(unsigned int));
+#endif
+
+#ifdef XP_WIN
+static_assert(sizeof(SRWLOCK) == sizeof(size_t));
+
+// The thread cache pointer (see key_get in memory/aimalloc/src/sys/windows.rs).
+static thread_local void* sAimTls;
+extern "C" void* aim_tls_get() { return sAimTls; }
+extern "C" void aim_tls_set(void* aValue) { sAimTls = aValue; }
+
+extern "C" bool aim_os_random(void* aBuf, size_t aLen) {
+  return mozilla::GenerateRandomBytesFromOS(aBuf, aLen);
+}
+
+// Rust symbols aren't dllexported, so these export the arena functions.
+extern "C" {
+void* aim_win_moz_arena_malloc(arena_id_t, size_t);
+void* aim_win_moz_arena_calloc(arena_id_t, size_t, size_t);
+void* aim_win_moz_arena_realloc(arena_id_t, void*, size_t);
+void aim_win_moz_arena_free(arena_id_t, void*);
+void* aim_win_moz_arena_memalign(arena_id_t, size_t, size_t);
+}
+
+MOZ_JEMALLOC_API void* moz_arena_malloc(arena_id_t aId, size_t aSize) {
+  return aim_win_moz_arena_malloc(aId, aSize);
+}
+
+MOZ_JEMALLOC_API void* moz_arena_calloc(arena_id_t aId, size_t aNum,
+                                        size_t aSize) {
+  return aim_win_moz_arena_calloc(aId, aNum, aSize);
+}
+
+MOZ_JEMALLOC_API void* moz_arena_realloc(arena_id_t aId, void* aPtr,
+                                         size_t aSize) {
+  return aim_win_moz_arena_realloc(aId, aPtr, aSize);
+}
+
+MOZ_JEMALLOC_API void moz_arena_free(arena_id_t aId, void* aPtr) {
+  aim_win_moz_arena_free(aId, aPtr);
+}
+
+MOZ_JEMALLOC_API void* moz_arena_memalign(arena_id_t aId, size_t aAlignment,
+                                          size_t aSize) {
+  return aim_win_moz_arena_memalign(aId, aAlignment, aSize);
+}
+#endif
 
 extern "C" void aim_foreign_free(void* aPtr) { ForeignFree(aPtr); }
 

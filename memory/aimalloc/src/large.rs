@@ -18,6 +18,10 @@ use core::sync::atomic::{AtomicU8, AtomicU32, AtomicUsize, Ordering::*};
 pub const MAX_LARGE: usize = vm::LARGE_SIZE / (SLAB_MAX + PAGE);
 pub const NPAGES: usize = vm::LARGE_SIZE >> PAGE_SHIFT;
 
+/// End of the carved part of the large range, whose page table entries
+/// and records are usable.
+static TOP: AtomicUsize = AtomicUsize::new(0);
+
 const LIVE: u8 = 1;
 const DIRTY: u8 = 2;
 const PURGED: u8 = 3;
@@ -154,8 +158,18 @@ fn alloc_inner(a: &Arena, c: usize, end: Option<usize>, out_of_space: bool) -> u
                 }
                 return 0;
             }
+            let p0 = off >> PAGE_SHIFT;
+            let pages = core::mem::offset_of!(crate::Fixed, large_pages) + p0 * 4;
+            let record = core::mem::offset_of!(crate::Fixed, large_records)
+                + r.nrecords * size_of::<Record>();
+            if !vm::meta_commit(pages, npages(c) * 4)
+                || !vm::meta_commit(record, size_of::<Record>())
+            {
+                return 0;
+            }
             r.bump = off + size + PAGE;
             r.nrecords += 1;
+            TOP.store(r.bump, Release);
             (off, r.nrecords as u32)
         };
         let base = vm::heap_base() + vm::LARGE_OFFSET + off;
@@ -192,6 +206,9 @@ pub fn usable(r: &Record) -> usize {
 /// The record of the slot containing large-range offset `off`.
 #[inline]
 pub fn record_containing(off: usize) -> Option<&'static Record> {
+    if off >= TOP.load(Acquire) {
+        return None;
+    }
     let id = fixed().large_pages[off >> PAGE_SHIFT].load(Acquire);
     if id == 0 { None } else { Some(rec(id)) }
 }

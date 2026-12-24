@@ -66,10 +66,15 @@ option(
     help="Build profile for aimalloc",
 )
 
-set_config(
-    "MOZ_AIMALLOC_PROFILE",
-    depends("--with-aimalloc-profile", when=is_aimalloc)(lambda v: v[0]),
-)
+
+@depends("--with-aimalloc-profile", target, when=is_aimalloc)
+def aimalloc_profile(profile, target):
+    if target.bitness != 64:
+        die("--enable-alt-allocator=aimalloc only supports 64-bit targets")
+    return profile[0]
+
+
+set_config("MOZ_AIMALLOC_PROFILE", aimalloc_profile)
 
 imply_option("--enable-replace-malloc", False, when=alt_allocator)
 imply_option("--enable-phc", False, when=alt_allocator)
