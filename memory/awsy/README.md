@@ -1,7 +1,8 @@
 # Allocator AWSY runs
 
-Runs AWSY (`./mach awsy-test`, the tp6 page set) on each of the 9 allocator
-builds made from the `mozconfig-*` files at the top of the checkout, and
+Runs AWSY (`./mach awsy-test`, the tp6 page set) on each allocator build
+listed in `BUILDS` in `run.py`, made from the `mozconfig-*` files at the top
+of the checkout, and
 writes one CSV row per build. The numbers come from Firefox's own memory
 reporters, so unlike `memory/bench`, mozjemalloc's MADV_FREE'd pages are purged
 before resident memory is measured.

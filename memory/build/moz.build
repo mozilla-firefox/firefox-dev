@@ -54,6 +54,12 @@ if CONFIG["MOZ_ALT_ALLOCATOR"]:
             "alt/AltWinCrt.cpp",
         ]
 
+if CONFIG["MOZ_ALT_ALLOCATOR"] == "aimalloc":
+    LOCAL_INCLUDES += ["/memory/aimalloc/include"]
+    if CONFIG["OS_TARGET"] != "WINNT":
+        SOURCES += ["alt/aimalloc_personality.c"]
+        SOURCES["alt/aimalloc_personality.c"].flags += ["-fno-lto"]
+
 if CONFIG["MOZ_ALT_ALLOCATOR"] == "jemalloc5":
     jemalloc5_sources = [
         "/memory/jemalloc5/src/arena.c",
@@ -177,7 +183,7 @@ elif CONFIG["MOZ_MEMORY"] and not CONFIG["MOZ_ALT_ALLOCATOR"]:
         "Mutex.h",
         "Utils.h",
     ]
-else:
+elif not CONFIG["MOZ_ALT_ALLOCATOR"]:
     UNIFIED_SOURCES += [
         "Fallback.cpp",
     ]

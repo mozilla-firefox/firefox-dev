@@ -39,6 +39,7 @@ FIREFOX = os.path.normpath(os.path.join(HERE, "..", ".."))
 BUILDS = {
     "baseline": ("obj-host-opt", "mozconfig-baseline"),
     "jemalloc5": ("obj-jemalloc5", "mozconfig-jemalloc5"),
+    "aimalloc": ("obj-aimalloc", "mozconfig-aimalloc"),
 }
 
 # benchmark -> CSV columns, in order

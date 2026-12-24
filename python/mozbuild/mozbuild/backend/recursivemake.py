@@ -522,6 +522,8 @@ class RecursiveMakeBackend(MakeBackend):
         self._compile_graph = defaultdict(set)
         self._rust_targets = set()
         self._gkrust_target = None
+        # Rust libraries linked into mozglue, which everything else links.
+        self._mozglue_rust_targets = set()
         self._pre_compile = set()
         self._objdir_local_includes = defaultdict(set)
         self._compiler_plugins = set()
@@ -848,6 +850,8 @@ class RecursiveMakeBackend(MakeBackend):
 
             if obj.is_gkrust:
                 self._gkrust_target = build_target
+            if getattr(obj, "link_into", None) == "mozglue":
+                self._mozglue_rust_targets.add(build_target)
 
         elif isinstance(obj, SharedLibrary):
             self._process_shared_library(obj, backend_file)
@@ -1006,11 +1010,15 @@ class RecursiveMakeBackend(MakeBackend):
                 # so trying to run things in parallel is not useful. Dependencies
                 # for gecko are especially expensive to build and parallelize
                 # poorly, so prioritizing these will save some idle time in full
-                # builds.
+                # builds. Rust linked into mozglue goes before even that: the
+                # programs later in the chain link mozglue.
                 for prior_target, target in pairwise(
                     sorted(
                         [t for t in reversed(rust_roots)],
-                        key=lambda t: t != self._gkrust_target,
+                        key=lambda t: (
+                            t not in self._mozglue_rust_targets,
+                            t != self._gkrust_target,
+                        ),
                     )
                 ):
                     r = root_deps_mk.create_rule([target])
