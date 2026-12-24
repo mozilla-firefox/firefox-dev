@@ -1,0 +1,17 @@
+{
+    "parameters": {
+        "base_rev": "a7e2219c438f305ad65f3a031d2b8b63f5e55a9c",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 3,
+            "tasks": [
+                "test-macosx1500-aarch64-shippable/opt-awsy-base",
+                "test-macosx1500-aarch64-vms-shippable/opt-awsy-tp6"
+            ]
+        }
+    },
+    "version": 2
+}
