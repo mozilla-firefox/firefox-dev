@@ -22,7 +22,7 @@ use core::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering
 pub const MAX_CACHES: usize = 1 << 14;
 const DEAD: usize = 1;
 const BIT_SHIFT: u32 = 58;
-const GC_EVERY: u32 = 32;
+const GC_EVERY: u32 = if crate::user::SECURE { 256 } else { 32 };
 const SLOW_START: u16 = 4;
 /// Secure profile: frees a thread buffers before moving them to the bins'
 /// quarantines in one lock round trip per class.
@@ -420,7 +420,7 @@ pub fn quarantine(s: Slot) {
             return;
         }
     }
-    arena(s.arena).quarantine(s.class, core::iter::once(s));
+    arena(s.arena).quarantine(s.class, core::iter::once(s), |_| false);
 }
 
 fn flush_free_buf(cache: &Cache, inner: &mut CacheInner) {
@@ -430,12 +430,14 @@ fn flush_free_buf(cache: &Cache, inner: &mut CacheInner) {
         None => crate::crash::crash(c"aimalloc: corrupted cache"),
     };
     let n = inner.free_len;
+    let buf = inner.free_buf;
     let mut keys = [0u32; FREE_BUF];
     for i in 0..n {
-        let s = slot(inner.free_buf[i]);
+        let s = slot(buf[i]);
         keys[i] = ((s.arena as u32) << 8) | s.class as u32;
     }
-    let mut bytes = 0;
+    let mut bytes = 0usize;
+    let mut kept = 0usize;
     for i in 0..n {
         let k = keys[i];
         if k == u32::MAX {
@@ -449,13 +451,28 @@ fn flush_free_buf(cache: &Cache, inner: &mut CacheInner) {
             }
             keys[j] = u32::MAX;
             count += 1;
-            Some(slot(inner.free_buf[j]))
+            Some(slot(buf[j]))
         });
-        arena(a).quarantine(c, group);
+        // Slots leaving the quarantine refill the magazine first.
+        let to_mag = |s: &Slot| {
+            if a != 0 || c >= NCACHED {
+                return false;
+            }
+            let m = &mut inner.mags[c];
+            if m.count >= m.cap {
+                return false;
+            }
+            inner.entries[MAG_START[c] as usize + m.count as usize] = MagEntry::new(s);
+            m.count += 1;
+            kept += SIZES[c];
+            true
+        };
+        arena(a).quarantine(c, group, to_mag);
         bytes += count * SIZES[c];
     }
     inner.free_len = 0;
     cache.sub_cached(bytes);
+    cache.add_cached(kept);
 }
 
 /// Returns the `n` oldest slots of a magazine to the bin.

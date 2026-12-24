@@ -297,8 +297,14 @@ impl Arena {
 
     /// Secure profile: puts freed, poisoned slots of class `c` (live bits
     /// cleared) into the bin's quarantine. When the ring is full a random
-    /// entry from its older half goes back to the bin for each one added.
-    pub fn quarantine(&self, c: usize, slots: impl Iterator<Item = Slot>) {
+    /// entry from its older half leaves it for each one added: to `keep` if
+    /// it takes it, else back to the bin.
+    pub fn quarantine(
+        &self,
+        c: usize,
+        slots: impl Iterator<Item = Slot>,
+        mut keep: impl FnMut(&Slot) -> bool,
+    ) {
         let cap = quarantine_cap(c);
         let mut g = self.bins[c].lock.lock();
         let b = &mut *g;
@@ -309,7 +315,7 @@ impl Arena {
         let ring = unsafe {
             core::slice::from_raw_parts_mut(vm::meta_ptr().with_addr(b.q).cast::<usize>(), cap)
         };
-        let (mut added, mut given, mut dirtied) = (0, 0, 0);
+        let (mut added, mut left, mut given, mut dirtied) = (0, 0, 0, 0);
         for s in slots {
             added += 1;
             let head = b.q_head as usize;
@@ -327,12 +333,16 @@ impl Arena {
             let Some(evicted) = span::slot_at(old - vm::heap_base()) else {
                 crash(c"aimalloc: corrupted quarantine");
             };
+            left += 1;
+            if keep(&evicted) {
+                continue;
+            }
             let (n, d) = self.give_locked(b, c, core::iter::once(evicted));
             given += n;
             dirtied += d;
         }
         drop(g);
-        QUARANTINED.fetch_add((added - given) * SIZES[c], Relaxed);
+        QUARANTINED.fetch_add((added - left) * SIZES[c], Relaxed);
         if given > 0 {
             self.after_give(c, given, dirtied);
         }
