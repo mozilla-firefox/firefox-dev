@@ -40,6 +40,7 @@ BUILDS = {
     "baseline": ("obj-host-opt", "mozconfig-baseline"),
     "jemalloc5": ("obj-jemalloc5", "mozconfig-jemalloc5"),
     "aimalloc": ("obj-aimalloc", "mozconfig-aimalloc"),
+    "aimalloc-secure": ("obj-aimalloc-secure", "mozconfig-aimalloc-secure"),
 }
 
 # benchmark -> CSV columns, in order

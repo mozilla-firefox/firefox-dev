@@ -11,6 +11,7 @@ use crate::arena::{Arena, OUT_BYTES, arena};
 use crate::crash::crash;
 use crate::meta::{Zeroable, fixed};
 use crate::size::*;
+use crate::user::SECURE;
 use crate::vm;
 use core::sync::atomic::{AtomicU8, AtomicU32, AtomicUsize, Ordering::*};
 
@@ -23,7 +24,11 @@ const PURGED: u8 = 3;
 
 #[repr(C)]
 pub struct Record {
+    /// The slot's first byte.
     pub base: AtomicUsize,
+    /// The live block's first byte: `base`, or in the secure profile the
+    /// block end-aligned to the guard.
+    pub start: AtomicUsize,
     pub arena: AtomicU32,
     pub class: AtomicU8,
     pub state: AtomicU8,
@@ -37,7 +42,12 @@ pub struct Record {
 pub struct LargeLists {
     head: [u32; NLARGE],
     tail: [u32; NLARGE],
+    len: [u32; NLARGE],
 }
+
+/// Secure profile: free slots a class keeps (inaccessible) before reusing
+/// the oldest.
+const QUARANTINE: u32 = 16;
 
 #[repr(C)]
 pub struct LargeRange {
@@ -62,6 +72,7 @@ fn npages(c: usize) -> usize {
 
 fn unlink(l: &mut LargeLists, k: usize, id: u32) {
     let r = rec(id);
+    l.len[k] -= 1;
     let (p, n) = (r.prev.load(Relaxed), r.next.load(Relaxed));
     if p == 0 {
         l.head[k] = n;
@@ -77,6 +88,7 @@ fn unlink(l: &mut LargeLists, k: usize, id: u32) {
 
 fn push_head(l: &mut LargeLists, k: usize, id: u32) {
     let r = rec(id);
+    l.len[k] += 1;
     let h = l.head[k];
     r.prev.store(0, Relaxed);
     r.next.store(h, Relaxed);
@@ -88,36 +100,58 @@ fn push_head(l: &mut LargeLists, k: usize, id: u32) {
     l.head[k] = id;
 }
 
-/// A slot of class `c` in arena `a`; 0 when out of address space.
-pub fn alloc(a: &Arena, c: usize) -> usize {
+/// A block in a slot of class `c` in arena `a`; 0 when out of address
+/// space. With `end`, the block is the last `end` bytes of the slot.
+pub fn alloc(a: &Arena, c: usize, end: Option<usize>) -> usize {
+    alloc_inner(a, c, end, false)
+}
+
+fn alloc_inner(a: &Arena, c: usize, end: Option<usize>, out_of_space: bool) -> usize {
     let k = c - NSLAB;
     let size = SIZES[c];
     let reused = {
         let mut l = a.large.lock();
-        let id = l.head[k];
+        let id = if !SECURE {
+            l.head[k]
+        } else if l.len[k] > QUARANTINE || out_of_space {
+            l.tail[k]
+        } else {
+            0
+        };
         if id != 0 {
             unlink(&mut l, k, id);
             let r = rec(id);
             let was = r.state.swap(LIVE, Relaxed);
-            Some((r.base.load(Relaxed), was))
+            Some((r, was))
         } else {
             None
         }
     };
-    let base = if let Some((base, was)) = reused {
+    let (r, base) = if let Some((r, was)) = reused {
+        let base = r.base.load(Relaxed);
         if was == PURGED {
-            vm::reuse(base, size);
+            if SECURE {
+                if !vm::map_rw(base, size) {
+                    crash(c"aimalloc: out of memory");
+                }
+            } else {
+                vm::reuse(base, size);
+            }
             a.npurged.fetch_sub(npages(c), Relaxed);
         } else {
             a.note_reuse(npages(c));
         }
-        base
+        (r, base)
     } else {
         let f = fixed();
         let (off, id) = {
             let mut r = f.large_range.lock();
             let off = r.bump.next_multiple_of(ALIGN[c]);
             if off + size + PAGE > vm::LARGE_SIZE || r.nrecords >= MAX_LARGE {
+                drop(r);
+                if SECURE && !out_of_space {
+                    return alloc_inner(a, c, end, true);
+                }
                 return 0;
             }
             r.bump = off + size + PAGE;
@@ -138,11 +172,21 @@ pub fn alloc(a: &Arena, c: usize) -> usize {
             f.large_pages[p].store(id, Release);
         }
         a.large_mapped.fetch_add(size, Relaxed);
-        base
+        (r, base)
     };
+    let start = match end {
+        Some(n) => base + size - n,
+        None => base,
+    };
+    r.start.store(start, Relaxed);
     a.large_live.fetch_add(size, Relaxed);
     OUT_BYTES.fetch_add(size, Relaxed);
-    base
+    start
+}
+
+/// Bytes from a live block's start to its slot's end.
+pub fn usable(r: &Record) -> usize {
+    r.base.load(Relaxed) + SIZES[r.class.load(Relaxed) as usize] - r.start.load(Relaxed)
 }
 
 /// The record of the slot containing large-range offset `off`.
@@ -157,7 +201,7 @@ pub fn record_containing(off: usize) -> Option<&'static Record> {
 pub fn live_record(addr: usize) -> Option<&'static Record> {
     let off = addr - vm::heap_base() - vm::LARGE_OFFSET;
     let r = record_containing(off)?;
-    if r.base.load(Relaxed) != addr || r.state.load(Relaxed) != LIVE {
+    if r.start.load(Relaxed) != addr || r.state.load(Relaxed) != LIVE {
         return None;
     }
     Some(r)
@@ -172,13 +216,30 @@ pub fn free(addr: usize) {
     let Some(r) = record_containing(off) else {
         crash(c"aimalloc: invalid free");
     };
-    if r.base.load(Relaxed) != addr {
+    if r.start.load(Relaxed) != addr {
         crash(c"aimalloc: invalid free");
     }
     let a = arena(r.arena.load(Relaxed) as usize);
     let c = r.class.load(Relaxed) as usize;
     let id = (off >> PAGE_SHIFT) as usize;
     let id = fixed().large_pages[id].load(Relaxed);
+    if SECURE {
+        if r.state
+            .compare_exchange(LIVE, PURGED, Relaxed, Relaxed)
+            .is_err()
+        {
+            crash(c"aimalloc: double free");
+        }
+        let base = r.base.load(Relaxed);
+        if !vm::map_none(base, SIZES[c]) {
+            crash(c"aimalloc: cannot protect a freed block");
+        }
+        a.npurged.fetch_add(npages(c), Relaxed);
+        push_head(&mut a.large.lock(), c - NSLAB, id);
+        a.large_live.fetch_sub(SIZES[c], Relaxed);
+        OUT_BYTES.fetch_sub(SIZES[c], Relaxed);
+        return;
+    }
     {
         let mut l = a.large.lock();
         if r.state.load(Relaxed) != LIVE {

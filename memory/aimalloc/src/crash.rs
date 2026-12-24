@@ -17,9 +17,13 @@ unsafe extern "C" {
 #[track_caller]
 pub fn crash(reason: &'static CStr) -> ! {
     let line = core::panic::Location::caller().line() as usize;
-    // SAFETY: gMozCrashReason is mfbt's MFBT_DATA, in the same dylib. The
-    // store to address 0 is the intended fault.
+    // SAFETY: the writes read `reason`'s bytes. gMozCrashReason is mfbt's
+    // MFBT_DATA, in the same dylib. The store to address 0 is the intended
+    // fault.
     unsafe {
+        let b = reason.to_bytes();
+        crate::sys::write(2, b.as_ptr().cast(), b.len());
+        crate::sys::write(2, c"\n".as_ptr().cast(), 1);
         #[cfg(feature = "gecko")]
         core::ptr::write_volatile(&raw mut gMozCrashReason, reason.as_ptr());
         #[cfg(not(feature = "gecko"))]

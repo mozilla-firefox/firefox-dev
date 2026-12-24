@@ -11,6 +11,7 @@ use crate::size::*;
 use crate::span::{self, PageState, Slot};
 use crate::sync::Lock;
 use crate::sys;
+use crate::user::SECURE;
 use crate::vm;
 use core::sync::atomic::{
     AtomicBool, AtomicI32, AtomicPtr, AtomicU32, AtomicU64, AtomicUsize, Ordering::Acquire, Ordering::Relaxed, Ordering::Release,
@@ -33,6 +34,51 @@ pub struct BinInner {
     pub nused: usize,
     /// Pages of this bin's spans in each PageState.
     pub pages: [usize; 4],
+    /// Secure profile: the quarantine ring (slot addresses, oldest at
+    /// q_head) as a metadata address, 0 until first used.
+    q: usize,
+    q_head: u32,
+    pub q_len: u32,
+    rng: u64,
+}
+
+fn next_random(rng: &mut u64) -> u64 {
+    if *rng == 0 {
+        *rng = ((crate::random_u32() as u64) << 32) | crate::random_u32() as u64 | 1;
+    }
+    let mut x = *rng;
+    x ^= x << 13;
+    x ^= x >> 7;
+    x ^= x << 17;
+    *rng = x;
+    x
+}
+
+/// Quarantine ring slots for class `c`.
+pub fn quarantine_cap(c: usize) -> usize {
+    (32 * 1024 / SIZES[c]).clamp(8, 256)
+}
+
+/// Picks a random free slot among the first two non-empty avail words from
+/// `w`, clears it and returns (word, bit index).
+fn pick_random(avail: &mut [u64], w: usize, r: u64) -> (usize, u32) {
+    let w2 = (w + 1..avail.len()).find(|&i| avail[i] != 0);
+    let n1 = avail[w].count_ones() as u64;
+    let n2 = w2.map_or(0, |i| avail[i].count_ones() as u64);
+    let mut k = r % (n1 + n2);
+    let i = if k < n1 {
+        w
+    } else {
+        k -= n1;
+        w2.unwrap_or(w)
+    };
+    let mut word = avail[i];
+    for _ in 0..k {
+        word &= word - 1;
+    }
+    let bit = word.trailing_zeros();
+    avail[i] &= !(1u64 << bit);
+    (i, bit)
 }
 
 #[repr(C, align(64))]
@@ -77,6 +123,8 @@ static MODIFIER: AtomicI32 = AtomicI32::new(0);
 pub static DEFERRED: AtomicBool = AtomicBool::new(false);
 /// Bytes out of the bins (live or cached), plus live large and huge bytes.
 pub static OUT_BYTES: AtomicUsize = AtomicUsize::new(0);
+/// Bytes of slots in quarantine, included in OUT_BYTES.
+pub static QUARANTINED: AtomicUsize = AtomicUsize::new(0);
 
 const DIRTY_MAX_PAGES: usize = (1 << 20) / PAGE;
 
@@ -144,8 +192,13 @@ impl Arena {
                     w += 1;
                     continue;
                 }
-                avail[w] = word & (word - 1);
-                let idx = w * 64 + word.trailing_zeros() as usize;
+                let idx = if SECURE {
+                    let (i, bit) = pick_random(avail, w, next_random(&mut b.rng));
+                    i * 64 + bit as usize
+                } else {
+                    avail[w] = word & (word - 1);
+                    w * 64 + word.trailing_zeros() as usize
+                };
                 let (p0, p1) = span::slot_pages(c, idx);
                 for p in p0..=p1 {
                     let rec = &mut l.pages[p];
@@ -195,7 +248,24 @@ impl Arena {
     /// be of class `c` in this arena.
     pub fn give(&self, c: usize, slots: impl Iterator<Item = Slot>) {
         let mut g = self.bins[c].lock.lock();
-        let b = &mut *g;
+        let (n, dirtied) = self.give_locked(&mut g, c, slots);
+        drop(g);
+        self.after_give(c, n, dirtied);
+    }
+
+    fn after_give(&self, c: usize, n: usize, dirtied: usize) {
+        OUT_BYTES.fetch_sub(n * SIZES[c], Relaxed);
+        if dirtied > 0 {
+            self.add_dirty(dirtied);
+        }
+    }
+
+    fn give_locked(
+        &self,
+        b: &mut BinInner,
+        c: usize,
+        slots: impl Iterator<Item = Slot>,
+    ) -> (usize, usize) {
         let mut n = 0;
         let mut dirtied = 0;
         for slot in slots {
@@ -231,11 +301,44 @@ impl Arena {
             n += 1;
         }
         b.nused -= n;
-        drop(g);
-        OUT_BYTES.fetch_sub(n * SIZES[c], Relaxed);
-        if dirtied > 0 {
-            self.add_dirty(dirtied);
+        (n, dirtied)
+    }
+
+    /// Secure profile: puts a freed, poisoned slot (live bit cleared) into
+    /// its bin's quarantine. When the ring is full a random entry from its
+    /// older half goes back to the bin.
+    pub fn quarantine(&self, s: Slot) {
+        let c = s.class;
+        let cap = quarantine_cap(c);
+        let mut g = self.bins[c].lock.lock();
+        let b = &mut *g;
+        if b.q == 0 {
+            b.q = meta::alloc_raw(cap * size_of::<usize>()).addr();
         }
+        // SAFETY: b.q is a metadata record of `cap` words owned by this bin.
+        let ring = unsafe {
+            core::slice::from_raw_parts_mut(vm::meta_ptr().with_addr(b.q).cast::<usize>(), cap)
+        };
+        let head = b.q_head as usize;
+        let len = b.q_len as usize;
+        if len < cap {
+            ring[(head + len) % cap] = s.addr();
+            b.q_len += 1;
+            drop(g);
+            QUARANTINED.fetch_add(SIZES[c], Relaxed);
+            return;
+        }
+        let i = (head + (next_random(&mut b.rng) % (cap as u64 / 2)) as usize) % cap;
+        let old = ring[i];
+        ring[i] = ring[head];
+        ring[head] = s.addr();
+        b.q_head = ((head + 1) % cap) as u32;
+        let Some(evicted) = span::slot_at(old - vm::heap_base()) else {
+            crash(c"aimalloc: corrupted quarantine");
+        };
+        let (n, dirtied) = self.give_locked(b, c, core::iter::once(evicted));
+        drop(g);
+        self.after_give(c, n, dirtied);
     }
 
     pub fn page_state(&self, s: &Slot, page: usize) -> PageState {

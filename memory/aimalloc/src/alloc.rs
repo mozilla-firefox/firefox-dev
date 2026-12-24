@@ -11,6 +11,7 @@ use crate::span;
 use crate::sync::Lock;
 use crate::sys;
 use crate::tcache;
+use crate::user::{self, CANARY, SECURE};
 use crate::{huge, large, vm};
 use core::sync::atomic::{AtomicU8, AtomicUsize, Ordering::*};
 
@@ -48,6 +49,9 @@ fn init() -> bool {
         if !vm::init() {
             crash(c"aimalloc: cannot reserve address space");
         }
+        if SECURE {
+            user::init();
+        }
         arena::init_default();
         if !tcache::init() {
             crash(c"aimalloc: pthread_key_create failed");
@@ -72,10 +76,39 @@ fn is_bootstrap(addr: usize) -> bool {
     addr.wrapping_sub((&raw const BOOTSTRAP).addr()) < BOOTSTRAP_SIZE
 }
 
+/// The size to look up a class for: room for the canary in slab classes.
+#[inline(always)]
+fn need(n: usize) -> usize {
+    if n + CANARY <= SLAB_MAX {
+        n + CANARY
+    } else {
+        n.max(SLAB_MAX + 1)
+    }
+}
+
+/// Secure profile: seals a fresh slab slot of class `c` holding `n` bytes.
+/// A zero-byte block holds one byte, since the macOS zone takes a usable
+/// size of 0 to mean the pointer isn't ours.
+#[inline(always)]
+fn sealed(p: *mut u8, c: usize, n: usize) -> *mut u8 {
+    if SECURE && !p.is_null() {
+        // SAFETY: p is a fresh slot of SIZES[c] >= max(n, 1) + CANARY bytes.
+        unsafe { user::seal(p, SIZES[c], n.max(1)) };
+    }
+    p
+}
+
+/// Secure profile: where a large block of `n` bytes starts in its slot.
+#[inline(always)]
+fn large_end(n: usize) -> Option<usize> {
+    if SECURE { Some(n.max(1).next_multiple_of(16)) } else { None }
+}
+
 #[inline(always)]
 pub fn malloc(n: usize) -> *mut u8 {
-    if n <= CACHE_MAX {
-        return tcache::malloc_small(class_of(n));
+    if n <= CACHE_MAX - CANARY {
+        let c = class_of(n + CANARY);
+        return sealed(tcache::malloc_small(c), c, n);
     }
     alloc_in(None, n)
 }
@@ -97,22 +130,27 @@ pub fn alloc_in(a: Option<&'static Arena>, n: usize) -> *mut u8 {
     }
     let a = a.unwrap_or_else(|| arena(0));
     if n <= LARGE_MAX {
-        let c = class_of(n);
+        let c = class_of(need(n));
         if is_slab(c) {
-            if c < NCACHED && a.idx() == 0 {
-                if let Some(p) = tcache::alloc_fast(c) {
-                    return p;
-                }
-                return tcache::alloc_slow(c);
-            }
-            return tcache::alloc_direct(a, c);
+            return sealed(slab_alloc(a, c), c, n);
         }
-        return vm::heap_ptr(large::alloc(a, c)).with_addr_or_null();
+        return vm::heap_ptr(large::alloc(a, c, large_end(n))).with_addr_or_null();
     }
     if n > isize::MAX as usize {
         return core::ptr::null_mut();
     }
     vm::heap_ptr(huge::alloc(a.idx(), n, PAGE, false)).with_addr_or_null()
+}
+
+#[inline(always)]
+fn slab_alloc(a: &'static Arena, c: usize) -> *mut u8 {
+    if c < NCACHED && a.idx() == 0 {
+        if let Some(p) = tcache::alloc_fast(c) {
+            return p;
+        }
+        return tcache::alloc_slow(c);
+    }
+    tcache::alloc_direct(a, c)
 }
 
 trait OrNull {
@@ -135,9 +173,10 @@ pub fn calloc_in(a: Option<&'static Arena>, num: usize, size: usize) -> *mut u8 
         return core::ptr::null_mut();
     };
     let p = alloc_in(a, n);
-    if !p.is_null() && n <= LARGE_MAX {
-        // SAFETY: p is a fresh block of at least n bytes. Huge blocks are
-        // fresh mappings, already zero.
+    if !p.is_null() && (n <= SLAB_MAX - CANARY || (!SECURE && n <= LARGE_MAX)) {
+        // SAFETY: p is a fresh block of at least n bytes. Huge blocks, and
+        // large blocks in the secure profile, are fresh mappings, already
+        // zero.
         unsafe { core::ptr::write_bytes(p, 0, n) };
     }
     p
@@ -185,13 +224,16 @@ fn owner(addr: usize) -> Owner {
 fn owner_large_bad(addr: usize) -> ! {
     let off = addr - vm::heap_base() - vm::LARGE_OFFSET;
     match large::record_containing(off) {
-        Some(r) if r.base.load(Relaxed) == addr => crash(c"aimalloc: double free"),
+        Some(r) if r.start.load(Relaxed) == addr => crash(c"aimalloc: double free"),
         _ => crash(c"aimalloc: invalid free"),
     }
 }
 
 #[inline(always)]
 pub fn free(p: *mut u8) {
+    if SECURE {
+        return free_checked(p, None);
+    }
     let off = p.addr().wrapping_sub(vm::heap_base());
     if off < vm::SMALL_SIZE {
         return tcache::free_small(off);
@@ -225,6 +267,9 @@ pub fn free_checked(p: *mut u8, expect: Option<usize>) {
         if old & s.bit() == 0 {
             crash(c"aimalloc: double free");
         }
+        if SECURE {
+            return free_secure(p, s);
+        }
         if s.arena == 0 && s.class < NCACHED && tcache::free_fast(&s) {
             return;
         }
@@ -234,6 +279,21 @@ pub fn free_checked(p: *mut u8, expect: Option<usize>) {
         return;
     }
     free_other(p, expect)
+}
+
+/// Secure profile: checks the canary of a slot whose live bit was just
+/// cleared, poisons it and quarantines it.
+fn free_secure(p: *mut u8, s: span::Slot) {
+    let size = SIZES[s.class];
+    // SAFETY: the slot was live until we cleared its bit, so it is sealed
+    // and now ours.
+    unsafe {
+        if user::sealed_len(p, size).is_none() {
+            crash(c"aimalloc: heap overflow");
+        }
+        user::poison(p, size);
+    }
+    arena(s.arena).quarantine(s);
 }
 
 #[cold]
@@ -269,11 +329,11 @@ pub fn usable_size(p: *const u8) -> usize {
     let off = addr.wrapping_sub(vm::heap_base());
     if off < vm::SMALL_SIZE {
         match span::slot_at(off) {
-            Some(s) if s.live_word().load(Relaxed) & s.bit() != 0 => SIZES[s.class],
+            Some(s) if s.live_word().load(Relaxed) & s.bit() != 0 => slab_len(p, s.class),
             _ => 0,
         }
     } else if off < vm::HUGE_OFFSET {
-        large::live_record(addr).map_or(0, |r| SIZES[r.class.load(Relaxed) as usize])
+        large::live_record(addr).map_or(0, large::usable)
     } else if off < vm::HEAP_SIZE {
         huge::lookup(addr).map_or(0, |b| b.size)
     } else {
@@ -281,9 +341,29 @@ pub fn usable_size(p: *const u8) -> usize {
     }
 }
 
+/// Bytes the caller may use in a live slot of class `c`.
+#[inline(always)]
+fn slab_len(p: *const u8, c: usize) -> usize {
+    if !SECURE {
+        return SIZES[c];
+    }
+    // SAFETY: the slot is live, so sealed.
+    match unsafe { user::sealed_len(p, SIZES[c]) } {
+        Some(n) => n,
+        None => crash(c"aimalloc: heap overflow"),
+    }
+}
+
 pub fn good_size(n: usize) -> usize {
     if n <= LARGE_MAX {
-        SIZES[class_of(n)]
+        let c = class_of(need(n));
+        if is_slab(c) {
+            SIZES[c] - CANARY
+        } else if SECURE {
+            n.max(1).next_multiple_of(16)
+        } else {
+            SIZES[c]
+        }
     } else {
         page_round(n).unwrap_or(n)
     }
@@ -300,17 +380,9 @@ pub fn memalign_in(a: Option<&'static Arena>, align: usize, n: usize) -> *mut u8
         return core::ptr::null_mut();
     }
     let a = a.unwrap_or_else(|| arena(0));
-    match class_for_aligned(n.max(1), align) {
-        Some(c) if is_slab(c) => {
-            if c < NCACHED && a.idx() == 0 {
-                if let Some(p) = tcache::alloc_fast(c) {
-                    return p;
-                }
-                return tcache::alloc_slow(c);
-            }
-            tcache::alloc_direct(a, c)
-        }
-        Some(c) => vm::heap_ptr(large::alloc(a, c)).with_addr_or_null(),
+    match class_for_aligned(need(n.max(1)), align) {
+        Some(c) if is_slab(c) => sealed(slab_alloc(a, c), c, n),
+        Some(c) => vm::heap_ptr(large::alloc(a, c, None)).with_addr_or_null(),
         None => {
             if n > isize::MAX as usize {
                 return core::ptr::null_mut();
@@ -356,22 +428,24 @@ pub fn realloc_in(expect: Option<&'static Arena>, p: *mut u8, n: usize) -> *mut 
                 crash(c"aimalloc: double free");
             }
             let c = s.class;
-            if n != 0 && n <= SIZES[c] && (c == 0 || n > SIZES[c - 1]) {
-                return p;
+            let old = slab_len(p, c);
+            let m = need(n);
+            if n != 0 && m <= SIZES[c] && (c == 0 || m > SIZES[c - 1]) {
+                return sealed(p, c, n);
             }
             let q = alloc_in(Some(arena(s.arena)), n);
-            copy_free(p, SIZES[c], q, n, None)
+            copy_free(p, old, q, n, None)
         }
         Owner::Large(r) => {
             let a = r.arena.load(Relaxed) as usize;
             check(a);
             let c = r.class.load(Relaxed) as usize;
-            let old = SIZES[c];
-            if n != 0 && n <= old && n > SIZES[c - 1] {
+            let old = large::usable(r);
+            if n != 0 && n <= old && n > SIZES[c - 1] && large_end(n).is_none_or(|e| e == old) {
                 return p;
             }
             let q = if n > old {
-                let target = n.max(old + old / 2);
+                let target = if SECURE { n } else { n.max(old + old / 2) };
                 if target > LARGE_MAX {
                     alloc_huge_room(a, n)
                 } else {
