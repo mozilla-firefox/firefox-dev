@@ -13,3 +13,4 @@
 if test -n "$USE_ARTIFACT"; then
 . "$topsrcdir/build/mozconfig.artifact"
 fi
+if [ -z "$NO_NDK" ]; then case "$MOZCONFIG" in *android-arm/*) ;; *) ac_add_options --enable-alt-allocator=libpas; ac_add_options --disable-alloc-probes ;; esac; fi
