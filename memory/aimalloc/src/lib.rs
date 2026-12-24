@@ -25,6 +25,7 @@ mod stats;
 mod sync;
 mod sys;
 mod tcache;
+mod user;
 mod vm;
 
 pub use alloc::*;

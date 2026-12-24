@@ -44,7 +44,12 @@ fn sizes_roundtrip() {
         assert!(!p.is_null());
         assert_eq!(p.addr() % 16, 0);
         assert!(usable_size(p) >= n, "n={n}");
-        assert_eq!(usable_size(p), good_size(n), "n={n}");
+        assert!(good_size(n) >= usable_size(p), "n={n}");
+        if !crate::user::SECURE || n > 32768 - 8 {
+            assert_eq!(usable_size(p), good_size(n), "n={n}");
+        } else {
+            assert_eq!(usable_size(p), n.max(1), "n={n}");
+        }
         fill(p, n, 0xab);
         v.push((p, n));
     }
@@ -255,4 +260,63 @@ fn ptr_info_interior() {
     assert_eq!(info.addr, q.addr());
     free(p);
     free(q);
+}
+
+#[cfg(feature = "secure")]
+mod secure {
+    use super::*;
+
+    #[test]
+    #[should_panic(expected = "heap overflow")]
+    fn overflow_one_byte() {
+        let p = malloc(64);
+        unsafe { *p.add(64) = 0 };
+        free(p);
+    }
+
+    #[test]
+    #[should_panic(expected = "heap overflow")]
+    fn overflow_into_canary() {
+        let p = malloc(100);
+        unsafe { core::ptr::write_bytes(p.add(100), 0, 12) };
+        free(p);
+    }
+
+    #[test]
+    fn poison_and_quarantine() {
+        let p = malloc(48);
+        fill(p, 48, 1);
+        free(p);
+        check(p, 48, 0xe5);
+        let v: Vec<_> = (0..100).map(|_| malloc(48)).collect();
+        assert!(!v.contains(&p));
+        for q in v {
+            free(q);
+        }
+    }
+
+    #[test]
+    fn zero_size_is_usable() {
+        let p = malloc(0);
+        assert_eq!(usable_size(p), 1);
+        free(p);
+    }
+
+    #[test]
+    fn realloc_shrink_reseals() {
+        let p = malloc(100);
+        fill(p, 100, 3);
+        let q = realloc(p, 90);
+        assert_eq!(p, q);
+        assert_eq!(usable_size(q), 90);
+        check(q, 90, 3);
+        free(q);
+    }
+
+    #[test]
+    #[should_panic(expected = "invalid free")]
+    fn large_slot_base_free() {
+        let p = malloc(100_000);
+        free(p.wrapping_sub(16));
+    }
 }

@@ -143,13 +143,3 @@ pub fn reuse(addr: usize, len: usize) {
     // SAFETY: the caller owns these heap pages.
     unsafe { sys::madvise(heap_ptr(addr).cast(), len, sys::MADV_FREE_REUSE) };
 }
-
-pub fn protect(addr: usize, len: usize, rw: bool) {
-    let prot = if rw {
-        sys::PROT_READ | sys::PROT_WRITE
-    } else {
-        sys::PROT_NONE
-    };
-    // SAFETY: the caller owns this whole map entry.
-    unsafe { sys::mprotect(heap_ptr(addr).cast(), len, prot) };
-}

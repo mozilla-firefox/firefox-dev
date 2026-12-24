@@ -38,7 +38,6 @@ unsafe extern "C" {
         off: i64,
     ) -> *mut c_void;
     pub fn madvise(addr: *mut c_void, len: usize, advice: c_int) -> c_int;
-    pub fn mprotect(addr: *mut c_void, len: usize, prot: c_int) -> c_int;
     pub fn pthread_key_create(
         key: *mut pthread_key_t,
         dtor: Option<unsafe extern "C" fn(*mut c_void)>,
@@ -54,6 +53,7 @@ unsafe extern "C" {
     pub fn getpid() -> c_int;
     pub fn sysconf(name: c_int) -> isize;
     pub fn abort() -> !;
+    pub fn write(fd: c_int, buf: *const c_void, n: usize) -> isize;
 }
 
 pub fn now_ns() -> u64 {

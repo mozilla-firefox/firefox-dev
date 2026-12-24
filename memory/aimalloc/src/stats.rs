@@ -98,7 +98,7 @@ pub fn stats(out: &mut AimStats, mut bins: Option<&mut [AimBinStats]>) {
         large_mapped += a.large_mapped.load(Relaxed);
     });
     let cached = tcache::cached_bytes();
-    let small_alloc = small_out.saturating_sub(cached);
+    let small_alloc = small_out.saturating_sub(cached + arena::QUARANTINED.load(Relaxed));
     let huge_mapped = huge::mapped();
     out.allocated = small_alloc + large_live + huge_mapped;
     out.bin_unused = active.saturating_sub(small_alloc);
@@ -115,7 +115,7 @@ pub fn stats(out: &mut AimStats, mut bins: Option<&mut [AimBinStats]>) {
 pub fn stats_lite() -> usize {
     OUT_BYTES
         .load(Relaxed)
-        .saturating_sub(tcache::cached_bytes())
+        .saturating_sub(tcache::cached_bytes() + arena::QUARANTINED.load(Relaxed))
 }
 
 pub fn ptr_info(p: *const u8) -> AimPtrInfo {
@@ -161,11 +161,17 @@ pub fn ptr_info(p: *const u8) -> AimPtrInfo {
         let Some(r) = large::record_containing(off - vm::LARGE_OFFSET) else {
             return unknown;
         };
-        let size = SIZES[r.class.load(Relaxed) as usize];
+        if large::is_live(r) {
+            return AimPtrInfo {
+                tag: 1,
+                addr: r.start.load(Relaxed),
+                size: large::usable(r),
+            };
+        }
         return AimPtrInfo {
-            tag: if large::is_live(r) { 1 } else { 3 },
+            tag: 3,
             addr: r.base.load(Relaxed),
-            size,
+            size: SIZES[r.class.load(Relaxed) as usize],
         };
     }
     if off < vm::HEAP_SIZE {

@@ -37,6 +37,7 @@ BUILDS = {
     "baseline": "obj-host-opt",
     "jemalloc5": "obj-jemalloc5",
     "aimalloc": "obj-aimalloc",
+    "aimalloc-secure": "obj-aimalloc-secure",
 }
 
 CATEGORIES = ["oob_write", "oob_read", "uaf", "uninit", "double_free", "invalid_free"]
