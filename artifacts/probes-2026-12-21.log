@@ -1,0 +1,13 @@
+39000 trials to run (0 already in artifacts/probes-2026-12-21/raw.jsonl)
+  baseline: 9750 trials done (20 s)
+  jemalloc5: 9750 trials done (41 s)
+  libpas: 9750 trials done (62 s)
+  partition_alloc: 9750 trials done (152 s)
+allocator          oob_write     oob_read          uaf       uninit  double_free invalid_free
+(max)                     60           42           38           18           26           11
+baseline               30.22        15.86        19.07        14.52        25.66        11.00
+jemalloc5              30.00        15.00        15.80         5.00        19.54        11.00
+libpas                 24.78        10.24        24.96        15.96        26.00        11.00
+partition_alloc        27.78        14.28        15.00         6.00        15.24         8.00
+
+wrote artifacts/probes-2026-12-21/scores.csv
