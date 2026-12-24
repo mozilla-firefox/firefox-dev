@@ -293,7 +293,7 @@ fn free_secure(p: *mut u8, s: span::Slot) {
         }
         user::poison(p, size);
     }
-    arena(s.arena).quarantine(s);
+    tcache::quarantine(s);
 }
 
 #[cold]

@@ -59,26 +59,17 @@ pub fn quarantine_cap(c: usize) -> usize {
     (32 * 1024 / SIZES[c]).clamp(8, 256)
 }
 
-/// Picks a random free slot among the first two non-empty avail words from
-/// `w`, clears it and returns (word, bit index).
+/// Picks a free slot in avail words `w` (non-empty) and `w + 1`: the first
+/// one at or after a random position, cyclically. Clears it and returns
+/// (word, bit index).
 fn pick_random(avail: &mut [u64], w: usize, r: u64) -> (usize, u32) {
-    let w2 = (w + 1..avail.len()).find(|&i| avail[i] != 0);
-    let n1 = avail[w].count_ones() as u64;
-    let n2 = w2.map_or(0, |i| avail[i].count_ones() as u64);
-    let mut k = r % (n1 + n2);
-    let i = if k < n1 {
-        w
-    } else {
-        k -= n1;
-        w2.unwrap_or(w)
-    };
-    let mut word = avail[i];
-    for _ in 0..k {
-        word &= word - 1;
-    }
-    let bit = word.trailing_zeros();
-    avail[i] &= !(1u64 << bit);
-    (i, bit)
+    let hi = if w + 1 < avail.len() { avail[w + 1] } else { 0 };
+    let x = avail[w] as u128 | (hi as u128) << 64;
+    let r = (r % 128) as u32;
+    let pos = (x.rotate_right(r).trailing_zeros() + r) % 128;
+    let i = w + (pos / 64) as usize;
+    avail[i] &= !(1u64 << (pos % 64));
+    (i, pos % 64)
 }
 
 #[repr(C, align(64))]
@@ -304,11 +295,10 @@ impl Arena {
         (n, dirtied)
     }
 
-    /// Secure profile: puts a freed, poisoned slot (live bit cleared) into
-    /// its bin's quarantine. When the ring is full a random entry from its
-    /// older half goes back to the bin.
-    pub fn quarantine(&self, s: Slot) {
-        let c = s.class;
+    /// Secure profile: puts freed, poisoned slots of class `c` (live bits
+    /// cleared) into the bin's quarantine. When the ring is full a random
+    /// entry from its older half goes back to the bin for each one added.
+    pub fn quarantine(&self, c: usize, slots: impl Iterator<Item = Slot>) {
         let cap = quarantine_cap(c);
         let mut g = self.bins[c].lock.lock();
         let b = &mut *g;
@@ -319,26 +309,33 @@ impl Arena {
         let ring = unsafe {
             core::slice::from_raw_parts_mut(vm::meta_ptr().with_addr(b.q).cast::<usize>(), cap)
         };
-        let head = b.q_head as usize;
-        let len = b.q_len as usize;
-        if len < cap {
-            ring[(head + len) % cap] = s.addr();
-            b.q_len += 1;
-            drop(g);
-            QUARANTINED.fetch_add(SIZES[c], Relaxed);
-            return;
+        let (mut added, mut given, mut dirtied) = (0, 0, 0);
+        for s in slots {
+            added += 1;
+            let head = b.q_head as usize;
+            let len = b.q_len as usize;
+            if len < cap {
+                ring[(head + len) % cap] = s.addr();
+                b.q_len += 1;
+                continue;
+            }
+            let i = (head + (next_random(&mut b.rng) % (cap as u64 / 2)) as usize) % cap;
+            let old = ring[i];
+            ring[i] = ring[head];
+            ring[head] = s.addr();
+            b.q_head = ((head + 1) % cap) as u32;
+            let Some(evicted) = span::slot_at(old - vm::heap_base()) else {
+                crash(c"aimalloc: corrupted quarantine");
+            };
+            let (n, d) = self.give_locked(b, c, core::iter::once(evicted));
+            given += n;
+            dirtied += d;
         }
-        let i = (head + (next_random(&mut b.rng) % (cap as u64 / 2)) as usize) % cap;
-        let old = ring[i];
-        ring[i] = ring[head];
-        ring[head] = s.addr();
-        b.q_head = ((head + 1) % cap) as u32;
-        let Some(evicted) = span::slot_at(old - vm::heap_base()) else {
-            crash(c"aimalloc: corrupted quarantine");
-        };
-        let (n, dirtied) = self.give_locked(b, c, core::iter::once(evicted));
         drop(g);
-        self.after_give(c, n, dirtied);
+        QUARANTINED.fetch_add((added - given) * SIZES[c], Relaxed);
+        if given > 0 {
+            self.after_give(c, given, dirtied);
+        }
     }
 
     pub fn page_state(&self, s: &Slot, page: usize) -> PageState {

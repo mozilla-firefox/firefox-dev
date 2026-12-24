@@ -24,6 +24,9 @@ const DEAD: usize = 1;
 const BIT_SHIFT: u32 = 58;
 const GC_EVERY: u32 = 32;
 const SLOW_START: u16 = 4;
+/// Secure profile: frees a thread buffers before moving them to the bins'
+/// quarantines in one lock round trip per class.
+const FREE_BUF: usize = if crate::user::SECURE { 64 } else { 0 };
 
 /// A free slot: its address, and its live word tagged with the bit index.
 #[derive(Clone, Copy)]
@@ -47,6 +50,8 @@ struct CacheInner {
     mags: [Mag; NCACHED],
     events: u32,
     entries: [MagEntry; CACHE_SLOTS],
+    free_len: usize,
+    free_buf: [usize; FREE_BUF],
 }
 
 #[repr(C, align(64))]
@@ -398,6 +403,61 @@ pub fn free_slow(s: Slot) {
     arena(s.arena).give(s.class, core::iter::once(s));
 }
 
+/// Secure profile: quarantines a freed, poisoned slot (live bit cleared),
+/// through the calling thread's free buffer if it has one.
+pub fn quarantine(s: Slot) {
+    if let Some(cache) = current() {
+        if cache.lock.owner_lock() {
+            // SAFETY: owner lock held.
+            let inner = unsafe { cache.inner() };
+            inner.free_buf[inner.free_len] = s.addr();
+            inner.free_len += 1;
+            cache.add_cached(SIZES[s.class]);
+            if inner.free_len == FREE_BUF {
+                flush_free_buf(cache, inner);
+            }
+            cache.lock.unlock();
+            return;
+        }
+    }
+    arena(s.arena).quarantine(s.class, core::iter::once(s));
+}
+
+fn flush_free_buf(cache: &Cache, inner: &mut CacheInner) {
+    let base = vm::heap_base();
+    let slot = |addr: usize| match span::slot_at(addr - base) {
+        Some(s) => s,
+        None => crate::crash::crash(c"aimalloc: corrupted cache"),
+    };
+    let n = inner.free_len;
+    let mut keys = [0u32; FREE_BUF];
+    for i in 0..n {
+        let s = slot(inner.free_buf[i]);
+        keys[i] = ((s.arena as u32) << 8) | s.class as u32;
+    }
+    let mut bytes = 0;
+    for i in 0..n {
+        let k = keys[i];
+        if k == u32::MAX {
+            continue;
+        }
+        let (a, c) = ((k >> 8) as usize, (k & 0xff) as usize);
+        let mut count = 0;
+        let group = (i..n).filter_map(|j| {
+            if keys[j] != k {
+                return None;
+            }
+            keys[j] = u32::MAX;
+            count += 1;
+            Some(slot(inner.free_buf[j]))
+        });
+        arena(a).quarantine(c, group);
+        bytes += count * SIZES[c];
+    }
+    inner.free_len = 0;
+    cache.sub_cached(bytes);
+}
+
 /// Returns the `n` oldest slots of a magazine to the bin.
 fn flush(cache: &Cache, inner: &mut CacheInner, c: usize, n: usize) {
     let m = &mut inner.mags[c];
@@ -423,6 +483,9 @@ fn flush(cache: &Cache, inner: &mut CacheInner, c: usize, n: usize) {
 }
 
 fn flush_all(cache: &Cache, inner: &mut CacheInner) {
+    if inner.free_len > 0 {
+        flush_free_buf(cache, inner);
+    }
     for c in 0..NCACHED {
         flush(cache, inner, c, CACHE_CAP[c] as usize);
     }

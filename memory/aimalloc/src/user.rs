@@ -78,10 +78,22 @@ pub unsafe fn sealed_len(p: *const u8, size: usize) -> Option<usize> {
         return None;
     }
     let n = end - slack;
-    // SAFETY: per the caller.
-    let pad = unsafe { core::slice::from_raw_parts(p.add(n), slack) };
-    if pad.iter().any(|&b| b != PAD) {
-        return None;
+    // The canary sits at an 8-aligned offset (slots are 16-aligned and their
+    // sizes multiples of 16), so the pad ends 8-aligned.
+    let head = (n.next_multiple_of(8) - n).min(slack);
+    // SAFETY: per the caller; [n, end) is inside the slot.
+    unsafe {
+        for i in n..n + head {
+            if *p.add(i) != PAD {
+                return None;
+            }
+        }
+        let words = p.add(n + head).cast::<u64>();
+        for i in 0..(slack - head) / 8 {
+            if words.add(i).read() != u64::from_ne_bytes([PAD; 8]) {
+                return None;
+            }
+        }
     }
     Some(n)
 }
