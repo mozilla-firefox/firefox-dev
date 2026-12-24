@@ -31,6 +31,8 @@ pub fn fixed() -> &'static crate::Fixed {
     unsafe { &*vm::meta_ptr().cast::<crate::Fixed>() }
 }
 
+/// Bytes of Fixed usable from init.
+pub const FIXED_EAGER: usize = core::mem::offset_of!(crate::Fixed, large_pages);
 const BUMP_START: usize = size_of::<crate::Fixed>().next_multiple_of(1 << 20);
 const _: () = assert!(BUMP_START < vm::META_SIZE / 2);
 
@@ -43,7 +45,7 @@ pub fn alloc_raw(size: usize) -> *mut u8 {
     let off = BUMP_START + *b;
     let size = size.next_multiple_of(64);
     crate::crash::release_assert(
-        off + size <= vm::META_SIZE,
+        off + size <= vm::META_SIZE && vm::meta_commit(off, size),
         c"aimalloc: metadata exhausted",
     );
     *b += size;

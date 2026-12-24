@@ -316,6 +316,9 @@ class CommonBackend(BuildBackend):
             cargo_profile_suffix=profile_suffix,
             cargo_crate_type=lib.cargo_crate_type,
             lto=not lib.no_lto,
+            # aimalloc is linked next to other Rust libraries in programs, so it
+            # stays native code optimized by its own rustc LTO.
+            rustflags=("-Clinker-plugin-lto=no",) if lib.basename == "aimalloc" else (),
             working_directory=mozpath.normsep(lib.objdir),
             **self._rust_computed_flags(lib.relobjdir),
         )

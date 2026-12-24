@@ -2,10 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-//! The C entry points. On macOS mozglue exports the malloc family
-//! unprefixed (mozmemory_wrap.h), so these are the symbols Gecko and Zone.c
-//! call. The rest of the mozmemory API is in memory/build/alt/aimalloc_glue.cpp
-//! and reaches the aim_* functions below.
+//! The C entry points. mozmemory_wrap.h names the malloc family unprefixed,
+//! except on Windows where it is je_* (mozglue.def exports those as malloc
+//! etc.). On Windows the glue wraps the moz_arena_* functions so that they
+//! are dllexported. The rest of the mozmemory API is in
+//! memory/build/alt/aimalloc_glue.cpp and reaches the aim_* functions below.
 
 use crate::size::PAGE;
 use crate::stats::{AimBinStats, AimPtrInfo, AimStats, NUM_BINS};
@@ -16,32 +17,38 @@ const ENOMEM: c_int = 12;
 
 type ArenaId = usize;
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "je_malloc"))]
 pub extern "C" fn malloc(n: usize) -> *mut c_void {
     crate::malloc(n).cast()
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "je_calloc"))]
 pub extern "C" fn calloc(num: usize, size: usize) -> *mut c_void {
     crate::calloc(num, size).cast()
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "je_realloc"))]
 pub unsafe extern "C" fn realloc(p: *mut c_void, n: usize) -> *mut c_void {
     crate::realloc(p.cast(), n).cast()
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "je_free"))]
 pub unsafe extern "C" fn free(p: *mut c_void) {
     crate::free(p.cast())
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "je_memalign"))]
 pub extern "C" fn memalign(align: usize, n: usize) -> *mut c_void {
     crate::memalign(align, n).cast()
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "je_posix_memalign"))]
 pub unsafe extern "C" fn posix_memalign(out: *mut *mut c_void, align: usize, n: usize) -> c_int {
     if align < size_of::<usize>() || !align.is_power_of_two() {
         return EINVAL;
@@ -55,7 +62,8 @@ pub unsafe extern "C" fn posix_memalign(out: *mut *mut c_void, align: usize, n: 
     0
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "je_aligned_alloc"))]
 pub extern "C" fn aligned_alloc(align: usize, n: usize) -> *mut c_void {
     if !align.is_power_of_two() || n % align != 0 {
         return core::ptr::null_mut();
@@ -63,43 +71,51 @@ pub extern "C" fn aligned_alloc(align: usize, n: usize) -> *mut c_void {
     crate::memalign(align, n).cast()
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "je_valloc"))]
 pub extern "C" fn valloc(n: usize) -> *mut c_void {
     crate::memalign(PAGE, n).cast()
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "je_malloc_usable_size"))]
 pub unsafe extern "C" fn malloc_usable_size(p: *const c_void) -> usize {
     crate::usable_size(p.cast())
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "je_malloc_good_size"))]
 pub extern "C" fn malloc_good_size(n: usize) -> usize {
     crate::good_size(n)
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "aim_win_moz_arena_malloc"))]
 pub extern "C" fn moz_arena_malloc(id: ArenaId, n: usize) -> *mut c_void {
     crate::alloc_in(Some(crate::arena_from_id(id as u64)), n).cast()
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "aim_win_moz_arena_calloc"))]
 pub extern "C" fn moz_arena_calloc(id: ArenaId, num: usize, size: usize) -> *mut c_void {
     crate::calloc_in(Some(crate::arena_from_id(id as u64)), num, size).cast()
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "aim_win_moz_arena_realloc"))]
 pub unsafe extern "C" fn moz_arena_realloc(id: ArenaId, p: *mut c_void, n: usize) -> *mut c_void {
     crate::realloc_in(Some(crate::arena_from_id(id as u64)), p.cast(), n).cast()
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "aim_win_moz_arena_free"))]
 pub unsafe extern "C" fn moz_arena_free(id: ArenaId, p: *mut c_void) {
     let a = crate::arena_from_id(id as u64);
     crate::free_checked(p.cast(), Some(a.idx()))
 }
 
-#[unsafe(no_mangle)]
+#[cfg_attr(not(windows), unsafe(no_mangle))]
+#[cfg_attr(windows, unsafe(export_name = "aim_win_moz_arena_memalign"))]
 pub extern "C" fn moz_arena_memalign(id: ArenaId, align: usize, n: usize) -> *mut c_void {
     crate::memalign_in(
         Some(crate::arena_from_id(id as u64)),
@@ -109,11 +125,13 @@ pub extern "C" fn moz_arena_memalign(id: ArenaId, align: usize, n: usize) -> *mu
     .cast()
 }
 
+#[cfg(target_os = "macos")]
 #[unsafe(no_mangle)]
 pub extern "C" fn _malloc_prefork() {
     crate::prefork()
 }
 
+#[cfg(target_os = "macos")]
 #[unsafe(no_mangle)]
 pub extern "C" fn _malloc_postfork() {
     crate::postfork()

@@ -38,8 +38,7 @@ fn init() -> bool {
     if ready() {
         return true;
     }
-    // SAFETY: no arguments.
-    let me = unsafe { sys::pthread_self() };
+    let me = sys::thread_id();
     if INIT_OWNER.load(Relaxed) == me {
         return false;
     }
@@ -58,6 +57,7 @@ fn init() -> bool {
         }
         INIT_OWNER.store(0, Relaxed);
         INIT.store(2, Release);
+        sys::register_fork_hooks(fork_prepare, fork_done);
     }
     INIT_LOCK.force_unlock();
     true
@@ -524,8 +524,15 @@ pub fn prefork() {
     span::lock_for_fork();
     tcache::lock_for_fork();
     crate::meta::lock_for_fork();
-    // SAFETY: no arguments.
-    FORK_PID.store(unsafe { sys::getpid() } as usize, Relaxed);
+    FORK_PID.store(sys::process_id(), Relaxed);
+}
+
+extern "C" fn fork_prepare() {
+    prefork()
+}
+
+extern "C" fn fork_done() {
+    postfork()
 }
 
 pub fn postfork() {
@@ -533,8 +540,7 @@ pub fn postfork() {
     if pid == 0 {
         return;
     }
-    // SAFETY: no arguments.
-    let child = unsafe { sys::getpid() } as usize != pid;
+    let child = sys::process_id() != pid;
     crate::meta::unlock_after_fork(child);
     tcache::unlock_after_fork(child);
     span::unlock_after_fork(child);

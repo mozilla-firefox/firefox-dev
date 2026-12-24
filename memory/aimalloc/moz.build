@@ -6,6 +6,8 @@ features = ["gecko"]
 if CONFIG["MOZ_AIMALLOC_PROFILE"] == "secure":
     features += ["secure"]
 
-RustLibrary("aimalloc", features, cargo_crate_type="staticlib")
+RustLibrary(
+    "aimalloc", features, cargo_crate_type="staticlib", cargo_profile_suffix="aimalloc"
+)
 
 FINAL_LIBRARY = "mozglue"

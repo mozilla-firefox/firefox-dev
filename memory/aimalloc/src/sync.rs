@@ -9,11 +9,11 @@ use core::cell::UnsafeCell;
 use core::ops::{Deref, DerefMut};
 use core::sync::atomic::{AtomicU8, Ordering};
 
-/// An os_unfair_lock protecting a T. All-zero bytes are an unlocked lock, so
-/// a Lock<T> in zeroed metadata is valid when T is.
+/// The OS lock (sys::RawLock) protecting a T. All-zero bytes are an unlocked
+/// lock, so a Lock<T> in zeroed metadata is valid when T is.
 #[repr(C)]
 pub struct Lock<T> {
-    raw: UnsafeCell<u32>,
+    raw: UnsafeCell<sys::RawLock>,
     data: UnsafeCell<T>,
 }
 
@@ -38,8 +38,8 @@ impl<T> Lock<T> {
 
     #[inline]
     pub fn try_lock(&self) -> Option<Guard<'_, T>> {
-        // SAFETY: raw is a valid os_unfair_lock.
-        if unsafe { sys::os_unfair_lock_trylock(self.raw.get()) } {
+        // SAFETY: raw is a valid lock.
+        if unsafe { sys::try_lock(self.raw.get()) } {
             Some(Guard { lock: self })
         } else {
             None
@@ -49,24 +49,20 @@ impl<T> Lock<T> {
     /// Takes the lock without a guard, for fork handling.
     #[inline]
     pub fn force_lock(&self) {
-        // SAFETY: raw is a valid os_unfair_lock.
-        unsafe {
-            sys::os_unfair_lock_lock_with_options(
-                self.raw.get(),
-                sys::OS_UNFAIR_LOCK_DATA_SYNCHRONIZATION | sys::OS_UNFAIR_LOCK_ADAPTIVE_SPIN,
-            )
-        }
+        // SAFETY: raw is a valid lock.
+        unsafe { sys::lock(self.raw.get()) }
     }
 
     /// Releases a lock taken with force_lock by this thread.
     #[inline]
     pub fn force_unlock(&self) {
         // SAFETY: the caller took the lock on this thread.
-        unsafe { sys::os_unfair_lock_unlock(self.raw.get()) }
+        unsafe { sys::unlock(self.raw.get()) }
     }
 
-    /// Resets the lock in a fork child, where the owner recorded in it (the
-    /// parent's thread port) is meaningless and unlocking would trap.
+    /// Resets the lock in a fork child, where the owner recorded in it (on
+    /// macOS, the parent's thread port) is meaningless and unlocking would
+    /// trap.
     pub fn reinit_in_child(&self) {
         // SAFETY: only the forking thread exists in the child, and it holds
         // the lock from prefork.

@@ -78,11 +78,9 @@ static REGISTRY: Lock<u32> = Lock::new(0);
 static EPOCH: AtomicU32 = AtomicU32::new(0);
 
 pub fn init() -> bool {
-    let mut k: sys::pthread_key_t = 0;
-    // SAFETY: k is a valid out pointer; thread_exit has the right ABI.
-    if unsafe { sys::pthread_key_create(&mut k, Some(thread_exit)) } != 0 {
+    let Some(k) = sys::key_create(thread_exit) else {
         return false;
-    }
+    };
     KEY.store(k + 1, Release);
     true
 }
@@ -93,8 +91,7 @@ fn current_raw() -> usize {
     if k == 0 {
         return 0;
     }
-    // SAFETY: k - 1 is our key.
-    unsafe { sys::pthread_getspecific(k - 1) }.addr()
+    sys::key_get(k - 1).addr()
 }
 
 #[inline(always)]
@@ -108,8 +105,7 @@ fn current() -> Option<&'static Cache> {
 }
 
 fn set_current(v: *const Cache) {
-    // SAFETY: KEY was created at init, before any cache.
-    unsafe { sys::pthread_setspecific(KEY.load(Relaxed) - 1, v.cast()) };
+    sys::key_set(KEY.load(Relaxed) - 1, v.cast());
 }
 
 impl Cache {
