@@ -1,0 +1,18 @@
+[package]
+name = "aimalloc"
+version = "0.1.0"
+edition = "2024"
+license = "MPL-2.0"
+publish = false
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+mozilla-central-workspace-hack = { version = "0.1", features = ["aimalloc"], optional = true }
+
+[features]
+gecko = []
+secure = []

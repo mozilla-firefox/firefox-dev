@@ -1,8 +1,9 @@
 # Allocator benchmarks
 
-Runs a performance benchmark on each of the 9 allocator builds, which are made
-from the `mozconfig-*` files at the top of the checkout, and writes one CSV row
-per build. macOS only, since `procmon.py` uses libproc.
+Runs a performance benchmark on each allocator build listed in `BUILDS` in
+`run.py` (baseline, jemalloc5, aimalloc), which are made from the
+`mozconfig-*` files at the top of the checkout, and writes one CSV row per
+build. macOS only, since `procmon.py` uses libproc.
 
 ## Running
 

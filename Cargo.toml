@@ -7,6 +7,7 @@
 members = [
   "browser/app/nmhproxy/",
   "js/src/rust",
+  "memory/aimalloc",
   "netwerk/base/idna_glue",
   "netwerk/test/http3server",
   "security/lockstore/lockstore_ffi",

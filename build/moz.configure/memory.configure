@@ -34,11 +34,12 @@ option(
     "--enable-alt-allocator",
     nargs=1,
     choices=(
+        "aimalloc",
         "jemalloc5",
     ),
     when="--enable-jemalloc",
     help="Use the given allocator instead of mozjemalloc (experimental). "
-    "jemalloc5 is upstream jemalloc",
+    "jemalloc5 is upstream jemalloc, aimalloc is memory/aimalloc",
 )
 
 
@@ -49,6 +50,26 @@ def alt_allocator(value):
 
 
 set_config("MOZ_ALT_ALLOCATOR", alt_allocator)
+
+
+@depends(alt_allocator)
+def is_aimalloc(alt_allocator):
+    return alt_allocator == "aimalloc"
+
+
+option(
+    "--with-aimalloc-profile",
+    nargs=1,
+    choices=("speed", "secure"),
+    default="speed",
+    when=is_aimalloc,
+    help="Build profile for aimalloc",
+)
+
+set_config(
+    "MOZ_AIMALLOC_PROFILE",
+    depends("--with-aimalloc-profile", when=is_aimalloc)(lambda v: v[0]),
+)
 
 imply_option("--enable-replace-malloc", False, when=alt_allocator)
 imply_option("--enable-phc", False, when=alt_allocator)

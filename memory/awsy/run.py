@@ -47,6 +47,7 @@ FIREFOX = os.path.normpath(os.path.join(HERE, "..", ".."))
 BUILDS = {
     "baseline": ("obj-host-opt", "mozconfig-baseline"),
     "jemalloc5": ("obj-jemalloc5", "mozconfig-jemalloc5"),
+    "aimalloc": ("obj-aimalloc", "mozconfig-aimalloc"),
 }
 
 METRICS = ["resident_mb", "rss_mb", "uss_mb", "footprint_mb", "processes"]

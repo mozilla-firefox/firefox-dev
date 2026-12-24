@@ -25,5 +25,8 @@ else:
 if CONFIG["MOZ_REPLACE_MALLOC"]:
     DIRS += ["replace"]
 
+if CONFIG["MOZ_ALT_ALLOCATOR"] == "aimalloc":
+    DIRS += ["aimalloc"]
+
 if CONFIG["MOZ_ALLOC_PROBES"]:
     DIRS += ["probes"]
