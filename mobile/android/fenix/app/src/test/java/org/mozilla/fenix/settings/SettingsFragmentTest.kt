@@ -73,7 +73,7 @@ class SettingsFragmentTest {
     }
 
     @Test
-    fun `account and error card visibility follows account state in new settings`() {
+    fun `account and error card visibility follows account state`() {
         val accountManager: FxaAccountManager = mockk(relaxed = true)
         val accountUi =
             AccountUiView(
@@ -84,9 +84,7 @@ class SettingsFragmentTest {
             )
         val account = settingsFragment.requirePreference<Preference>(R.string.pref_key_account)
         val card = settingsFragment.requirePreference<Preference>(R.string.pref_key_account_error_card_auth)
-        val legacyError = settingsFragment.requirePreference<Preference>(R.string.pref_key_account_auth_error)
         val signInPromo = settingsFragment.requirePreference<Preference>(R.string.pref_key_sign_in_promo)
-        every { testContext.components.settings.accountSettingsNewUi } returns true
         every { accountManager.authenticatedAccount() } returns mockk()
         every { accountManager.accountNeedsReauth() } returns false
 
@@ -99,7 +97,6 @@ class SettingsFragmentTest {
         accountUi.updateAccountUIState(testContext, null)
         assertTrue(account.isVisible)
         assertTrue(card.isVisible)
-        assertFalse(legacyError.isVisible)
 
         every { accountManager.authenticatedAccount() } returns null
         every { accountManager.accountNeedsReauth() } returns false
@@ -107,27 +104,6 @@ class SettingsFragmentTest {
         assertFalse(account.isVisible)
         assertFalse(card.isVisible)
         assertTrue(signInPromo.isVisible)
-    }
-
-    @Test
-    fun `legacy settings show the original authentication error row`() {
-        val accountManager: FxaAccountManager = mockk(relaxed = true)
-        every { accountManager.authenticatedAccount() } returns mockk()
-        every { accountManager.accountNeedsReauth() } returns true
-        every { testContext.components.settings.accountSettingsNewUi } returns false
-        val accountUi =
-            AccountUiView(
-                settingsFragment,
-                settingsFragment.lifecycleScope,
-                accountManager,
-                testContext.components.core.client,
-            )
-
-        accountUi.updateAccountUIState(testContext, null)
-
-        assertFalse(settingsFragment.requirePreference<Preference>(R.string.pref_key_account).isVisible)
-        assertFalse(settingsFragment.requirePreference<Preference>(R.string.pref_key_account_error_card_auth).isVisible)
-        assertTrue(settingsFragment.requirePreference<Preference>(R.string.pref_key_account_auth_error).isVisible)
     }
 
     @Test

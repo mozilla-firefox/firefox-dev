@@ -12,7 +12,6 @@ import mozilla.components.concept.fetch.Client
 import mozilla.components.concept.sync.Profile
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import org.mozilla.fenix.R
-import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.settings.requirePreference
 
 class AccountUiView(
@@ -25,8 +24,6 @@ class AccountUiView(
     private val preferenceSignInPromo =
         fragment.requirePreference<SignInPromoPreference>(R.string.pref_key_sign_in_promo)
     private val preferenceFirefoxAccount = fragment.requirePreference<AccountPreference>(R.string.pref_key_account)
-    private val preferenceFirefoxAccountAuthError =
-        fragment.requirePreference<AccountAuthErrorPreference>(R.string.pref_key_account_auth_error)
     private val accountErrorCard =
         fragment.requirePreference<AccountErrorPreference>(R.string.pref_key_account_error_card_auth)
     private val accountPreferenceCategory =
@@ -43,40 +40,15 @@ class AccountUiView(
      * and logged-in but needs to re-authenticate.
      */
     fun updateAccountUIState(context: Context, profile: Profile?) {
-        val account = accountManager.authenticatedAccount()
-        val needsReauth = accountManager.accountNeedsReauth()
-        val newUiEnabled = context.components.settings.accountSettingsNewUi
-        val accountIsHealthy = account != null && !needsReauth
-        val showAccountErrorCard = newUiEnabled && account != null && needsReauth
+        val isSignedIn = accountManager.authenticatedAccount() != null
 
-        accountErrorCard.isVisible = showAccountErrorCard
+        accountErrorCard.isVisible = isSignedIn && accountManager.accountNeedsReauth()
+        preferenceFirefoxAccount.isVisible = isSignedIn
+        preferenceSignInPromo.isVisible = !isSignedIn
+        accountPreferenceCategory.isVisible = true
 
-        // Signed-in or showing an authentication error in the new UI.
-        if (accountIsHealthy || showAccountErrorCard) {
-            preferenceSignInPromo.isVisible = false
-
+        if (isSignedIn) {
             accountPreferenceUpdater.update(context, profile)
-
-            preferenceFirefoxAccountAuthError.isVisible = false
-            preferenceFirefoxAccount.isVisible = true
-            accountPreferenceCategory.isVisible = true
-
-            // Signed-in, need to re-authenticate.
-        } else if (account != null && needsReauth) {
-            preferenceFirefoxAccount.isVisible = false
-            preferenceFirefoxAccountAuthError.isVisible = true
-            accountPreferenceCategory.isVisible = true
-
-            preferenceSignInPromo.isVisible = false
-
-            preferenceFirefoxAccountAuthError.email = profile?.email
-
-            // Signed-out.
-        } else {
-            preferenceSignInPromo.isVisible = true
-            preferenceFirefoxAccount.isVisible = false
-            preferenceFirefoxAccountAuthError.isVisible = false
-            accountPreferenceCategory.isVisible = true
         }
     }
 

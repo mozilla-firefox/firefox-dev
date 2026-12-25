@@ -27,10 +27,6 @@
             android:visible="false"
             app:allowDividerAbove="false"
             app:iconSpaceReserved="false" />
-
-        <org.mozilla.fenix.settings.account.AccountAuthErrorPreference
-            android:icon="@drawable/ic_account_warning"
-            android:key="@string/pref_key_account_auth_error" />
     </androidx.preference.PreferenceCategory>
 
     <androidx.preference.Preference

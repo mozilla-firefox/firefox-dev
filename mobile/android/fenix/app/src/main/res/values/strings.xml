@@ -809,8 +809,6 @@
     <string name="preferences_customize">Customize</string>
     <!-- Preference shown instead of account display name while account profile information isn't available yet. -->
     <string name="preferences_account_default_name_2" tools:ignore="BrandUsage">Mozilla account</string>
-    <!-- Preference text for account title when there was an error syncing FxA -->
-    <string name="preferences_account_sync_error">Reconnect to resume syncing</string>
     <!-- Preference for language -->
     <string name="preferences_language">Language</string>
     <!-- Preference for translations -->
