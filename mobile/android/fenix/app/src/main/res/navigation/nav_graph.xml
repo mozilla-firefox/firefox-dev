@@ -1251,8 +1251,7 @@
     </fragment>
     <dialog
         android:id="@+id/signOutFragment"
-        android:name="org.mozilla.fenix.settings.account.SignOutFragment"
-        tools:layout="@layout/fragment_sign_out" />
+        android:name="org.mozilla.fenix.settings.account.SignOutFragment" />
     <fragment
         android:id="@+id/trackingProtectionBlockingFragment"
         android:name="org.mozilla.fenix.trackingprotection.TrackingProtectionBlockingFragment"

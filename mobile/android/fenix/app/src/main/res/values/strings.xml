@@ -2460,8 +2460,6 @@
     <string name="sign_in_with_email">Use email instead</string>
     <!-- Text shown for settings option for create new account text.'Firefox' intentionally hardcoded here.-->
     <string name="sign_in_create_account_text" tools:ignore="BrandUsage"><![CDATA[No account? <u>Create one</u> to sync Firefox between devices.]]></string>
-    <!-- Text shown in confirmation dialog to sign out of account. %s is the name of the app (for example "Firefox"). -->
-    <string name="sign_out_confirmation_message_2">%s will stop syncing with your account, but won’t delete any of your browsing data on this device.</string>
     <!-- Title of the confirmation dialog shown when the user signs out of their account -->
     <string name="sign_out_dialog_title">Sign out of your account?</string>
     <!-- Body of the confirmation dialog shown when the user signs out of their account -->
@@ -2470,8 +2468,6 @@
     <string name="sign_out_dialog_message_2">%s will stop syncing this device with your account. Your browsing data stays on this device.</string>
     <!-- Text for the primary action button of the confirmation dialog shown when the user signs out of their account -->
     <string name="sign_out_dialog_confirm_button">Sign out</string>
-    <!-- Option to continue signing out of account shown in confirmation dialog to sign out of account -->
-    <string name="sign_out_disconnect">Disconnect</string>
     <!-- Option to cancel signing out shown in confirmation dialog to sign out of account -->
     <string name="sign_out_cancel">Cancel</string>
     <!-- Error message snackbar shown after the user tried to select a default folder which cannot be altered -->

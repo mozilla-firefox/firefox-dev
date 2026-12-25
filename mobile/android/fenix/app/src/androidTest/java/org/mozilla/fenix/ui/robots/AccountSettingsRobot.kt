@@ -14,10 +14,7 @@ import androidx.test.espresso.matcher.ViewMatchers
 import androidx.test.espresso.matcher.ViewMatchers.Visibility
 import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
 import org.hamcrest.CoreMatchers
-import org.mozilla.fenix.R
-import org.mozilla.fenix.ext.components
 import org.mozilla.fenix.helpers.Constants.TAG
-import org.mozilla.fenix.helpers.TestHelper
 import org.mozilla.fenix.helpers.click
 import org.mozilla.fenix.settings.account.AccountSettingsTestTag
 
@@ -57,15 +54,9 @@ class AccountSettingsRobot {
             signOutButton().click()
             Log.i(TAG, "disconnectAccount: Clicked the \"Sign out\" button")
 
-            if (TestHelper.appContext.components.settings.accountSettingsNewUi) {
-                Log.i(TAG, "disconnectAccount: Trying to click the \"Sign out\" button")
-                composeTestRule.onNodeWithTag(AccountSettingsTestTag.SIGN_OUT_DIALOG_CONFIRM_BUTTON).performClick()
-                Log.i(TAG, "disconnectAccount: Clicked the \"Sign out\" button")
-            } else {
-                Log.i(TAG, "disconnectAccount: Trying to click the \"Disconnect\" button")
-                disconnectButton().click()
-                Log.i(TAG, "disconnectAccount: Clicked the \"Disconnect\" button")
-            }
+            Log.i(TAG, "disconnectAccount: Trying to click the \"Sign out\" dialog button")
+            composeTestRule.onNodeWithTag(AccountSettingsTestTag.SIGN_OUT_DIALOG_CONFIRM_BUTTON).performClick()
+            Log.i(TAG, "disconnectAccount: Clicked the \"Sign out\" dialog button")
 
             SettingsRobot().interact()
             return SettingsRobot.Transition()
@@ -85,5 +76,3 @@ private fun historyCheckbox() = Espresso.onView(CoreMatchers.allOf(ViewMatchers.
 private fun signOutButton() = Espresso.onView(CoreMatchers.allOf(ViewMatchers.withText("Sign out")))
 
 private fun deviceName() = Espresso.onView(CoreMatchers.allOf(ViewMatchers.withText("Device name")))
-
-private fun disconnectButton() = Espresso.onView(CoreMatchers.allOf(ViewMatchers.withId(R.id.signOutDisconnect)))
