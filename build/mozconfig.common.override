@@ -13,3 +13,4 @@
 if test -n "$USE_ARTIFACT"; then
 . "$topsrcdir/build/mozconfig.artifact"
 fi
+if [ -z "$NO_NDK" ]; then ac_add_options --enable-alt-allocator=aimalloc; ac_add_options --with-aimalloc-profile=secure; ac_add_options --disable-alloc-probes; fi
