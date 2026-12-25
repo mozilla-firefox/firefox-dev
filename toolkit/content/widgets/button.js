@@ -49,7 +49,7 @@
                 .direction == "rtl")
           ) {
             event.preventDefault();
-            window.document.commandDispatcher.rewindFocus();
+            window.windowRoot.rewindFocus();
             return;
           }
 
@@ -63,7 +63,7 @@
                 .direction == "rtl")
           ) {
             event.preventDefault();
-            window.document.commandDispatcher.advanceFocus();
+            window.windowRoot.advanceFocus();
             return;
           }
         }

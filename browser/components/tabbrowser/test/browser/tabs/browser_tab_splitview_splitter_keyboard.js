@@ -64,7 +64,7 @@ add_task(async function test_SplitterKeyboardA11Y() {
 
   // Focusing tab2.linkedBrowser triggers framefocusrequested via IPC, which
   // switches the selected tab to tab2 and starts an async tab switch that
-  // locks the commandDispatcher. Set up a TabSwitchDone listener before the
+  // locks command updates. Set up a TabSwitchDone listener before the
   // Tab keypress so we can wait for the switch to complete before Shift+Tab.
   let tabSwitchDone = BrowserTestUtils.waitForEvent(gBrowser, "TabSwitchDone");
   await expectFocusAfterKey(tab2.linkedBrowser, "KEY_Tab");

@@ -14518,8 +14518,6 @@ interface Document extends Node, ARIANotifyMixin, DocumentOrShadowRoot, FontFace
     readonly characterSet: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_Document_charset) --> */
     readonly charset: string;
-    /** <!-- binding_to(idl, attribute, WEBIDL_Document_commandDispatcher) --> */
-    readonly commandDispatcher: XULCommandDispatcher | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_Document_compatMode) --> */
     readonly compatMode: string;
     /** <!-- binding_to(idl, attribute, WEBIDL_Document_contentLanguage) --> */
@@ -41667,8 +41665,26 @@ interface WindowOrWorkerGlobalScope {
 
 /** <!-- binding_to(idl, class, WEBIDL_WindowRoot) --> */
 interface WindowRoot extends EventTarget {
+    /** <!-- binding_to(idl, attribute, WEBIDL_WindowRoot_focusedElement) --> */
+    readonly focusedElement: Element | null;
+    /** <!-- binding_to(idl, attribute, WEBIDL_WindowRoot_focusedWindow) --> */
+    readonly focusedWindow: WindowProxy | null;
     /** <!-- binding_to(idl, attribute, WEBIDL_WindowRoot_window) --> */
     readonly window: Window | null;
+    /** <!-- binding_to(idl, method, WEBIDL_WindowRoot_addCommandUpdater) --> */
+    addCommandUpdater(updater: Element, events: string): void;
+    /** <!-- binding_to(idl, method, WEBIDL_WindowRoot_advanceFocus) --> */
+    advanceFocus(subtree?: Element | null): void;
+    /** <!-- binding_to(idl, method, WEBIDL_WindowRoot_getControllerForCommand) --> */
+    getControllerForCommand(command: string): nsIController | null;
+    /** <!-- binding_to(idl, method, WEBIDL_WindowRoot_lockCommandUpdates) --> */
+    lockCommandUpdates(): void;
+    /** <!-- binding_to(idl, method, WEBIDL_WindowRoot_removeCommandUpdater) --> */
+    removeCommandUpdater(updater: Element): void;
+    /** <!-- binding_to(idl, method, WEBIDL_WindowRoot_rewindFocus) --> */
+    rewindFocus(): void;
+    /** <!-- binding_to(idl, method, WEBIDL_WindowRoot_unlockCommandUpdates) --> */
+    unlockCommandUpdates(): void;
 }
 
 declare var WindowRoot: {
@@ -45102,8 +45118,6 @@ type XMLHttpRequestBodyInit = Blob | BufferSource | FormData | URLSearchParams |
 type XRWebGLRenderingContext = WebGLRenderingContext | WebGL2RenderingContext;
 /** <!-- binding_to(idl, class, WEBIDL_XSLTParameterValue) --> */
 type XSLTParameterValue = number | boolean | string | Node | Node[] | XPathResult;
-/** <!-- binding_to(idl, class, WEBIDL_XULCommandDispatcher) --> */
-type XULCommandDispatcher = nsIDOMXULCommandDispatcher;
 /** <!-- binding_to(idl, class, WEBIDL_XULControllers) --> */
 type XULControllers = nsIControllers;
 /** <!-- binding_to(idl, class, WEBIDL_nsContentPolicyType) --> */

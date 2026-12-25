@@ -120,9 +120,7 @@
 
       // Capture the previous focus before has a chance to get set inside the panel
       try {
-        this._prevFocus = Cu.getWeakReference(
-          document.commandDispatcher.focusedElement
-        );
+        this._prevFocus = Cu.getWeakReference(window.windowRoot.focusedElement);
         if (!this._prevFocus.get()) {
           this._prevFocus = Cu.getWeakReference(document.activeElement);
         }
@@ -158,7 +156,7 @@
       }
 
       try {
-        this._currentFocus = document.commandDispatcher.focusedElement;
+        this._currentFocus = window.windowRoot.focusedElement;
       } catch (e) {
         this._currentFocus = document.activeElement;
       }
@@ -199,7 +197,7 @@
       // click/keypress that focused something)
       let nowFocus;
       try {
-        nowFocus = document.commandDispatcher.focusedElement;
+        nowFocus = window.windowRoot.focusedElement;
       } catch (e) {
         nowFocus = document.activeElement;
       }
@@ -210,7 +208,7 @@
       if (prevFocus && this.getAttribute("norestorefocus") != "true") {
         // Try to restore focus
         try {
-          if (document.commandDispatcher.focusedWindow != window) {
+          if (window.windowRoot.focusedWindow != window) {
             // Focus has already been set to a window outside of this panel
             return;
           }

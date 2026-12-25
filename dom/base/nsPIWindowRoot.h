@@ -11,7 +11,6 @@
 class nsPIDOMWindowOuter;
 class nsIControllers;
 class nsIController;
-class nsIDOMXULCommandDispatcher;
 class nsINode;
 class nsIRemoteTab;
 
@@ -51,8 +50,12 @@ class nsPIWindowRoot : public mozilla::dom::EventTarget {
       nsTArray<nsCString>& aEnabledCommands,
       nsTArray<nsCString>& aDisabledCommands) = 0;
 
-  // Lazily created.
-  virtual nsIDOMXULCommandDispatcher* CommandDispatcher() = 0;
+  // Fires commandupdate on the command updaters interested in aAction.
+  MOZ_CAN_RUN_SCRIPT virtual void UpdateCommands(const nsAString& aAction) = 0;
+
+  // Fires the updates batched since the command updates were locked, if they
+  // were.
+  virtual void UnlockCommandUpdates() = 0;
 
   virtual void SetParentTarget(mozilla::dom::EventTarget* aTarget) = 0;
   virtual mozilla::dom::EventTarget* GetParentTarget() = 0;

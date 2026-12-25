@@ -1730,19 +1730,14 @@ PopupNotifications.prototype = {
       // As soon as the panel is shown, focus the first element in the selected notification.
       this.panel.addEventListener(
         "popupshown",
-        () =>
-          this.window.document.commandDispatcher.advanceFocusIntoSubtree(
-            this.panel
-          ),
+        () => this.window.windowRoot.advanceFocus(this.panel),
         { once: true }
       );
 
       this._reshowNotifications(anchor);
     } else {
       // Focus the first element in the selected notification.
-      this.window.document.commandDispatcher.advanceFocusIntoSubtree(
-        this.panel
-      );
+      this.window.windowRoot.advanceFocus(this.panel);
     }
   },
 

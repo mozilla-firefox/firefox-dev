@@ -54,7 +54,7 @@
     async function onDocumentLoaded() {
       document.getElementById("cmd_find").doCommand();
       await promiseEnterStringIntoFindField("test");
-      document.commandDispatcher
+      window.windowRoot
               .getControllerForCommand("cmd_moveTop")
               .doCommand("cmd_moveTop");
       await promiseEnterStringIntoFindField("l");

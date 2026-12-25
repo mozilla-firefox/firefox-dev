@@ -6,14 +6,16 @@
 #define nsWindowRoot_h_
 
 class nsIGlobalObject;
-class nsXULCommandDispatcher;
 
 #include "mozilla/Attributes.h"
 #include "mozilla/EventListenerManager.h"
+#include "mozilla/dom/WindowProxyHolder.h"
 #include "nsCycleCollectionParticipant.h"
 #include "nsHashKeys.h"
 #include "nsIWeakReferenceUtils.h"
 #include "nsPIWindowRoot.h"
+#include "nsString.h"
+#include "nsTArray.h"
 #include "nsTHashSet.h"
 
 class nsWindowRoot final : public nsPIWindowRoot {
@@ -58,7 +60,9 @@ class nsWindowRoot final : public nsPIWindowRoot {
       nsTArray<nsCString>& aEnabledCommands,
       nsTArray<nsCString>& aDisabledCommands) override;
 
-  nsIDOMXULCommandDispatcher* CommandDispatcher() override;
+  MOZ_CAN_RUN_SCRIPT void UpdateCommands(const nsAString& aAction) override;
+  // TODO: Convert this to MOZ_CAN_RUN_SCRIPT (bug 1415230)
+  MOZ_CAN_RUN_SCRIPT_BOUNDARY void UnlockCommandUpdates() override;
 
   already_AddRefed<nsINode> GetPopupNode() override;
   void SetPopupNode(nsINode* aNode) override;
@@ -71,6 +75,19 @@ class nsWindowRoot final : public nsPIWindowRoot {
 
   nsIGlobalObject* GetParentObject();
 
+  // WebIDL
+  mozilla::dom::Element* GetFocusedElement() const;
+  mozilla::dom::Nullable<mozilla::dom::WindowProxyHolder> GetFocusedWindow()
+      const;
+  void AdvanceFocus(mozilla::dom::Element* aSubtree, mozilla::ErrorResult& aRv);
+  void RewindFocus(mozilla::ErrorResult& aRv);
+  already_AddRefed<nsIController> GetControllerForCommand(
+      const nsACString& aCommand, mozilla::ErrorResult& aRv);
+  void AddCommandUpdater(mozilla::dom::Element& aUpdater,
+                         const nsAString& aEvents, mozilla::ErrorResult& aRv);
+  void RemoveCommandUpdater(mozilla::dom::Element& aUpdater);
+  void LockCommandUpdates() { mCommandUpdatesLocked = true; }
+
   JSObject* WrapObject(JSContext*, JS::Handle<JSObject*> aGivenProto) override;
 
   NS_DECL_CYCLE_COLLECTION_WRAPPERCACHE_CLASS(nsWindowRoot)
@@ -82,6 +99,9 @@ class nsWindowRoot final : public nsPIWindowRoot {
  protected:
   virtual ~nsWindowRoot();
 
+  void MoveFocus(mozilla::dom::Element* aSubtree, bool aForward,
+                 mozilla::ErrorResult& aRv);
+
   void GetEnabledDisabledCommandsForControllers(
       nsIControllers* aControllers, nsTHashSet<nsCString>& aCommandsHandled,
       nsTArray<nsCString>& aEnabledCommands,
@@ -92,7 +112,14 @@ class nsWindowRoot final : public nsPIWindowRoot {
   // We own the manager, which owns event listeners attached to us.
   RefPtr<mozilla::EventListenerManager> mListenerManager;  // [Strong]
   nsWeakPtr mPopupNode;
-  RefPtr<nsXULCommandDispatcher> mCommandDispatcher;
+
+  struct CommandUpdater {
+    RefPtr<mozilla::dom::Element> mElement;
+    nsString mEvents;
+  };
+  nsTArray<CommandUpdater> mCommandUpdaters;
+  // Actions passed to UpdateCommands() while locked.
+  nsTArray<nsString> mPendingCommandUpdates;
 
   nsCOMPtr<mozilla::dom::EventTarget> mParent;
 
@@ -100,6 +127,8 @@ class nsWindowRoot final : public nsPIWindowRoot {
   // window.
   using WeakBrowserTable = nsTHashSet<RefPtr<nsIWeakReference>>;
   WeakBrowserTable mWeakBrowsers;
+
+  bool mCommandUpdatesLocked = false;
 };
 
 extern already_AddRefed<mozilla::dom::EventTarget> NS_NewWindowRoot(

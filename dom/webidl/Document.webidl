@@ -26,7 +26,6 @@ interface nsILoadGroup;
 interface nsIReferrerInfo;
 interface nsICookieJarSettings;
 interface nsIPermissionDelegateHandler;
-interface XULCommandDispatcher;
 
 enum VisibilityState { "hidden", "visible" };
 
@@ -508,11 +507,6 @@ partial interface Document {
   // This is used for the  "document_idle" webextension script injection point.
   [ChromeOnly, Throws]
   readonly attribute Promise<undefined> documentReadyForIdle;
-
-  // The window root's command dispatcher, returns null if the document is not
-  // chrome privileged or isn't in a window.
-  [ChromeOnly]
-  readonly attribute XULCommandDispatcher? commandDispatcher;
 
   [ChromeOnly]
   attribute boolean devToolsWatchingDOMMutations;

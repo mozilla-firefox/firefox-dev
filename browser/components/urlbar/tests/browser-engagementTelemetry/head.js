@@ -162,9 +162,7 @@ async function doPaste(data) {
 
   gURLBar.focus();
   gURLBar.select();
-  document.commandDispatcher
-    .getControllerForCommand("cmd_paste")
-    .doCommand("cmd_paste");
+  window.windowRoot.getControllerForCommand("cmd_paste").doCommand("cmd_paste");
   await UrlbarTestUtils.promiseSearchComplete(window);
 }
 

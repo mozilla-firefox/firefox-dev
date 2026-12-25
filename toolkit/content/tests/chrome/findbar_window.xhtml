@@ -138,7 +138,7 @@
     async function testFindbarSelection() {
       function checkFindbarState(aTestName, aExpSelection) {
         ok(!gFindBar.hidden, "testFindbarSelection: failed to open findbar: " + aTestName);
-        ok(document.commandDispatcher.focusedElement == gFindBar._findField,
+        ok(window.windowRoot.focusedElement == gFindBar._findField,
            "testFindbarSelection: find field is not focused: " + aTestName);
         if (!gHasFindClipboard) {
           ok(gFindBar._findField.value == aExpSelection,
@@ -305,7 +305,7 @@
       document.getElementById("cmd_find").doCommand();
 
       ok(!gFindBar.hidden, "testNormalFind: failed to open findbar");
-      ok(document.commandDispatcher.focusedElement == gFindBar._findField,
+      ok(window.windowRoot.focusedElement == gFindBar._findField,
          "testNormalFind: find field is not focused");
 
       let promise;
@@ -349,7 +349,7 @@
 
     async function testNormalFindWithComposition() {
       ok(!gFindBar.hidden, "testNormalFindWithComposition: findbar should be open");
-      ok(document.commandDispatcher.focusedElement == gFindBar._findField,
+      ok(window.windowRoot.focusedElement == gFindBar._findField,
          "testNormalFindWithComposition: find field should be focused");
 
       var matchCaseCheckbox = gFindBar.getElement("find-case-sensitive");
@@ -423,8 +423,7 @@
     }
 
     async function clearFocus() {
-      document.commandDispatcher.focusedElement = null;
-      document.commandDispatcher.focusedWindow = null;
+      Services.focus.clearFocus(window.windowRoot.focusedWindow);
       await SpecialPowers.spawn(gBrowser, [], async function() {
         content.focus();
       });
@@ -445,7 +444,7 @@
       });
 
       ok(!gFindBar.hidden, "testQuickFindLink: failed to open findbar");
-      ok(document.commandDispatcher.focusedElement == gFindBar._findField,
+      ok(window.windowRoot.focusedElement == gFindBar._findField,
          "testQuickFindLink: find field is not focused");
 
       var searchStr = "Link Test";
@@ -567,7 +566,7 @@
       });
 
       ok(!gFindBar.hidden, "testQuickFindText: failed to open findbar");
-      ok(document.commandDispatcher.focusedElement == gFindBar._findField,
+      ok(window.windowRoot.focusedElement == gFindBar._findField,
         "testQuickFindText: find field is not focused");
 
       await enterStringIntoFindField(SEARCH_TEXT);
@@ -597,7 +596,7 @@
       }
 
       ok(!gFindBar.hidden, "testFindCountUI: failed to open findbar");
-      ok(document.commandDispatcher.focusedElement == gFindBar._findField,
+      ok(window.windowRoot.focusedElement == gFindBar._findField,
          "testFindCountUI: find field is not focused");
 
       let promise;

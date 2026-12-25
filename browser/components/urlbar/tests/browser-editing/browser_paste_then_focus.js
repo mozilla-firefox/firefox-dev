@@ -54,7 +54,5 @@ async function paste(input) {
     clipboardHelper.copyString(input);
   });
 
-  document.commandDispatcher
-    .getControllerForCommand("cmd_paste")
-    .doCommand("cmd_paste");
+  window.windowRoot.getControllerForCommand("cmd_paste").doCommand("cmd_paste");
 }

@@ -70,7 +70,7 @@ function execTests() {
   }
 
   function doCommand(cmd) {
-    var controller = document.commandDispatcher.getControllerForCommand(cmd);
+    var controller = window.windowRoot.getControllerForCommand(cmd);
     if (controller) {
       try {
         controller.doCommand(cmd);

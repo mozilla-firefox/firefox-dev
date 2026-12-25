@@ -4980,8 +4980,7 @@ ${
       stripOnShare.setAttribute("hidden", true);
       return;
     }
-    let controller =
-      document.commandDispatcher.getControllerForCommand("cmd_copy");
+    let controller = window.windowRoot.getControllerForCommand("cmd_copy");
     if (
       !controller.isCommandEnabled("cmd_copy") ||
       !this.#isClipboardURIValid()
@@ -5027,8 +5026,7 @@ ${
         // popover once it's open keeps it from showing (bug 2037468).
         this.view.close();
 
-        let controller =
-          document.commandDispatcher.getControllerForCommand("cmd_paste");
+        let controller = window.windowRoot.getControllerForCommand("cmd_paste");
         let enabled = controller.isCommandEnabled("cmd_paste");
         pasteAndGo.toggleAttribute("disabled", !enabled);
         if (!enabled) {

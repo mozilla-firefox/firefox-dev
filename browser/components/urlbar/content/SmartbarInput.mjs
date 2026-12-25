@@ -5443,8 +5443,7 @@ ${
           stripOnShare.setAttribute("hidden", true);
           return;
         }
-        let controller =
-          document.commandDispatcher.getControllerForCommand("cmd_copy");
+        let controller = window.windowRoot.getControllerForCommand("cmd_copy");
         if (
           !controller.isCommandEnabled("cmd_copy") ||
           !this.#isClipboardURIValid()
@@ -5474,7 +5473,7 @@ ${
         Ci.nsIClipboard.kGlobalClipboard
       );
     }
-    return document.commandDispatcher
+    return window.windowRoot
       .getControllerForCommand("cmd_paste")
       .isCommandEnabled("cmd_paste");
   }

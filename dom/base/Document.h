@@ -161,7 +161,6 @@ class nsIContent;
 class nsIContentSecurityPolicy;
 class nsIContentSink;
 class nsICookieJarSettings;
-class nsIDOMXULCommandDispatcher;
 class nsIDocShell;
 class nsIDocShellTreeItem;
 class nsIDocumentEncoder;
@@ -4059,7 +4058,6 @@ class Document : public nsINode,
     }
   }
 
-  nsIDOMXULCommandDispatcher* GetCommandDispatcher();
   bool HasXULBroadcastManager() const { return mXULBroadcastManager; };
   void InitializeXULBroadcastManager();
   XULBroadcastManager* GetXULBroadcastManager() const {

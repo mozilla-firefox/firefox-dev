@@ -708,7 +708,7 @@
 
       var isTabFocused = false;
       try {
-        isTabFocused = document.commandDispatcher.focusedElement == this;
+        isTabFocused = window.windowRoot.focusedElement == this;
       } catch (e) {}
 
       // Set '-moz-user-focus' to 'ignore' so that PostHandleEvent() can't
@@ -1212,20 +1212,19 @@
 
       var isTabFocused = false;
       try {
-        isTabFocused =
-          document.commandDispatcher.focusedElement == this.selectedItem;
+        isTabFocused = window.windowRoot.focusedElement == this.selectedItem;
       } catch (e) {}
       this.selectedItem = aNewTab;
       if (isTabFocused) {
         aNewTab.focus();
       } else if (this.getAttribute("setfocus") != "false") {
         let selectedPanel = this.tabbox.selectedPanel;
-        document.commandDispatcher.advanceFocusIntoSubtree(selectedPanel);
+        window.windowRoot.advanceFocus(selectedPanel);
 
         // Make sure that the focus doesn't move outside the tabbox
         if (this.tabbox) {
           try {
-            let el = document.commandDispatcher.focusedElement;
+            let el = window.windowRoot.focusedElement;
             while (el && el != this.tabbox.tabpanels) {
               if (el == this.tabbox || el == selectedPanel) {
                 return;

@@ -28,7 +28,7 @@ chromeWindow.update = function () {
       SimpleTest.finish();
     });
   } else {
-    otherWindow.document.commandDispatcher.updateCommands('');
+    otherWindow.updateCommands('');
     setTimeout(function() {
       otherWindow.location.reload()
     }, 0);

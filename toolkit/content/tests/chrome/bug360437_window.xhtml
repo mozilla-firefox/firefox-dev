@@ -70,7 +70,7 @@
       // Make sure the findfield is correctly focused on open
       var searchStr = "text inside an input element";
       await promiseEnterStringIntoFindField(searchStr);
-      is(document.commandDispatcher.focusedElement,
+      is(window.windowRoot.focusedElement,
          gFindBar._findField, "Find field isn't focused");
 
       // Make sure "find again" correctly transfers focus to the content element

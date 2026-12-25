@@ -49,7 +49,6 @@
 #include "nsGlobalWindowOuter.h"
 #include "nsIBaseWindow.h"
 #include "nsIContentInlines.h"
-#include "nsIDOMXULCommandDispatcher.h"
 #include "nsIDocShell.h"
 #include "nsIInterfaceRequestorUtils.h"
 #include "nsIObserverService.h"
@@ -2250,10 +2249,8 @@ void nsXULPopupManager::UpdateMenuItems(Element* aPopup) {
   }
 
   // When a menu is opened, make sure that command updating is unlocked first.
-  nsCOMPtr<nsIDOMXULCommandDispatcher> commandDispatcher =
-      document->GetCommandDispatcher();
-  if (commandDispatcher) {
-    commandDispatcher->Unlock();
+  if (nsCOMPtr<nsPIWindowRoot> root = nsContentUtils::GetWindowRoot(document)) {
+    root->UnlockCommandUpdates();
   }
 
   for (nsCOMPtr<nsIContent> grandChild = aPopup->GetFirstChild(); grandChild;

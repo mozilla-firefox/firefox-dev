@@ -834,7 +834,7 @@ var gBrowserInit = {
   },
 
   _setInitialFocus() {
-    let initiallyFocusedElement = document.commandDispatcher.focusedElement;
+    let initiallyFocusedElement = window.windowRoot.focusedElement;
 
     // To prevent startup flicker, the urlbar has the 'focused' attribute set
     // by default. If we are not sure the urlbar will be focused in this
@@ -866,9 +866,7 @@ var gBrowserInit = {
       promise.then(() => {
         // If focus didn't move while we were waiting, we're okay to move to
         // the browser.
-        if (
-          document.commandDispatcher.focusedElement == initiallyFocusedElement
-        ) {
+        if (window.windowRoot.focusedElement == initiallyFocusedElement) {
           gBrowser.selectedBrowser.focus();
         }
       });

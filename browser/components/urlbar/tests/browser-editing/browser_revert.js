@@ -52,7 +52,7 @@ add_task(async function paste_and_revert() {
       await SimpleTest.promiseClipboardChange(input, () => {
         clipboardHelper.copyString(input);
       });
-      document.commandDispatcher
+      window.windowRoot
         .getControllerForCommand("cmd_paste")
         .doCommand("cmd_paste");
 

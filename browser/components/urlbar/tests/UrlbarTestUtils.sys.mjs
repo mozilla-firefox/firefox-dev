@@ -2238,9 +2238,7 @@ export class UrlbarInputBaseTestUtils {
       lazy.clipboardHelper.copyString(str);
     });
     this.#urlbar(win).select();
-    win.document.commandDispatcher
-      .getControllerForCommand("cmd_paste")
-      .doCommand("cmd_paste");
+    win.windowRoot.getControllerForCommand("cmd_paste").doCommand("cmd_paste");
   }
 
   /**

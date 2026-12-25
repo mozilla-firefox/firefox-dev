@@ -224,10 +224,8 @@ function compareEvents(expectedEvents, expectedWindow, expectedElement, testid)
   is(expectedWindow.document.activeElement ? expectedWindow.document.activeElement.id : "none",
      expectedElement ? expectedElement.id : doc, testid + " activeElement");
   var cdwindow = getTopWindow(expectedWindow);
-  if (cdwindow.document.commandDispatcher) {
-    is(cdwindow.document.commandDispatcher.focusedWindow, expectedWindow, testid + " commandDispatcher focusedWindow");
-    is(cdwindow.document.commandDispatcher.focusedElement, focusedElement, testid + " commandDispatcher focusedElement");
-  }
+  is(cdwindow.windowRoot.focusedWindow, expectedWindow, testid + " windowRoot focusedWindow");
+  is(cdwindow.windowRoot.focusedElement, focusedElement, testid + " windowRoot focusedElement");
 
   if (gLastFocusMethod != -1) {
     is(fm.getLastFocusMethod(null), gLastFocusMethod, testid + " lastFocusMethod null");
@@ -749,7 +747,7 @@ function startTest()
                 window, null, "clear focus during focus event");
 
   if (!gPartialTabbing)
-    doCommandDispatcherTests();
+    doWindowRootFocusTests();
 
   testMoveFocus();
 
@@ -846,7 +844,7 @@ function startTest()
   window.openDialog("focus_window2.xhtml", "_blank", "chrome", otherWindowFocused);
 }
 
-function doCommandDispatcherTests()
+function doWindowRootFocusTests()
 {
   var t19 = getById("t19");
   t19.focus();
@@ -854,24 +852,24 @@ function doCommandDispatcherTests()
   gLastFocus = t19;
   gEvents = "";
 
-  expectFocusShift(() => document.commandDispatcher.focusedElement = getById("o9"),
-                   null, getById("o9"), true, "command dispatcher set focusedElement");
-  expectFocusShift(() => document.commandDispatcher.advanceFocus(),
-                   null, getById("o13"), true, "command dispatcher advanceFocus");
-  expectFocusShift(() => document.commandDispatcher.rewindFocus(),
-                   null, getById("o9"), true, "command dispatcher rewindFocus");
-  expectFocusShift(() => document.commandDispatcher.focusedElement = null,
-                   null, null, true, "command dispatcher set focusedElement to null");
-  expectFocusShift(() => document.commandDispatcher.focusedWindow = gChildWindow,
-                   null, getById("t19"), true, "command dispatcher set focusedElement to null");
-  expectFocusShift(() => document.commandDispatcher.focusedElement = null,
-                   gChildWindow, null, true, "command dispatcher set focusedElement to null in child");
-  expectFocusShift(() => document.commandDispatcher.advanceFocusIntoSubtree(getById("t19")),
-                   null, getById("t20"), true, "command dispatcher advanceFocusIntoSubtree child");
-  expectFocusShift(() => document.commandDispatcher.advanceFocusIntoSubtree(null),
-                   null, getById("t21"), true, "command dispatcher advanceFocusIntoSubtree null child");
-  expectFocusShift(() => document.commandDispatcher.advanceFocusIntoSubtree(getById("o9").parentNode),
-                   null, getById("o9"), true, "command dispatcher advanceFocusIntoSubtree parent");
+  expectFocusShift(() => fm.setFocus(getById("o9"), 0),
+                   null, getById("o9"), true, "setFocus");
+  expectFocusShift(() => window.windowRoot.advanceFocus(),
+                   null, getById("o13"), true, "windowRoot advanceFocus");
+  expectFocusShift(() => window.windowRoot.rewindFocus(),
+                   null, getById("o9"), true, "windowRoot rewindFocus");
+  expectFocusShift(() => fm.clearFocus(windowRoot.focusedWindow),
+                   null, null, true, "clearFocus on the focused window");
+  expectFocusShift(() => fm.setFocus(gChildWindow.browsingContext.embedderElement, 0),
+                   null, getById("t19"), true, "setFocus on the child frame");
+  expectFocusShift(() => fm.clearFocus(windowRoot.focusedWindow),
+                   gChildWindow, null, true, "clearFocus on the focused child window");
+  expectFocusShift(() => window.windowRoot.advanceFocus(getById("t19")),
+                   null, getById("t20"), true, "windowRoot advanceFocus child");
+  expectFocusShift(() => window.windowRoot.advanceFocus(null),
+                   null, getById("t21"), true, "windowRoot advanceFocus null child");
+  expectFocusShift(() => window.windowRoot.advanceFocus(getById("o9").parentNode),
+                   null, getById("o9"), true, "windowRoot advanceFocus parent");
 }
 
 function doRemoveTests()
@@ -1077,8 +1075,8 @@ function otherWindowFocused(otherWindow)
      expectedElement, "when lowered getFocusedElementForWindow");
   is(focusedWindow.value, window, "when lowered getFocusedElementForWindow frame");
   is(document.activeElement.id, expectedElement.id, "when lowered activeElement");
-  is(window.document.commandDispatcher.focusedWindow, window, " commandDispatcher in other window focusedWindow");
-  is(window.document.commandDispatcher.focusedElement, expectedElement, " commandDispatcher in other window focusedElement");
+  is(window.windowRoot.focusedWindow, window, "windowRoot in other window focusedWindow");
+  is(window.windowRoot.focusedElement, expectedElement, "windowRoot in other window focusedElement");
 
   compareEvents("deactivate: outer-document-window blur: t9 blur: outer-document blur: outer-window",
                 otherWindow, null, "other window opened");
@@ -1280,16 +1278,13 @@ function switchWindowTest(otherWindow, framesetWindow)
 
   var topWindow = getTopWindow(framesetWindow);
 
-  ok(topWindow.document.commandDispatcher.getControllerForCommand("cmd_copy"),
+  ok(topWindow.windowRoot.getControllerForCommand("cmd_copy"),
      "getControllerForCommand for focused window set");
-  ok(otherWindow.document.commandDispatcher.getControllerForCommand("cmd_copy"),
+  ok(otherWindow.windowRoot.getControllerForCommand("cmd_copy"),
      "getControllerForCommand for non-focused window set");
-  ok(topWindow.document.commandDispatcher.getControllerForCommand("cmd_copy") !=
-     otherWindow.document.commandDispatcher.getControllerForCommand("cmd_copy"),
+  ok(topWindow.windowRoot.getControllerForCommand("cmd_copy") !=
+     otherWindow.windowRoot.getControllerForCommand("cmd_copy"),
      "getControllerForCommand for two windows different");
-  ok(topWindow.document.commandDispatcher.getControllers() !=
-     otherWindow.document.commandDispatcher.getControllers(),
-     "getControllers for two windows different");
 
   gOldExpectedWindow = otherWindow;
   gNewExpectedWindow = framesetWindow.frames[1];
@@ -1302,8 +1297,8 @@ function switchWindowTest(otherWindow, framesetWindow)
   expectFocusShift(() => fm.setFocus(otherElement, fm.FLAG_RAISE),
                    gNewExpectedWindow, getById("other"), true, "switch to window with raise");
 
-  getTopWindow(framesetWindow).document.commandDispatcher.focusedWindow = gOldExpectedWindow;
-  is(fm.activeWindow, gNewExpectedWindow, "setting commandDispatcher focusedWindow doesn't raise window");
+  fm.setFocus(gOldExpectedWindow.browsingContext.embedderElement, 0);
+  is(fm.activeWindow, gNewExpectedWindow, "focusing a frame in another window doesn't raise it");
 
   fm.moveFocus(otherWindow, null, fm.MOVEFOCUS_FORWARD, 0);
   var otherInput = otherWindow.document.getElementById("other-input");

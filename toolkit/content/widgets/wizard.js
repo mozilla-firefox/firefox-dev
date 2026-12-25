@@ -122,8 +122,8 @@
       window.addEventListener("load", () =>
         window.setTimeout(() => {
           this._hasLoaded = true;
-          if (!document.commandDispatcher.focusedElement) {
-            document.commandDispatcher.advanceFocusIntoSubtree(this);
+          if (!window.windowRoot.focusedElement) {
+            window.windowRoot.advanceFocus(this);
           }
           try {
             let button = this._wizardButtons.defaultButton;
@@ -349,11 +349,11 @@
       // XXX: it'd be correct to advance focus into the panel, however we can't do
       // it until bug 1558990 is fixed, so moving the focus into a wizard itsef
       // as a workaround - it's same behavior but less optimal.
-      document.commandDispatcher.advanceFocusIntoSubtree(this);
+      window.windowRoot.advanceFocus(this);
 
-      // if advanceFocusIntoSubtree tries to focus one of our
+      // if advanceFocus tries to focus one of our
       // dialog buttons, then remove it and put it on the root
-      var focused = document.commandDispatcher.focusedElement;
+      var focused = window.windowRoot.focusedElement;
       if (focused && focused.hasAttribute("dlgtype")) {
         this.focus();
       }

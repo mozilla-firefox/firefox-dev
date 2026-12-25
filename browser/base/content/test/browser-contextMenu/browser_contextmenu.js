@@ -1712,7 +1712,7 @@ add_task(async function test_contenteditable() {
 add_task(async function test_copylinkcommand() {
   await test_contextmenu("#test-link", null, {
     async postCheckContextMenuFn() {
-      document.commandDispatcher
+      window.windowRoot
         .getControllerForCommand("cmd_copyLink")
         .doCommand("cmd_copyLink");
 
@@ -1728,7 +1728,7 @@ add_task(async function test_copylinkcommand() {
           input.value = "";
         }
       );
-      document.commandDispatcher
+      window.windowRoot
         .getControllerForCommand("cmd_paste")
         .doCommand("cmd_paste");
       await SpecialPowers.spawn(

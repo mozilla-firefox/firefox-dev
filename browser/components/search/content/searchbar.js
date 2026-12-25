@@ -717,12 +717,11 @@
         // Update disabled state of menu items
         for (let item of this._menupopup.querySelectorAll("menuitem[cmd]")) {
           let command = item.getAttribute("cmd");
-          let controller =
-            document.commandDispatcher.getControllerForCommand(command);
+          let controller = window.windowRoot.getControllerForCommand(command);
           item.disabled = !controller.isCommandEnabled(command);
         }
 
-        let pasteEnabled = document.commandDispatcher
+        let pasteEnabled = window.windowRoot
           .getControllerForCommand("cmd_paste")
           .isCommandEnabled("cmd_paste");
         this._pasteAndSearchMenuItem.disabled = !pasteEnabled;
@@ -1011,8 +1010,7 @@
           default: {
             let cmd = event.originalTarget.getAttribute("cmd");
             if (cmd) {
-              let controller =
-                document.commandDispatcher.getControllerForCommand(cmd);
+              let controller = window.windowRoot.getControllerForCommand(cmd);
               controller.doCommand(cmd);
             }
             break;

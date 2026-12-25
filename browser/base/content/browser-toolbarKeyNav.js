@@ -210,7 +210,7 @@ ToolbarKeyboardNavigator = {
         Node.DOCUMENT_POSITION_PRECEDING;
       if (this._isFocusMovingBackward && oldFocus && this._isButton(oldFocus)) {
         // Shift+tabbing from a button will land on its toolbartabstop. Skip it.
-        document.commandDispatcher.rewindFocus();
+        window.windowRoot.rewindFocus();
         return;
       }
     }
@@ -253,9 +253,9 @@ ToolbarKeyboardNavigator = {
       }
       // No navigable buttons for this tab stop. Skip it.
       if (this._isFocusMovingBackward) {
-        document.commandDispatcher.rewindFocus();
+        window.windowRoot.rewindFocus();
       } else {
-        document.commandDispatcher.advanceFocus();
+        window.windowRoot.advanceFocus();
       }
       return;
     }

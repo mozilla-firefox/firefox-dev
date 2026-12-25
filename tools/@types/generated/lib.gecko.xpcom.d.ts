@@ -5363,36 +5363,6 @@ interface nsIDOMXULButtonElement extends nsIDOMXULControlElement {
   group: string;
 }
 
-// https://searchfox.org/firefox-main/source/dom/interfaces/xul/nsIDOMXULCommandDispatcher.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIDOMXULCommandDispatcher) --> */
-interface nsIDOMXULCommandDispatcher extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDOMXULCommandDispatcher_focusedElement) --> */
-  focusedElement: Element;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIDOMXULCommandDispatcher_focusedWindow) --> */
-  focusedWindow: mozIDOMWindowProxy;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMXULCommandDispatcher_addCommandUpdater) --> */
-  addCommandUpdater(updater: Element, events: string, targets: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMXULCommandDispatcher_removeCommandUpdater) --> */
-  removeCommandUpdater(updater: Element): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMXULCommandDispatcher_updateCommands) --> */
-  updateCommands(eventName: string): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMXULCommandDispatcher_getControllerForCommand) --> */
-  getControllerForCommand(command: string): nsIController;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMXULCommandDispatcher_getControllers) --> */
-  getControllers(): nsIControllers;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMXULCommandDispatcher_advanceFocus) --> */
-  advanceFocus(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMXULCommandDispatcher_rewindFocus) --> */
-  rewindFocus(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMXULCommandDispatcher_advanceFocusIntoSubtree) --> */
-  advanceFocusIntoSubtree(elt: Element): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMXULCommandDispatcher_lock) --> */
-  lock(): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMXULCommandDispatcher_unlock) --> */
-  unlock(): void;
-}
-
 // https://searchfox.org/firefox-main/source/dom/interfaces/xul/nsIDOMXULContainerElement.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIDOMXULContainerItemElement) --> */
@@ -27022,7 +26992,6 @@ interface nsIXPCComponents_Interfaces {
   nsIDOMStorageManager: nsJSIID<nsIDOMStorageManager>;
   nsIStorageActivityService: nsJSIID<nsIStorageActivityService>;
   nsIDOMXULButtonElement: nsJSIID<nsIDOMXULButtonElement>;
-  nsIDOMXULCommandDispatcher: nsJSIID<nsIDOMXULCommandDispatcher>;
   nsIDOMXULContainerItemElement: nsJSIID<nsIDOMXULContainerItemElement>;
   nsIDOMXULContainerElement: nsJSIID<nsIDOMXULContainerElement>;
   nsIDOMXULControlElement: nsJSIID<nsIDOMXULControlElement>;

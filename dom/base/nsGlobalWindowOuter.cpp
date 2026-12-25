@@ -188,7 +188,6 @@
 #include "nsIClassifiedChannel.h"
 #include "nsIContent.h"
 #include "nsIControllers.h"
-#include "nsIDOMXULCommandDispatcher.h"
 #include "nsIDeviceSensors.h"
 #include "nsIDocShell.h"
 #include "nsIDocumentViewer.h"
@@ -6403,20 +6402,20 @@ Element* nsGlobalWindowOuter::GetFrameElement() {
 }
 
 namespace {
-class CommandDispatcher : public Runnable {
+class CommandUpdateRunnable : public Runnable {
  public:
-  CommandDispatcher(nsIDOMXULCommandDispatcher* aDispatcher,
-                    const nsAString& aAction)
-      : mozilla::Runnable("CommandDispatcher"),
-        mDispatcher(aDispatcher),
+  CommandUpdateRunnable(nsPIWindowRoot* aRoot, const nsAString& aAction)
+      : mozilla::Runnable("CommandUpdateRunnable"),
+        mRoot(aRoot),
         mAction(aAction) {}
 
   // TODO: Convert this to MOZ_CAN_RUN_SCRIPT (bug 1415230, bug 1535398)
   MOZ_CAN_RUN_SCRIPT_BOUNDARY NS_IMETHOD Run() override {
-    return mDispatcher->UpdateCommands(mAction);
+    mRoot->UpdateCommands(mAction);
+    return NS_OK;
   }
 
-  const nsCOMPtr<nsIDOMXULCommandDispatcher> mDispatcher;
+  const nsCOMPtr<nsPIWindowRoot> mRoot;
   nsString mAction;
 };
 }  // anonymous namespace
@@ -6446,8 +6445,8 @@ void nsGlobalWindowOuter::UpdateCommands(const nsAString& anAction) {
   }
 
   if (nsCOMPtr<nsPIWindowRoot> root = GetTopWindowRoot()) {
-    nsContentUtils::AddScriptRunner(MakeAndAddRef<CommandDispatcher>(
-        root->CommandDispatcher(), anAction));
+    nsContentUtils::AddScriptRunner(
+        MakeAndAddRef<CommandUpdateRunnable>(root, anAction));
   }
 }
 

@@ -9,69 +9,27 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=473284
 onload="
 var result = '';
 try {
-  document.commandDispatcher.advanceFocusIntoSubtree({});
+  window.windowRoot.advanceFocus({});
   result += '1';
 } catch (ex) {
   result += '.';
 }
 
 try {
-  document.commandDispatcher.advanceFocusIntoSubtree(document.documentElement);
+  window.windowRoot.advanceFocus(document.documentElement);
   result += '2';
 } catch (ex) {
   result += '.';
 }
 
 try {
-  document.commandDispatcher.advanceFocusIntoSubtree(null);
+  window.windowRoot.advanceFocus(null);
   result += '3';
 } catch (ex) {
   result += '.';
 }
 
-try {
-  document.commandDispatcher.focusedElement = {};
-  result += '4';
-} catch (ex) {
-  result += '.';
-}
-
-try {
-  document.commandDispatcher.focusedElement = document.documentElement;
-  result += '5';
-} catch (ex) {
-  result += '.';
-}
-
-try {
-  document.commandDispatcher.focusedElement = null;
-  result += '6';
-} catch (ex) {
-  result += '.';
-}
-
-try {
-  document.commandDispatcher.focusedWindow = {};
-  result += 'a';
-} catch (ex) {
-  result += '.';
-}
-
-try {
-  document.commandDispatcher.focusedWindow = null;
-  result += 'b';
-} catch (ex) {
-  result += '.';
-}
-
-try {
-  document.commandDispatcher.focusedWindow = window;
-  result += 'c';
-} catch (ex) {
-  result += '.';
-}
-
-is(result, '.23.56.bc', 'The correct assignments throw.');
+is(result, '.23', 'Only the invalid argument throws.');
 ">
   <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js"></script>
 

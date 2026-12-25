@@ -160,8 +160,7 @@ add_task(async function rightClickSelectsAll() {
     "The context menu should have the select all menu item."
   );
 
-  let controller =
-    document.commandDispatcher.getControllerForCommand("cmd_selectAll");
+  let controller = window.windowRoot.getControllerForCommand("cmd_selectAll");
   let enabled = controller.isCommandEnabled("cmd_selectAll");
   Assert.ok(enabled, "The context menu select all item should be enabled.");
 

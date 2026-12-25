@@ -252,9 +252,9 @@ appUpdater.prototype = {
         }
         promise.then(() => {
           if (
-            !document.commandDispatcher.focusedElement || // don't steal the focus
+            !window.windowRoot.focusedElement || // don't steal the focus
             // except from the other buttons
-            document.commandDispatcher.focusedElement.localName == "button"
+            window.windowRoot.focusedElement.localName == "button"
           ) {
             button.focus();
           }

@@ -69,9 +69,7 @@ async function paste(input) {
     Assert.ok(false, "Failed to copy string '" + input + "' to clipboard");
   }
 
-  document.commandDispatcher
-    .getControllerForCommand("cmd_paste")
-    .doCommand("cmd_paste");
+  window.windowRoot.getControllerForCommand("cmd_paste").doCommand("cmd_paste");
 }
 
 add_task(async function test_stripUnsafeProtocolPaste() {

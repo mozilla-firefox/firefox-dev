@@ -365,9 +365,7 @@ async function testInteractionsOnAboutNewTab(win) {
   await testInteractionFeature(() => {
     info("Paste some words on .fake-editable");
     SpecialPowers.clipboardCopyString("paste test");
-    win.document.commandDispatcher
-      .getControllerForCommand("cmd_paste")
-      .doCommand("cmd_paste");
+    win.windowRoot.getControllerForCommand("cmd_paste").doCommand("cmd_paste");
     SpecialPowers.clipboardCopyString("");
   }, win);
   Assert.equal(win.gURLBar.value, "paste test", "URLBar value is correct");

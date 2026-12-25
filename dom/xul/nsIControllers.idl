@@ -5,7 +5,6 @@
 #include "nsISupports.idl"
 
 interface nsIController;
-interface nsIDOMXULCommandDispatcher;
 
 [scriptable, uuid(f36e3ec1-9197-4ad8-8d4c-d3b1927fd6df)]
 interface nsIControllers : nsISupports

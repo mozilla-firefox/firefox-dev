@@ -2495,7 +2495,7 @@ export class Tabbrowser {
         this.#asyncTabSwitching = false;
       }
 
-      this.document.commandDispatcher.lock();
+      this.documentGlobal.windowRoot.lockCommandUpdates();
     }
 
     let oldTab = this.selectedTab;
@@ -2716,7 +2716,7 @@ export class Tabbrowser {
     newTab.setAttribute("touchdownstartsdrag", "true");
 
     if (!this.documentGlobal.gMultiProcessBrowser) {
-      this.document.commandDispatcher.unlock();
+      this.documentGlobal.windowRoot.unlockCommandUpdates();
 
       let event = new this.documentGlobal.CustomEvent("TabSwitchDone", {
         bubbles: true,

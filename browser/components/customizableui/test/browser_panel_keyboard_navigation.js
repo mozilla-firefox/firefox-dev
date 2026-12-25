@@ -21,7 +21,7 @@ function getEnabledNavigableElementsForView(panelView) {
 // element is the inner shadow button. The navigable element the test tracks is
 // the shadow host, so resolve back to it for comparisons.
 function getFocusedNavigableElement() {
-  let focused = document.commandDispatcher.focusedElement;
+  let focused = window.windowRoot.focusedElement;
   let root = focused?.getRootNode();
   return ShadowRoot.isInstance(root) ? root.host : focused;
 }

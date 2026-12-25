@@ -1261,7 +1261,7 @@ function doCopy() {
     return;
   }
 
-  var elem = document.commandDispatcher.focusedElement;
+  var elem = window.windowRoot.focusedElement;
 
   if (elem && elem.localName == "tree") {
     var view = elem.view;

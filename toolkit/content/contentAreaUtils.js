@@ -1250,8 +1250,8 @@ function getCharsetforSave(aDocument) {
     return aDocument.characterSet;
   }
 
-  if (document.commandDispatcher.focusedWindow) {
-    return document.commandDispatcher.focusedWindow.document.characterSet;
+  if (window.windowRoot.focusedWindow) {
+    return window.windowRoot.focusedWindow.document.characterSet;
   }
 
   return window.content.document.characterSet;

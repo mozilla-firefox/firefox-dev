@@ -13,12 +13,15 @@
 #include "mozilla/TextControlElement.h"
 #include "mozilla/dom/BrowserParent.h"
 #include "mozilla/dom/CanonicalBrowsingContext.h"
+#include "mozilla/dom/Element.h"
 #include "mozilla/dom/HTMLInputElement.h"
 #include "mozilla/dom/HTMLTextAreaElement.h"
 #include "mozilla/dom/JSActorService.h"
 #include "mozilla/dom/WindowGlobalParent.h"
 #include "mozilla/dom/WindowRootBinding.h"
 #include "nsCOMPtr.h"
+#include "nsCRT.h"
+#include "nsContentUtils.h"
 #include "nsCycleCollectionParticipant.h"
 #include "nsFocusManager.h"
 #include "nsFrameLoader.h"
@@ -34,7 +37,6 @@
 #include "nsQueryActor.h"
 #include "nsQueryObject.h"
 #include "nsString.h"
-#include "nsXULCommandDispatcher.h"
 #include "nsXULElement.h"
 #include "xpcpublic.h"
 
@@ -61,7 +63,7 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(nsWindowRoot)
 
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mWindow)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mListenerManager)
-  NS_IMPL_CYCLE_COLLECTION_UNLINK(mCommandDispatcher)
+  tmp->mCommandUpdaters.Clear();
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mParent)
   NS_IMPL_CYCLE_COLLECTION_UNLINK_PRESERVED_WRAPPER
 NS_IMPL_CYCLE_COLLECTION_UNLINK_END
@@ -69,7 +71,10 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_END
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(nsWindowRoot)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mWindow)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mListenerManager)
-  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mCommandDispatcher)
+  for (const auto& updater : tmp->mCommandUpdaters) {
+    NS_CYCLE_COLLECTION_NOTE_EDGE_NAME(cb, "mCommandUpdaters[i].mElement");
+    cb.NoteXPCOMChild(updater.mElement);
+  }
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mParent)
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
 
@@ -197,11 +202,135 @@ nsIGlobalObject* nsWindowRoot::GetRelevantGlobal() const {
 
 nsPIDOMWindowOuter* nsWindowRoot::GetWindow() { return mWindow; }
 
-nsIDOMXULCommandDispatcher* nsWindowRoot::CommandDispatcher() {
-  if (!mCommandDispatcher) {
-    mCommandDispatcher = new nsXULCommandDispatcher(this);
+Element* nsWindowRoot::GetFocusedElement() const {
+  nsCOMPtr<nsPIDOMWindowOuter> focusedWindow;
+  return nsFocusManager::GetFocusedDescendant(
+      mWindow, nsFocusManager::eIncludeAllDescendants,
+      getter_AddRefs(focusedWindow));
+}
+
+Nullable<WindowProxyHolder> nsWindowRoot::GetFocusedWindow() const {
+  nsCOMPtr<nsPIDOMWindowOuter> focusedWindow;
+  nsFocusManager::GetFocusedDescendant(mWindow,
+                                       nsFocusManager::eIncludeAllDescendants,
+                                       getter_AddRefs(focusedWindow));
+  if (!focusedWindow || !focusedWindow->GetBrowsingContext()) {
+    return nullptr;
   }
-  return mCommandDispatcher;
+  return WindowProxyHolder(focusedWindow->GetBrowsingContext());
+}
+
+void nsWindowRoot::MoveFocus(Element* aSubtree, bool aForward,
+                             ErrorResult& aRv) {
+  RefPtr<nsFocusManager> fm = nsFocusManager::GetFocusManager();
+  if (!fm) {
+    return;
+  }
+  nsCOMPtr<nsPIDOMWindowOuter> focusedWindow;
+  nsFocusManager::GetFocusedDescendant(mWindow,
+                                       nsFocusManager::eIncludeAllDescendants,
+                                       getter_AddRefs(focusedWindow));
+  const auto flags = nsFocusManager::ProgrammaticFocusFlags(FocusOptions()) |
+                     nsIFocusManager::FLAG_BYMOVEFOCUS;
+  const auto type = aForward ? nsIFocusManager::MOVEFOCUS_FORWARD
+                             : nsIFocusManager::MOVEFOCUS_BACKWARD;
+  RefPtr<Element> result;
+  aRv = fm->MoveFocus(focusedWindow, aSubtree, type, flags,
+                      getter_AddRefs(result));
+}
+
+void nsWindowRoot::AdvanceFocus(Element* aSubtree, ErrorResult& aRv) {
+  MoveFocus(aSubtree, /* aForward = */ true, aRv);
+}
+
+void nsWindowRoot::RewindFocus(ErrorResult& aRv) {
+  MoveFocus(nullptr, /* aForward = */ false, aRv);
+}
+
+already_AddRefed<nsIController> nsWindowRoot::GetControllerForCommand(
+    const nsACString& aCommand, ErrorResult& aRv) {
+  nsCOMPtr<nsIController> controller;
+  aRv = GetControllerForCommand(PromiseFlatCString(aCommand).get(),
+                                /* aForVisibleWindow = */ false,
+                                getter_AddRefs(controller));
+  return controller.forget();
+}
+
+void nsWindowRoot::AddCommandUpdater(Element& aUpdater,
+                                     const nsAString& aEvents,
+                                     ErrorResult& aRv) {
+  if (!nsContentUtils::IsChromeDoc(aUpdater.OwnerDoc())) {
+    aRv.ThrowSecurityError("Command updaters must be in chrome documents");
+    return;
+  }
+  for (auto& updater : mCommandUpdaters) {
+    if (updater.mElement == &aUpdater) {
+      updater.mEvents = aEvents;
+      return;
+    }
+  }
+  mCommandUpdaters.AppendElement(CommandUpdater{&aUpdater, nsString(aEvents)});
+}
+
+void nsWindowRoot::RemoveCommandUpdater(Element& aUpdater) {
+  mCommandUpdaters.RemoveElementsBy([&](const CommandUpdater& aEntry) {
+    return aEntry.mElement == &aUpdater;
+  });
+}
+
+// Whether aAction is in aList, which is separated by commas or whitespace.
+static bool CommandEventsMatch(const nsString& aList,
+                               const nsAString& aAction) {
+  if (aList.EqualsLiteral("*")) {
+    return true;
+  }
+  auto isSeparator = [](char16_t aChar) {
+    return nsCRT::IsAsciiSpace(aChar) || aChar == char16_t(',');
+  };
+  uint32_t start = 0;
+  while (start < aList.Length()) {
+    uint32_t end = start;
+    while (end < aList.Length() && !isSeparator(aList[end])) {
+      end++;
+    }
+    if (end > start && Substring(aList, start, end - start) == aAction) {
+      return true;
+    }
+    start = end + 1;
+  }
+  return false;
+}
+
+void nsWindowRoot::UpdateCommands(const nsAString& aAction) {
+  if (mCommandUpdatesLocked) {
+    if (!mPendingCommandUpdates.Contains(aAction)) {
+      mPendingCommandUpdates.AppendElement(aAction);
+    }
+    return;
+  }
+
+  AutoTArray<RefPtr<Element>, 8> updaters;
+  for (const auto& updater : mCommandUpdaters) {
+    if (CommandEventsMatch(updater.mEvents, aAction)) {
+      updaters.AppendElement(updater.mElement);
+    }
+  }
+  for (const auto& updater : updaters) {
+    WidgetEvent event(true, eXULCommandUpdate);
+    EventDispatcher::Dispatch(MOZ_KnownLive(updater), nullptr, &event);
+  }
+}
+
+void nsWindowRoot::UnlockCommandUpdates() {
+  mCommandUpdatesLocked = false;
+  RefPtr<nsWindowRoot> kungFuDeathGrip(this);
+  // Handle any pending updates one at a time. In the unlikely case where a lock
+  // is added during the update, break out.
+  while (!mCommandUpdatesLocked && !mPendingCommandUpdates.IsEmpty()) {
+    const nsString action = mPendingCommandUpdates[0];
+    mPendingCommandUpdates.RemoveElementAt(0);
+    UpdateCommands(action);
+  }
 }
 
 nsresult nsWindowRoot::GetControllers(bool aForVisibleWindow,

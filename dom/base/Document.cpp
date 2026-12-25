@@ -376,7 +376,6 @@
 #include "nsICookieJarSettings.h"
 #include "nsICookieService.h"
 #include "nsIDNSService.h"
-#include "nsIDOMXULCommandDispatcher.h"
 #include "nsIDocShell.h"
 #include "nsIDocShellTreeItem.h"
 #include "nsIDocShellTreeOwner.h"
@@ -15873,15 +15872,6 @@ mozilla::dom::PermissionsPolicy* Document::PermissionsPolicy() const {
     mPermissionsPolicy->SetDefaultOrigin(NodePrincipal());
   }
   return mPermissionsPolicy;
-}
-
-nsIDOMXULCommandDispatcher* Document::GetCommandDispatcher() {
-  // Only chrome documents are allowed to use command dispatcher.
-  if (!nsContentUtils::IsChromeDoc(this)) {
-    return nullptr;
-  }
-  nsCOMPtr<nsPIWindowRoot> root = nsContentUtils::GetWindowRoot(this);
-  return root ? root->CommandDispatcher() : nullptr;
 }
 
 void Document::InitializeXULBroadcastManager() {

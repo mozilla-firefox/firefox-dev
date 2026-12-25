@@ -525,8 +525,7 @@ export var PlacesUIUtils = {
 
     // When we're not building a context menu, only focusable views
     // are possible.  Thus, we can safely use the command dispatcher.
-    let controller =
-      win.top.document.commandDispatcher.getControllerForCommand(command);
+    let controller = win.windowRoot.getControllerForCommand(command);
     return controller || null;
   },
 

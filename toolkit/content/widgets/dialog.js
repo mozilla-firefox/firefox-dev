@@ -286,7 +286,7 @@
 
     // Give focus to the first focusable element in the dialog
     _setInitialFocusIfNeeded() {
-      let focusedElt = document.commandDispatcher.focusedElement;
+      let focusedElt = window.windowRoot.focusedElement;
       if (focusedElt) {
         return;
       }
@@ -299,7 +299,7 @@
         Services.focus.FLAG_NOPARENTFRAME
       );
 
-      focusedElt = document.commandDispatcher.focusedElement;
+      focusedElt = window.windowRoot.focusedElement;
       if (!focusedElt) {
         return; // No focusable element?
       }
@@ -315,7 +315,7 @@
           Services.focus.MOVEFOCUS_FORWARD,
           Services.focus.FLAG_NOPARENTFRAME
         );
-        focusedElt = document.commandDispatcher.focusedElement;
+        focusedElt = window.windowRoot.focusedElement;
         if (focusedElt == firstFocusedElt) {
           if (focusedElt.getAttribute("noinitialfocus") == "true") {
             focusedElt.blur();
@@ -338,7 +338,7 @@
         focusedElt != defaultButton
       ) {
         defaultButton.focus();
-        if (document.commandDispatcher.focusedElement != defaultButton) {
+        if (window.windowRoot.focusedElement != defaultButton) {
           // If the default button is not focusable, then return focus to the
           // initial element if possible, or blur otherwise.
           if (firstFocusedElt.getAttribute("noinitialfocus") == "true") {

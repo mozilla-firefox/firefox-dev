@@ -468,7 +468,7 @@ var FullScreen = {
       if (!document.fullscreenElement) {
         if (
           Services.prefs.getBoolPref("browser.fullscreen.autohide") &&
-          gNavToolbox.contains(document.commandDispatcher.focusedElement)
+          gNavToolbox.contains(window.windowRoot.focusedElement)
         ) {
           gBrowser.selectedBrowser.focus();
         }
@@ -1200,7 +1200,7 @@ var FullScreen = {
 
     // a textbox in the toolbox is focused (location bar anyone?): don't collapse
     // chrome unless we are kiosk mode
-    let focused = document.commandDispatcher.focusedElement;
+    let focused = window.windowRoot.focusedElement;
     if (
       focused?.localName == "input" &&
       gNavToolbox.contains(focused) &&

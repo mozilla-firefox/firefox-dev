@@ -328,7 +328,7 @@
       this.dispatchEvent(event);
 
       // always call this (allows a commandupdater without controller)
-      document.commandDispatcher.updateCommands("richlistbox-select");
+      window.updateCommands("richlistbox-select");
     }
 
     getNextItem(aStartItem, aDelta) {

@@ -51,7 +51,7 @@ add_task(async function test_searchbar_focused() {
 
   searchbar.focus();
   ok(
-    gNavToolbox.contains(document.commandDispatcher.focusedElement),
+    gNavToolbox.contains(window.windowRoot.focusedElement),
     "searchbar is focused"
   );
 
@@ -68,7 +68,7 @@ add_task(async function test_findbar_keeps_focus() {
   findbar.open();
   findbar._findField.focus();
   is(
-    document.commandDispatcher.focusedElement,
+    window.windowRoot.focusedElement,
     findbar._findField,
     "findbar is focused"
   );
@@ -77,7 +77,7 @@ add_task(async function test_findbar_keeps_focus() {
 
   ok(FullScreen.navToolboxHidden, "Nav toolbox is collapsed");
   is(
-    document.commandDispatcher.focusedElement,
+    window.windowRoot.focusedElement,
     findbar._findField,
     "findbar keeps focus"
   );

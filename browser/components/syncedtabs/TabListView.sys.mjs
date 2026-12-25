@@ -472,9 +472,8 @@ TabListView.prototype = {
   },
 
   handleTabsFilterContextMenuShown(event) {
-    let document = event.target.ownerDocument;
-    let focusedElement = document.commandDispatcher.focusedElement;
-    if (focusedElement != this.tabsFilter.inputField) {
+    let { windowRoot } = event.target.documentGlobal;
+    if (windowRoot.focusedElement != this.tabsFilter.inputField) {
       this.tabsFilter.focus();
     }
     for (let item of event.target.children) {
@@ -482,8 +481,7 @@ TabListView.prototype = {
         continue;
       }
       let command = item.getAttribute("cmd");
-      let controller =
-        document.commandDispatcher.getControllerForCommand(command);
+      let controller = windowRoot.getControllerForCommand(command);
       if (controller.isCommandEnabled(command)) {
         item.removeAttribute("disabled");
       } else {
@@ -519,9 +517,9 @@ TabListView.prototype = {
 
   handleTabsFilterContextMenuCommand(event) {
     let command = event.target.getAttribute("cmd");
-    let dispatcher = getChromeWindow(this._window).document.commandDispatcher;
+    let { focusedElement } = getChromeWindow(this._window).windowRoot;
     let controller =
-      dispatcher.focusedElement.controllers.getControllerForCommand(command);
+      focusedElement.controllers.getControllerForCommand(command);
     controller.doCommand(command);
   },
 

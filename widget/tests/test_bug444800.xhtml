@@ -29,7 +29,7 @@ function copyImageToClipboard()
   SpecialPowers.setCommandNode(window, document.getElementById("bitmapImage"));
 
   const kCmd = "cmd_copyImageContents";
-  var controller = top.document.commandDispatcher
+  var controller = window.windowRoot
                    .getControllerForCommand(kCmd);
   ok((controller && controller.isCommandEnabled(kCmd)), "have copy command");
   controller.doCommand(kCmd);

@@ -132,7 +132,7 @@ add_task(async function () {
 
   {
     info("test for bug 445768");
-    let focusedWindow = document.commandDispatcher.focusedWindow;
+    let focusedWindow = window.windowRoot.focusedWindow;
     let eventConsumed = true;
     let detectKeyEvent = function (event) {
       eventConsumed = event.defaultPrevented;
@@ -146,7 +146,7 @@ add_task(async function () {
     );
     is(
       focusedWindow,
-      document.commandDispatcher.focusedWindow,
+      window.windowRoot.focusedWindow,
       "Ctrl+Tab doesn't change focus if one tab is open"
     );
   }

@@ -12,7 +12,6 @@ MOCHITEST_CHROME_MANIFESTS += ["test/chrome.toml"]
 MOCHITEST_MANIFESTS += ["test/mochitest.toml"]
 
 EXPORTS += [
-    "nsXULCommandDispatcher.h",
     "nsXULElement.h",
     "nsXULPrototypeDocument.h",
     "nsXULSortService.h",
@@ -35,7 +34,6 @@ EXPORTS.mozilla.dom += [
 
 UNIFIED_SOURCES += [
     "MenuBarListener.cpp",
-    "nsXULCommandDispatcher.cpp",
     "nsXULContentSink.cpp",
     "nsXULContentUtils.cpp",
     "nsXULElement.cpp",

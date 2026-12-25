@@ -16,8 +16,7 @@ add_task(async function undoAfterViewClose() {
 
   await UrlbarTestUtils.promisePopupClose(window);
 
-  let controller =
-    document.commandDispatcher.getControllerForCommand("cmd_undo");
+  let controller = window.windowRoot.getControllerForCommand("cmd_undo");
   Assert.ok(
     controller.isCommandEnabled("cmd_undo"),
     "Undo is available after the view closed."

@@ -181,7 +181,7 @@ var EditContextMenu = {
 
     // Commands are enabled for whatever has focus, so the items would otherwise
     // reflect a different element than the one the menu was opened on.
-    if (document.commandDispatcher.focusedElement != input) {
+    if (window.windowRoot.focusedElement != input) {
       input.focus();
     }
 

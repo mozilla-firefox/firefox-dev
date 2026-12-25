@@ -157,7 +157,7 @@ export class PdfJsContextMenu {
     const actor = windowGlobal.getActor("PdfJs");
     if (["cut", "copy", "paste"].includes(aName)) {
       const cmd = `cmd_${aName}`;
-      this.#contextMenu.document.commandDispatcher
+      this.#contextMenu.window.windowRoot
         .getControllerForCommand(cmd)
         .doCommand(cmd);
       if (Cu.isInAutomation) {

@@ -318,7 +318,7 @@ export class AsyncTabSwitcher {
 
     this.destroy();
 
-    this.window.document.commandDispatcher.unlock();
+    this.window.windowRoot.unlockCommandUpdates();
 
     let event = new this.window.CustomEvent("TabSwitchDone", {
       bubbles: true,

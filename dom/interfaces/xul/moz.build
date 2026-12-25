@@ -7,7 +7,6 @@ with Files("**"):
 
 XPIDL_SOURCES += [
     "nsIDOMXULButtonElement.idl",
-    "nsIDOMXULCommandDispatcher.idl",
     "nsIDOMXULContainerElement.idl",
     "nsIDOMXULControlElement.idl",
     "nsIDOMXULMenuListElement.idl",
