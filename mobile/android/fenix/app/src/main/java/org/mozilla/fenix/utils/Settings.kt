@@ -3632,12 +3632,6 @@ class Settings(
     val enablePdfTools: Boolean
         get() = FxNimbus.features.pdfViewer.value().enablePdfSignatures ?: Config.channel.isNightlyOrDebug
 
-    var accountSettingsNewUi by
-        booleanPreference(
-            key = appContext.getPreferenceKey(R.string.pref_key_enable_account_settings_new_ui),
-            default = { FxNimbus.features.accountSyncDecoupleM1.value().enabled },
-        )
-
     /** Whether or not accounts & sync decoupling is enabled */
     var syncDecouplingEnabled by
         booleanPreference(
