@@ -6074,9 +6074,6 @@ class Document : public nsINode,
   // Count of unload/beforeunload/pagehide operations in progress.
   uint32_t mIgnoreOpensDuringUnloadCounter;
 
-  nsCOMPtr<nsIDOMXULCommandDispatcher>
-      mCommandDispatcher;  // [OWNER] of the focus tracker
-
   RefPtr<XULBroadcastManager> mXULBroadcastManager;
   RefPtr<XULPersist> mXULPersist;
   RefPtr<ChromeObserver> mChromeObserver;

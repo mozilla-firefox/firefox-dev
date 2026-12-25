@@ -6,6 +6,7 @@
 #define nsWindowRoot_h_
 
 class nsIGlobalObject;
+class nsXULCommandDispatcher;
 
 #include "mozilla/Attributes.h"
 #include "mozilla/EventListenerManager.h"
@@ -57,6 +58,8 @@ class nsWindowRoot final : public nsPIWindowRoot {
       nsTArray<nsCString>& aEnabledCommands,
       nsTArray<nsCString>& aDisabledCommands) override;
 
+  nsIDOMXULCommandDispatcher* CommandDispatcher() override;
+
   already_AddRefed<nsINode> GetPopupNode() override;
   void SetPopupNode(nsINode* aNode) override;
 
@@ -89,6 +92,7 @@ class nsWindowRoot final : public nsPIWindowRoot {
   // We own the manager, which owns event listeners attached to us.
   RefPtr<mozilla::EventListenerManager> mListenerManager;  // [Strong]
   nsWeakPtr mPopupNode;
+  RefPtr<nsXULCommandDispatcher> mCommandDispatcher;
 
   nsCOMPtr<mozilla::dom::EventTarget> mParent;
 

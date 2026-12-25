@@ -8,18 +8,28 @@
 // a block to prevent accidentally leaking globals onto `window`.
 {
   class MozCommandSet extends MozXULElement {
+    #dispatcher = null;
+
+    #unregister = () => {
+      this.#dispatcher?.removeCommandUpdater(this);
+      this.#dispatcher = null;
+      window.removeEventListener("unload", this.#unregister);
+    };
+
     connectedCallback() {
       if (this.getAttribute("commandupdater") === "true") {
         const events = this.getAttribute("events") || "*";
         const targets = this.getAttribute("targets") || "*";
-        document.commandDispatcher.addCommandUpdater(this, events, targets);
+        // The dispatcher belongs to the window root, so it can outlive this
+        // document, and it holds a strong reference to us.
+        this.#dispatcher = document.commandDispatcher;
+        this.#dispatcher.addCommandUpdater(this, events, targets);
+        window.addEventListener("unload", this.#unregister);
       }
     }
 
     disconnectedCallback() {
-      if (this.getAttribute("commandupdater") === "true") {
-        document.commandDispatcher.removeCommandUpdater(this);
-      }
+      this.#unregister();
     }
   }
 

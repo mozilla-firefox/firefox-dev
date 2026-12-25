@@ -19,7 +19,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 // imported by adjustableTitle.js loaded in the same context:
-/* globals PromptUtils, goDoCommand, goUpdateCommand */
+/* globals PromptUtils, goDoCommand */
 
 var propBag, args, Dialog;
 
@@ -147,10 +147,6 @@ function commonDialogOnLoad() {
         break;
     }
   });
-
-  document
-    .getElementById("contentAreaContextMenu")
-    .addEventListener("popupshowing", () => goUpdateCommand("cmd_copy"));
 
   // resize the window to the content
   window.sizeToContent();

@@ -17,24 +17,12 @@
 
       this.addEventListener("focus", () => {
         this._cachedInsertionPoint = undefined;
-        // See select handler. We need the sidebar's places commandset to be
-        // updated as well
-        document.commandDispatcher.updateCommands("focus");
+        window.updateCommands("focus");
       });
 
       this.addEventListener("select", () => {
         this._cachedInsertionPoint = undefined;
-
-        // This additional complexity is here for the sidebars
-        var win = window;
-        while (true) {
-          win.document.commandDispatcher.updateCommands("focus");
-          if (win == window.top) {
-            break;
-          }
-
-          win = win.parent;
-        }
+        window.updateCommands("focus");
       });
 
       this.addEventListener("dragstart", event => {

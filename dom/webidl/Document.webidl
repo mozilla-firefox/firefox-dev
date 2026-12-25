@@ -509,8 +509,8 @@ partial interface Document {
   [ChromeOnly, Throws]
   readonly attribute Promise<undefined> documentReadyForIdle;
 
-  // Lazily created command dispatcher, returns null if the document is not
-  // chrome privileged.
+  // The window root's command dispatcher, returns null if the document is not
+  // chrome privileged or isn't in a window.
   [ChromeOnly]
   readonly attribute XULCommandDispatcher? commandDispatcher;
 

@@ -38,8 +38,8 @@ static LazyLogModule gCommandLog("nsXULCommandDispatcher");
 
 ////////////////////////////////////////////////////////////////////////
 
-nsXULCommandDispatcher::nsXULCommandDispatcher(Document* aDocument)
-    : mDocument(aDocument), mUpdaters(nullptr), mLocked(false) {}
+nsXULCommandDispatcher::nsXULCommandDispatcher(nsPIWindowRoot* aRoot)
+    : mRoot(aRoot), mUpdaters(nullptr), mLocked(false) {}
 
 nsXULCommandDispatcher::~nsXULCommandDispatcher() { Disconnect(); }
 
@@ -70,7 +70,7 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(nsXULCommandDispatcher)
 NS_IMPL_CYCLE_COLLECTION_UNLINK_END
 
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(nsXULCommandDispatcher)
-  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mDocument)
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mRoot)
   Updater* updater = tmp->mUpdaters;
   while (updater) {
     cb.NoteXPCOMChild(updater->mElement);
@@ -84,35 +84,21 @@ void nsXULCommandDispatcher::Disconnect() {
     mUpdaters = mUpdaters->mNext;
     delete doomed;
   }
-  mDocument = nullptr;
-}
-
-already_AddRefed<nsPIWindowRoot> nsXULCommandDispatcher::GetWindowRoot() {
-  if (mDocument) {
-    if (nsCOMPtr<nsPIDOMWindowOuter> window = mDocument->GetWindow()) {
-      return window->GetTopWindowRoot();
-    }
-  }
-
-  return nullptr;
+  mRoot = nullptr;
 }
 
 Element* nsXULCommandDispatcher::GetRootFocusedContentAndWindow(
     nsPIDOMWindowOuter** aWindow) {
   *aWindow = nullptr;
 
-  if (!mDocument) {
+  nsCOMPtr<nsPIDOMWindowOuter> rootWindow =
+      mRoot ? mRoot->GetWindow() : nullptr;
+  if (!rootWindow) {
     return nullptr;
   }
 
-  if (nsCOMPtr<nsPIDOMWindowOuter> win = mDocument->GetWindow()) {
-    if (nsCOMPtr<nsPIDOMWindowOuter> rootWindow = win->GetPrivateRoot()) {
-      return nsFocusManager::GetFocusedDescendant(
-          rootWindow, nsFocusManager::eIncludeAllDescendants, aWindow);
-    }
-  }
-
-  return nullptr;
+  return nsFocusManager::GetFocusedDescendant(
+      rootWindow, nsFocusManager::eIncludeAllDescendants, aWindow);
 }
 
 NS_IMETHODIMP
@@ -234,13 +220,9 @@ nsXULCommandDispatcher::AddCommandUpdater(Element* aElement,
   MOZ_ASSERT(aElement != nullptr, "null ptr");
   if (!aElement) return NS_ERROR_NULL_POINTER;
 
-  NS_ENSURE_TRUE(mDocument, NS_ERROR_UNEXPECTED);
-
-  nsresult rv = nsContentUtils::CheckSameOrigin(mDocument, aElement);
-
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
+  NS_ENSURE_TRUE(mRoot, NS_ERROR_UNEXPECTED);
+  NS_ENSURE_TRUE(nsContentUtils::IsChromeDoc(aElement->OwnerDoc()),
+                 NS_ERROR_DOM_SECURITY_ERR);
 
   Updater* updater = mUpdaters;
   Updater** link = &mUpdaters;
@@ -399,20 +381,18 @@ bool nsXULCommandDispatcher::Matches(const nsString& aList,
 
 NS_IMETHODIMP
 nsXULCommandDispatcher::GetControllers(nsIControllers** aResult) {
-  nsCOMPtr<nsPIWindowRoot> root = GetWindowRoot();
-  NS_ENSURE_TRUE(root, NS_ERROR_FAILURE);
+  NS_ENSURE_TRUE(mRoot, NS_ERROR_FAILURE);
 
-  return root->GetControllers(false /* for any window */, aResult);
+  return mRoot->GetControllers(false /* for any window */, aResult);
 }
 
 NS_IMETHODIMP
 nsXULCommandDispatcher::GetControllerForCommand(const char* aCommand,
                                                 nsIController** _retval) {
-  nsCOMPtr<nsPIWindowRoot> root = GetWindowRoot();
-  NS_ENSURE_TRUE(root, NS_ERROR_FAILURE);
+  NS_ENSURE_TRUE(mRoot, NS_ERROR_FAILURE);
 
-  return root->GetControllerForCommand(aCommand, false /* for any window */,
-                                       _retval);
+  return mRoot->GetControllerForCommand(aCommand, false /* for any window */,
+                                        _retval);
 }
 
 NS_IMETHODIMP

@@ -6445,23 +6445,9 @@ void nsGlobalWindowOuter::UpdateCommands(const nsAString& anAction) {
     }
   }
 
-  nsPIDOMWindowOuter* rootWindow = GetPrivateRoot();
-  if (!rootWindow) {
-    return;
-  }
-
-  Document* doc = rootWindow->GetExtantDoc();
-
-  if (!doc) {
-    return;
-  }
-
-  // Retrieve the command dispatcher and call updateCommands on it.
-  nsIDOMXULCommandDispatcher* xulCommandDispatcher =
-      doc->GetCommandDispatcher();
-  if (xulCommandDispatcher) {
-    nsContentUtils::AddScriptRunner(
-        MakeAndAddRef<CommandDispatcher>(xulCommandDispatcher, anAction));
+  if (nsCOMPtr<nsPIWindowRoot> root = GetTopWindowRoot()) {
+    nsContentUtils::AddScriptRunner(MakeAndAddRef<CommandDispatcher>(
+        root->CommandDispatcher(), anAction));
   }
 }
 

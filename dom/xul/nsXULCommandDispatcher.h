@@ -4,7 +4,8 @@
 
 /*
 
-   This is the focus manager for XUL documents.
+   Tracks command updaters for a window root, see
+   nsPIWindowRoot::CommandDispatcher().
 
 */
 
@@ -23,17 +24,15 @@ class nsPIDOMWindowOuter;
 class nsPIWindowRoot;
 
 namespace mozilla::dom {
-class Document;
 class Element;
 }  // namespace mozilla::dom
 
 class nsXULCommandDispatcher : public nsIDOMXULCommandDispatcher,
                                public nsSupportsWeakReference {
-  using Document = mozilla::dom::Document;
   using Element = mozilla::dom::Element;
 
  public:
-  explicit nsXULCommandDispatcher(Document* aDocument);
+  explicit nsXULCommandDispatcher(nsPIWindowRoot* aRoot);
 
   // nsISupports
   NS_DECL_CYCLE_COLLECTING_ISUPPORTS
@@ -48,12 +47,11 @@ class nsXULCommandDispatcher : public nsIDOMXULCommandDispatcher,
  protected:
   virtual ~nsXULCommandDispatcher();
 
-  already_AddRefed<nsPIWindowRoot> GetWindowRoot();
-
   Element* GetRootFocusedContentAndWindow(nsPIDOMWindowOuter** aWindow);
   nsresult MoveFocusIntoSubtree(Element*, bool aForward);
 
-  RefPtr<Document> mDocument;
+  // The window root that owns us.
+  nsCOMPtr<nsPIWindowRoot> mRoot;
 
   class Updater {
    public:

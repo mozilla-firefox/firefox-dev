@@ -34,6 +34,7 @@
 #include "nsQueryActor.h"
 #include "nsQueryObject.h"
 #include "nsString.h"
+#include "nsXULCommandDispatcher.h"
 #include "nsXULElement.h"
 #include "xpcpublic.h"
 
@@ -60,6 +61,7 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_BEGIN(nsWindowRoot)
 
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mWindow)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mListenerManager)
+  NS_IMPL_CYCLE_COLLECTION_UNLINK(mCommandDispatcher)
   NS_IMPL_CYCLE_COLLECTION_UNLINK(mParent)
   NS_IMPL_CYCLE_COLLECTION_UNLINK_PRESERVED_WRAPPER
 NS_IMPL_CYCLE_COLLECTION_UNLINK_END
@@ -67,6 +69,7 @@ NS_IMPL_CYCLE_COLLECTION_UNLINK_END
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_BEGIN(nsWindowRoot)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mWindow)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mListenerManager)
+  NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mCommandDispatcher)
   NS_IMPL_CYCLE_COLLECTION_TRAVERSE(mParent)
 NS_IMPL_CYCLE_COLLECTION_TRAVERSE_END
 
@@ -193,6 +196,13 @@ nsIGlobalObject* nsWindowRoot::GetRelevantGlobal() const {
 }
 
 nsPIDOMWindowOuter* nsWindowRoot::GetWindow() { return mWindow; }
+
+nsIDOMXULCommandDispatcher* nsWindowRoot::CommandDispatcher() {
+  if (!mCommandDispatcher) {
+    mCommandDispatcher = new nsXULCommandDispatcher(this);
+  }
+  return mCommandDispatcher;
+}
 
 nsresult nsWindowRoot::GetControllers(bool aForVisibleWindow,
                                       nsIControllers** aResult) {

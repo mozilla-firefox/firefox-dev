@@ -11,6 +11,7 @@
 class nsPIDOMWindowOuter;
 class nsIControllers;
 class nsIController;
+class nsIDOMXULCommandDispatcher;
 class nsINode;
 class nsIRemoteTab;
 
@@ -49,6 +50,9 @@ class nsPIWindowRoot : public mozilla::dom::EventTarget {
   virtual void GetEnabledDisabledCommands(
       nsTArray<nsCString>& aEnabledCommands,
       nsTArray<nsCString>& aDisabledCommands) = 0;
+
+  // Lazily created.
+  virtual nsIDOMXULCommandDispatcher* CommandDispatcher() = 0;
 
   virtual void SetParentTarget(mozilla::dom::EventTarget* aTarget) = 0;
   virtual mozilla::dom::EventTarget* GetParentTarget() = 0;
