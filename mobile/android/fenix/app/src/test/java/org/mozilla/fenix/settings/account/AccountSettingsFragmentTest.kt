@@ -86,7 +86,6 @@ class AccountSettingsFragmentTest {
         lifecycle = LifecycleRegistry.createUnsafe(owner)
         every { owner.lifecycle } returns lifecycle
         lifecycle.currentState = Lifecycle.State.RESUMED
-        every { testContext.components.settings.accountSettingsNewUi } returns true
         every { testContext.components.backgroundServices.accountManager.accountNeedsReauth() } returns true
 
         settings = testContext.components.settings

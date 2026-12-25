@@ -1107,8 +1107,6 @@
     <!-- Account Preferences -->
     <!-- Preference for managing your account via accounts.firefox.com -->
     <string name="preferences_manage_account">Manage account</string>
-    <!-- Summary of the preference for managing your account via accounts.firefox.com. -->
-    <string name="preferences_manage_account_summary">Change your password, manage data collection, or delete your account</string>
     <!-- Preference for triggering sync -->
     <string name="preferences_sync_now">Sync now</string>
     <!-- Sync preferences - Title of the error message displayed if syncing fails -->
@@ -1157,8 +1155,6 @@
     <string name="preferences_sync_tabs_2">Open tabs</string>
     <!-- Preference for signing out -->
     <string name="preferences_sign_out">Sign out</string>
-    <!-- Preference displays and allows changing current FxA device name -->
-    <string name="preferences_sync_device_name">Device name</string>
     <!-- Preference category for Device name -->
     <string name="preferences_device_name_category">Device name</string>
     <!-- Label for the Preference that displays and allows changing current device name on Mozilla Account -->

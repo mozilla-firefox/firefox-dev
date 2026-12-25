@@ -102,9 +102,6 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
     }
     private val args by navArgs<AccountSettingsFragmentArgs>()
 
-    private val isNewUiEnabled: Boolean
-        get() = requireComponents.settings.accountSettingsNewUi
-
     private val isSyncDecouplingEnabled: Boolean
         get() = requireComponents.settings.syncDecouplingEnabled
 
@@ -113,7 +110,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
 
     private val isAutofillSupported by lazy { requireComponents.settings.isAutofillSupported }
 
-    // Navigate away from this fragment when we encounter auth problems or logout events.
+    // Navigate away from this fragment on logout events and show an error card when we encounter auth problems.
     private val accountStateObserver =
         object : AccountObserver {
             override fun onReady(authenticatedAccount: OAuthAccount?) {
@@ -124,16 +121,12 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
 
             override fun onAuthenticationProblems() {
                 viewLifecycleOwner.lifecycleScope.launch {
-                    if (isNewUiEnabled) {
-                        requirePreference<Preference>(R.string.pref_key_sync_now).apply {
-                            title = getString(R.string.preferences_sync_now)
-                            isEnabled = true
-                        }
-                        setDisabledWhileSyncing(false)
-                        updateAccountErrorPreference()
-                    } else {
-                        findNavController().popBackStack()
+                    requirePreference<Preference>(R.string.pref_key_sync_now).apply {
+                        title = getString(R.string.preferences_sync_now)
+                        isEnabled = true
                     }
+                    setDisabledWhileSyncing(false)
+                    updateAccountErrorPreference()
                 }
             }
 
@@ -156,24 +149,19 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
             }
 
             override fun onProfileUpdated(profile: Profile) {
-                if (!isNewUiEnabled) return
                 viewLifecycleOwner.lifecycleScope.launch {
-                    context?.let { accountPreferenceUpdater?.update(it, profile) }
+                    context?.let { accountPreferenceUpdater.update(it, profile) }
                     updateAccountErrorPreference()
                 }
             }
         }
 
     private val accountPreferenceUpdater by lazy {
-        if (isNewUiEnabled) {
-            AccountPreferenceUpdater(
-                requirePreference(R.string.pref_key_account),
-                lifecycleScope,
-                requireComponents.core.client,
-            )
-        } else {
-            null
-        }
+        AccountPreferenceUpdater(
+            requirePreference(R.string.pref_key_account),
+            lifecycleScope,
+            requireComponents.core.client,
+        )
     }
 
     override fun onResume() {
@@ -226,17 +214,15 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        if (isNewUiEnabled && isSyncDecouplingEnabled) {
+        if (isSyncDecouplingEnabled) {
             bindTurnOffSyncDialog(view as ViewGroup)
         }
 
-        if (isNewUiEnabled) {
-            listView.itemAnimator = null
-            accountPreferenceUpdater?.update(
-                requireContext(),
-                accountManager.accountProfile(),
-            )
-        }
+        listView.itemAnimator = null
+        accountPreferenceUpdater.update(
+            requireContext(),
+            accountManager.accountProfile(),
+        )
 
         @Suppress("DEPRECATION") // getLastSynced / setLastSynced is deprecated see bug 2067060
         accountSettingsStore =
@@ -271,10 +257,8 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
             )
 
         setupPreferenceListeners()
-        if (isNewUiEnabled) {
-            consumeFrom(requireComponents.backgroundServices.syncStore) {
-                updateSyncErrorPreference(isVisible = it.status == SyncStatus.Error)
-            }
+        consumeFrom(requireComponents.backgroundServices.syncStore) {
+            updateSyncErrorPreference(isVisible = it.status == SyncStatus.Error)
         }
     }
 
@@ -284,18 +268,9 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        val isNewUiEnabled = requireComponents.settings.accountSettingsNewUi
-        val layout =
-            if (isNewUiEnabled) {
-                R.xml.account_settings_preferences
-            } else {
-                R.xml.account_settings_preferences_old_ui
-            }
-        setPreferencesFromResource(layout, rootKey)
+        setPreferencesFromResource(R.xml.account_settings_preferences, rootKey)
         setPreferencesVisibility()
-        if (isNewUiEnabled) {
-            initializeAccountAndSyncPreferences()
-        }
+        initializeAccountAndSyncPreferences()
     }
 
     private fun initializeAccountAndSyncPreferences() {
@@ -323,9 +298,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
                 requirePreference<TwoStatePreference>(engineUiData.prefId).isVisible = isAutofillSupported
             }
 
-        if (isNewUiEnabled) {
-            requirePreference<Preference>(R.string.pref_key_sync_enable_sync).isVisible = isSyncDecouplingEnabled
-        }
+        requirePreference<Preference>(R.string.pref_key_sync_enable_sync).isVisible = isSyncDecouplingEnabled
     }
 
     override fun onDisplayPreferenceDialog(preference: Preference) {
@@ -360,8 +333,6 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
     }
 
     private fun setupAccountErrorPreferences() {
-        if (!isNewUiEnabled) return
-
         requirePreference<AccountErrorPreference>(R.string.pref_key_account_error_card_sync).apply {
             onCardClick = ::syncNow
         }
@@ -381,7 +352,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
     }
 
     private fun updateAccountErrorPreference() {
-        if (!isNewUiEnabled || !::accountManager.isInitialized || preferenceScreen == null) return
+        if (!::accountManager.isInitialized || preferenceScreen == null) return
 
         val needsReauth = accountManager.accountNeedsReauth()
         requirePreference<AccountErrorPreference>(R.string.pref_key_account_error_card_auth).isVisible = needsReauth
@@ -391,8 +362,6 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
 
     @Suppress("DEPRECATION") // getLastSynced is deprecated; see bug 2067060.
     private fun updateSyncErrorPreference(isVisible: Boolean) {
-        if (!isNewUiEnabled) return
-
         requirePreference<AccountErrorPreference>(R.string.pref_key_account_error_card_sync).apply {
             if (isVisible) {
                 val lastSynced = getLastSynced(requireContext())
@@ -418,7 +387,6 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
         val preferenceSyncNow = requirePreference<Preference>(R.string.pref_key_sync_now)
         preferenceSyncNow.apply {
             onPreferenceClickListener = getClickListenerForSyncNow()
-            tintIcon()
 
             // Current sync state
             if (requireComponents.backgroundServices.accountManager.isSyncActive()) {
@@ -447,7 +415,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFr
     }
 
     private fun setupDeviceSyncPreferenceListener() {
-        if (isNewUiEnabled && isSyncDecouplingEnabled) {
+        if (isSyncDecouplingEnabled) {
             requirePreference<TwoStatePreference>(R.string.pref_key_sync_enable_sync).apply {
                 setOnPreferenceChangeListener { _, checked ->
                     if (checked as Boolean) {
