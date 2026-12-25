@@ -700,24 +700,12 @@ void nsIFrame::Init(nsIContent* aContent, nsContainerFrame* aParent,
   }
 
   if (auto* parent = GetParent()) {
-    const bool inheritWritingMode = [&] {
-      if (mContent && mContent->IsRootElement() &&
-          mContent == parent->GetContent()) [[unlikely]] {
-        // Our content is the root element and we have the same content as our
-        // parent. That is, we are the internal anonymous frame of the root
-        // element. Copy the used mWritingMode from our parent because
-        // mDocElementContainingBlock gets its mWritingMode from <body>.
-        return true;
-      }
-      if (Style()->GetPseudoType() == PseudoStyleType::MozColumnSpanWrapper) {
-        // column-span wrappers are non-inheriting anon boxes, but we still want
-        // to keep the writing-mode of our parent.
-        return true;
-      }
-      return false;
-    }();
-
-    if (inheritWritingMode) {
+    if (mContent && mContent->IsRootElement() &&
+        mContent == parent->GetContent()) [[unlikely]] {
+      // Our content is the root element and we have the same content as our
+      // parent. That is, we are the internal anonymous frame of the root
+      // element. Copy the used mWritingMode from our parent because
+      // mDocElementContainingBlock gets its mWritingMode from <body>.
       mWritingMode = parent->GetWritingMode();
     }
 
@@ -11892,6 +11880,14 @@ ComputedStyle* nsIFrame::DoGetParentComputedStyle(
       nsIFrame* ibSplitSibling = GetIBSplitSiblingForAnonymousBlock(this);
       if (ibSplitSibling) {
         return (*aProviderFrame = ibSplitSibling)->Style();
+      }
+    }
+
+    // Column-span wrappers inherit from the block they were split from, not
+    // from their parent frame.
+    if (Style()->GetPseudoType() == PseudoStyleType::MozColumnSpanWrapper) {
+      if (nsIFrame* primaryFrame = mContent->GetPrimaryFrame()) {
+        return (*aProviderFrame = primaryFrame)->Style();
       }
     }
 

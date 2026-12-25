@@ -10388,14 +10388,16 @@ nsFrameList nsCSSFrameConstructor::CreateColumnSpanSiblings(
     // Grab the consecutive column-span kids, and reparent them into a
     // block frame.
     RefPtr<ComputedStyle> columnSpanWrapperStyle =
-        mPresShell->StyleSet()->ResolveNonInheritingAnonymousBoxStyle(
-            PseudoStyleType::MozColumnSpanWrapper);
+        mPresShell->StyleSet()->ResolveInheritingAnonymousBoxStyle(
+            PseudoStyleType::MozColumnSpanWrapper, aInitialBlock->Style());
     nsBlockFrame* columnSpanWrapper =
         NS_NewBlockFrame(mPresShell, columnSpanWrapperStyle);
     InitAndRestoreFrame(aState, content, parentFrame, columnSpanWrapper,
                         AllowCounters::No);
     columnSpanWrapper->AddStateBits(NS_FRAME_HAS_MULTI_COLUMN_ANCESTOR |
                                     NS_FRAME_CAN_HAVE_ABSPOS_CHILDREN);
+    static_cast<nsBlockFrame*>(lastNonColumnSpanWrapper)
+        ->SetColumnSpanWrapper(columnSpanWrapper);
 
     nsFrameList columnSpanKids =
         aChildList.Split([](nsIFrame* f) { return !f->IsColumnSpan(); });

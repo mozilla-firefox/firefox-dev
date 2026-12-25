@@ -124,6 +124,11 @@ class nsBlockFrame : public nsContainerFrame {
   void RemoveFrame(DestroyContext&, ChildListID, nsIFrame* aOldFrame) override;
   nsContainerFrame* GetContentInsertionFrame() override;
   void AppendDirectlyOwnedAnonBoxes(nsTArray<OwnedAnonBox>& aResult) override;
+
+  // Links the ::-moz-column-span-wrapper that follows this in-flow chain to us,
+  // so that its style gets updated along with ours.
+  void SetColumnSpanWrapper(nsBlockFrame* aWrapper);
+
   const nsFrameList& GetChildList(ChildListID aListID) const override;
   void GetChildLists(nsTArray<ChildList>* aLists) const override;
   nscoord SynthesizeFallbackBaseline(
@@ -1163,6 +1168,16 @@ class nsBlockFrame : public nsContainerFrame {
   //----------------------------------------
 
   NS_DECLARE_FRAME_PROPERTY_DELETABLE(LineIteratorProperty, nsLineIterator);
+
+  // The ::-moz-column-span-wrapper that follows this frame's in-flow chain, if
+  // any. Only set on first-in-flows, since reflow might delete the others.
+  // Removing the wrapper reframes the whole multicol container.
+  NS_DECLARE_FRAME_PROPERTY_WITHOUT_DTOR(ColumnSpanWrapperProperty,
+                                         nsBlockFrame);
+
+  static void UpdateStyleOfColumnSpanWrapper(
+      nsIFrame* aOwningFrame, nsIFrame* aWrapper,
+      mozilla::ServoRestyleState& aRestyleState);
 
   bool CanProvideLineIterator() const final { return true; }
   nsILineIterator* GetLineIterator() final;

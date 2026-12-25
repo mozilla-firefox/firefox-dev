@@ -64,12 +64,9 @@ void ColumnSetWrapperFrame::AppendDirectlyOwnedAnonBoxes(
   // It's sufficient to append the first ColumnSet child, which is the first
   // continuation of all the other ColumnSets.
   //
-  // We don't need to append -moz-column-span-wrapper children because
-  // they're non-inheriting anon boxes, and they cannot have any directly
-  // owned anon boxes nor generate any native anonymous content themselves.
-  // Thus, no need to restyle them. AssertColumnSpanWrapperSubtreeIsSane()
-  // asserts all the conditions above which allow us to skip appending
-  // -moz-column-span-wrappers.
+  // We don't need to append -moz-column-span-wrapper children because they are
+  // owned by the block they were split from, see
+  // nsBlockFrame::SetColumnSpanWrapper().
   auto FindFirstChildInChildLists = [this]() -> nsIFrame* {
     const ChildListID listIDs[] = {FrameChildListID::Principal,
                                    FrameChildListID::Overflow};

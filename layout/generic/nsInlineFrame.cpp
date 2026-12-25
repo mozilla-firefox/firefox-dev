@@ -965,6 +965,9 @@ void nsInlineFrame::UpdateStyleOfOwnedAnonBoxesForIBSplit(
       cont->SetComputedStyle(newContext);
     }
 
+    // The block might have been split by column-spanners.
+    blockFrame->UpdateStyleOfOwnedAnonBoxes(aRestyleState);
+
     nsIFrame* nextInline = blockFrame->GetProperty(nsIFrame::IBSplitSibling());
     if (MOZ_UNLIKELY(!nextInline)) {
       MOZ_ASSERT_UNREACHABLE(

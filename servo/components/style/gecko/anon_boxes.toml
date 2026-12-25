@@ -42,9 +42,9 @@ inherits = false
 
 # Applies to blocks that wrap contiguous runs of "column-span: all" elements in
 # multi-column subtrees, or the wrappers themselves, all the way up to the
-# column set wrappers.
+# column set wrappers. They inherit from the block they were split from, which
+# isn't their parent frame.
 [-moz-column-span-wrapper]
-inherits = false
 
 # ::-moz-text, ::-moz-oof-placeholder, and ::-moz-first-letter-continuation are
 # non-elements which no rule will match.

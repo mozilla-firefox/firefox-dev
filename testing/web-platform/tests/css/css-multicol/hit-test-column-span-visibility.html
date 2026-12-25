@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<title>CSS Multi-column Layout Test: Hit-testing column-span:all in visibility:hidden / pointer-events:none content</title>
+<link rel="author" title="Emilio Cobos Álvarez" href="mailto:emilio@crisal.io">
+<link rel="author" title="Mozilla" href="https://mozilla.org">
+<link rel="help" href="https://drafts.csswg.org/css-multicol-1/#column-span">
+<link rel="help" href="https://drafts.csswg.org/css-display-4/#visibility">
+<link rel="help" href="https://drafts.csswg.org/css-ui-4/#pointer-events-control">
+<link rel="help" href="https://bugzilla.mozilla.org/show_bug.cgi?id=2109666">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<style>
+  body { margin: 0 }
+  #target, #layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 200px;
+    height: 100px;
+  }
+  .multicol { column-count: 2 }
+  .spanner { column-span: all; height: 100px }
+</style>
+<div id="target"></div>
+<div id="layer"></div>
+<script>
+const LAYOUTS = {
+  "direct child": `<div class="multicol" data-styled><div class="spanner"></div></div>`,
+  "nested in block": `<div class="multicol"><div data-styled><div class="spanner"></div></div></div>`,
+  "nested in inline": `<div class="multicol"><span data-styled><div class="spanner"></div></span></div>`,
+  "after another spanner": `<div class="multicol"><div data-styled><div style="column-span: all; height: 10px"></div>text<div class="spanner"></div></div></div>`,
+};
+
+const STYLES = [
+  ["visibility", "hidden"],
+  ["pointer-events", "none"],
+];
+
+const layer = document.getElementById("layer");
+const target = document.getElementById("target");
+const hit = () => document.elementFromPoint(100, 50);
+
+for (const [name, markup] of Object.entries(LAYOUTS)) {
+  for (const [property, value] of STYLES) {
+    test(t => {
+      t.add_cleanup(() => layer.removeAttribute("style"));
+      layer.style.setProperty(property, value);
+      layer.innerHTML = markup;
+      assert_equals(hit(), target);
+      layer.style.removeProperty(property);
+      assert_equals(hit(), layer.querySelector(".spanner"), "after reset");
+      layer.style.setProperty(property, value);
+      assert_equals(hit(), target, "after dynamic change");
+    }, `${property}: ${value} on ancestor, ${name}`);
+
+    test(() => {
+      layer.innerHTML = markup;
+      const styled = layer.querySelector("[data-styled]");
+      const spanner = layer.querySelector(".spanner");
+      assert_equals(hit(), spanner, "initial");
+      styled.style.setProperty(property, value);
+      assert_not_equals(hit(), spanner, "spanner");
+      assert_not_equals(hit(), styled, "spanner parent");
+      styled.style.removeProperty(property);
+      assert_equals(hit(), spanner, "after reset");
+    }, `${property}: ${value} on spanner parent, ${name}`);
+  }
+}
+</script>

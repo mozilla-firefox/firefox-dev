@@ -63,6 +63,7 @@
 #include "nsPlaceholderFrame.h"
 #include "nsPresContext.h"
 #include "nsPresContextInlines.h"
+#include "nsStyleChangeList.h"
 #include "nsStyleConsts.h"
 #include "nsTextControlFrame.h"
 #include "prenv.h"
@@ -7646,6 +7647,48 @@ void nsBlockFrame::AppendDirectlyOwnedAnonBoxes(
     nsTArray<OwnedAnonBox>& aResult) {
   if (auto* rubyContentPseudoFrame = GetRubyContentPseudoFrame()) {
     aResult.AppendElement(OwnedAnonBox(rubyContentPseudoFrame));
+  }
+  for (nsIFrame* cur = this; cur; cur = cur->GetNextContinuation()) {
+    if (nsBlockFrame* wrapper = cur->GetProperty(ColumnSpanWrapperProperty())) {
+      aResult.AppendElement(
+          OwnedAnonBox(wrapper, &UpdateStyleOfColumnSpanWrapper));
+    }
+  }
+}
+
+void nsBlockFrame::SetColumnSpanWrapper(nsBlockFrame* aWrapper) {
+  MOZ_ASSERT(aWrapper->Style()->GetPseudoType() ==
+             PseudoStyleType::MozColumnSpanWrapper);
+  nsIFrame* firstInFlow = FirstInFlow();
+  MOZ_ASSERT(!firstInFlow->HasProperty(ColumnSpanWrapperProperty()));
+  firstInFlow->SetProperty(ColumnSpanWrapperProperty(), aWrapper);
+  FirstContinuation()->AddStateBits(NS_FRAME_OWNS_ANON_BOXES);
+}
+
+/* static */
+void nsBlockFrame::UpdateStyleOfColumnSpanWrapper(
+    nsIFrame* aOwningFrame, nsIFrame* aWrapper,
+    ServoRestyleState& aRestyleState) {
+  MOZ_ASSERT(aWrapper->Style()->GetPseudoType() ==
+             PseudoStyleType::MozColumnSpanWrapper);
+  MOZ_ASSERT(!aWrapper->GetPrevContinuation());
+
+  RefPtr<ComputedStyle> newStyle =
+      aRestyleState.StyleSet().ResolveInheritingAnonymousBoxStyle(
+          PseudoStyleType::MozColumnSpanWrapper, aOwningFrame->Style());
+
+  // We can't use the ChangesHandledFor optimization, because the wrapper isn't
+  // a descendant of the owning frame.
+  uint32_t equalStructs;  // Not used, actually.
+  nsChangeHint hint =
+      aWrapper->Style()->CalcStyleDifference(*newStyle, &equalStructs);
+  if (hint) {
+    aRestyleState.ChangeList().AppendChange(aWrapper, aWrapper->GetContent(),
+                                            hint);
+  }
+
+  for (nsIFrame* cur = aWrapper; cur; cur = cur->GetNextContinuation()) {
+    cur->SetComputedStyle(newStyle);
   }
 }
 

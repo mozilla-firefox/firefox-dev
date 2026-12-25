@@ -4508,8 +4508,8 @@ class nsIFrame : public nsQueryFrame {
    *
    * This function only appends anonymous boxes that are directly owned by
    * this frame, i.e. direct children or (for certain frames) a wrapper
-   * parent, unlike AppendOwnedAnonBoxes, which will append all anonymous
-   * boxes transitively owned by this frame.
+   * parent or column-span wrappers, unlike AppendOwnedAnonBoxes, which will
+   * append all anonymous boxes transitively owned by this frame.
    */
   virtual void AppendDirectlyOwnedAnonBoxes(nsTArray<OwnedAnonBox>& aResult);
 
