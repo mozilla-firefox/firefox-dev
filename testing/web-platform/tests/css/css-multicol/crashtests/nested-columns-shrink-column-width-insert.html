@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Nested multicol pulling a column from an emptied fragment</title>
+<link rel="help" href="https://drafts.csswg.org/css-multicol/">
+<style>
+  body { margin: 0; font: 20px/20px monospace }
+  #outer { columns: 3; column-gap: 0; column-fill: auto; width: 900px; height: 100px }
+  #inner { column-width: 300px; column-gap: 0; column-fill: auto }
+  #a { height: 100px }
+  #item { width: 60px }
+  #b { height: 180px }
+</style>
+<div id="outer"><div id="inner"><div id="a"></div><div id="item">x</div><div id="b"></div></div></div>
+<script>
+  document.body.offsetTop;
+  const item = document.getElementById("item");
+  item.textContent = "";
+  const span = document.createElement("span");
+  item.append(span);
+  for (let i = 0; i < 12; i++) {
+    span.append(i ? " " : "", document.createElement("i"));
+    span.lastChild.textContent = "text";
+  }
+  const hidden = document.createElement("i");
+  hidden.style.display = "none";
+  span.append(hidden);
+  document.getElementById("inner").style.columnWidth = "150px";
+  document.body.offsetTop;
+  const b = document.createElement("b");
+  b.textContent = "new";
+  span.insertBefore(b, hidden);
+  document.body.offsetTop;
+</script>
