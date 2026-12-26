@@ -1047,6 +1047,11 @@ SandboxBrokerPolicyFactory::GetRDDPolicy(int aPid) {
   // Bug 1647957: memory reporting.
   AddMemoryReporting(policy.get(), aPid);
 
+  // Bug 1384804, notably comment 15
+  // Used by libnuma, included by x265/ffmpeg, who falls back
+  // to get_mempolicy if this fails
+  policy->AddPath(rdonly, nsPrintfCString("/proc/%d/status", aPid).get());
+
   // Firefox binary dir.
   // Note that unlike the previous cases, we use NS_GetSpecialDirectory
   // instead of GetSpecialSystemDirectory. The former requires a working XPCOM
@@ -1172,6 +1177,11 @@ SandboxBrokerPolicyFactory::GetUtilityProcessPolicy(int aPid) {
 
   // Bug 1647957: memory reporting.
   AddMemoryReporting(policy.get(), aPid);
+
+  // Bug 1384804, notably comment 15
+  // Used by libnuma, included by x265/ffmpeg, who falls back
+  // to get_mempolicy if this fails
+  policy->AddPath(rdonly, nsPrintfCString("/proc/%d/status", aPid).get());
 
   // Firefox binary dir.
   // Note that unlike the previous cases, we use NS_GetSpecialDirectory
