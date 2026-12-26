@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pulling a ruby segment containing a float from the next line shouldn't crash</title>
+<link rel="author" title="Emilio Cobos Álvarez" href="mailto:emilio@crisal.io">
+<link rel="author" title="Mozilla" href="https://mozilla.org">
+<link rel="help" href="https://drafts.csswg.org/css-ruby/#line-breaks">
+<link rel="help" href="https://bugzilla.mozilla.org/show_bug.cgi?id=2100181">
+<style>
+  #sibling { float: left; width: 10px; height: 10px }
+  #block { width: 200px; font: 16px/40px sans-serif; contain: content }
+  .rbc { display: ruby-base-container }
+  .rb { display: ruby-base; padding-right: 25px }
+  #shrink { padding-right: 175px }
+  #float { float: left; width: 120px; height: 0 }
+</style>
+<div id="sibling"></div>
+<div id="block"><ruby><span class="rbc"><span class="rb" id="shrink">一</span></span><span class="rbc"><span class="rb">二<span id="float"></span></span><span class="rb">三</span><span class="rb">四</span><span class="rb">五</span><span class="rb">六</span><span class="rb">七</span><span class="rb">八</span></span></ruby></div>
+<script>
+  const $ = id => document.getElementById(id);
+  document.body.offsetHeight;
+  $("shrink").style.paddingRight = "125px";
+  document.body.offsetHeight;
+  $("float").style.float = "none";
+  $("block").style.contentVisibility = "hidden";
+  document.body.offsetHeight;
+  $("sibling").style.width = "20px";
+  document.body.offsetHeight;
+</script>
