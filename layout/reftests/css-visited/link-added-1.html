@@ -1,0 +1,19 @@
+<!DOCTYPE HTML>
+<title>Test for invalidation when an element becomes a link</title>
+<style>
+a { color: black; text-decoration: none }
+b { color: red }
+:link + b { color: green }
+p:has(> .has:link) b { color: green }
+</style>
+<p><a data-href="visited-page.html">X</a> <b>sibling</b></p>
+<p><a data-href="unvisited-page.html">X</a> <b>sibling</b></p>
+<p><a class="has" data-href="visited-page.html">X</a> <b>has</b></p>
+<script>
+onload = () => {
+  document.body.getBoundingClientRect();
+  for (let link of document.querySelectorAll("a")) {
+    link.setAttribute("href", link.dataset.href);
+  }
+};
+</script>

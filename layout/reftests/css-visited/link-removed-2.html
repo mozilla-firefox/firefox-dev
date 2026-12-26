@@ -1,0 +1,29 @@
+<!DOCTYPE HTML>
+<title>Test for invalidation when a link stops being a link after another state change</title>
+<style>
+a { color: black; text-decoration: none }
+a:visited { color: blue }
+b { color: green }
+:link + b { color: purple }
+p:has(> .has:link) b { color: purple }
+</style>
+<p><a href="visited-page.html">X</a> <b>sibling</b></p>
+<p><a href="unvisited-page.html">X</a> <b>sibling</b></p>
+<p><a class="has" href="visited-page.html">X</a> <b>has</b></p>
+<script>
+function isVisited(link) {
+  return SpecialPowers.DOMWindowUtils.getVisitedDependentComputedStyle(link, "", "color") == "rgb(0, 0, 255)";
+}
+let links = [...document.links];
+let interval = setInterval(() => {
+  if (links.filter(isVisited).length != 2) {
+    return;
+  }
+  clearInterval(interval);
+  for (let link of links) {
+    // Snapshots the element while it is still a link.
+    link.dir = "rtl";
+    link.removeAttribute("href");
+  }
+}, 50);
+</script>
