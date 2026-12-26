@@ -1,0 +1,32 @@
+<!DOCTYPE HTML>
+<title>Test for a visited link whose href changes</title>
+<style>
+a { color: green; text-decoration: none }
+a:visited { color: blue }
+a:not([href]):any-link { color: red }
+</style>
+<p><a href="visited-page.html" data-new-href="unvisited-page.html?href-change">link <b>nested</b></a></p>
+<p><a href="visited-page.html" data-new-href="http://[">link <b>nested</b></a></p>
+<p><a href="visited-page.html" data-new-href="https://user:pass@example.com/">link <b>nested</b></a></p>
+<p><a>link <b>nested</b></a></p>
+<script>
+function isVisited(element) {
+  return SpecialPowers.DOMWindowUtils.getVisitedDependentComputedStyle(element, "", "color") == "rgb(0, 0, 255)";
+}
+let links = [...document.links];
+let interval = setInterval(() => {
+  if (!links.every(isVisited)) {
+    return;
+  }
+  clearInterval(interval);
+  for (let link of links) {
+    link.href = link.dataset.newHref;
+    link.style.order = "1";
+  }
+  // The status of the first one isn't known yet, so restyling it shouldn't
+  // change its color.
+  if (!isVisited(links[0]) || !isVisited(links[0].querySelector("b"))) {
+    document.body.textContent = "FAIL: switched before knowing the new status";
+  }
+}, 50);
+</script>
