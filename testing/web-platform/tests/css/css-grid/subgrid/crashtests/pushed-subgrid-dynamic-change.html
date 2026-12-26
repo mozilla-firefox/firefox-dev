@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Toggling subgrid on grid items pushed to a later fragment</title>
+<link rel="author" title="Emilio Cobos Álvarez" href="mailto:emilio@crisal.io">
+<link rel="author" title="Mozilla" href="https://mozilla.org">
+<link rel="help" href="https://drafts.csswg.org/css-grid-2/#subgrids">
+<style>
+div { display: grid }
+</style>
+<section style="columns: 3; column-fill: auto; height: 100px">
+  <div style="grid-template-rows: repeat(30, 10px)">
+    <div id="outer" style="grid-row: 21 / 31">
+      <div id="inner"></div>
+    </div>
+  </div>
+</section>
+<script>
+document.body.offsetHeight;
+outer.style.gridTemplateRows = "subgrid";
+document.body.offsetHeight;
+inner.style.gridTemplateColumns = "subgrid";
+document.body.offsetHeight;
+inner.style.gridTemplateColumns = "none";
+document.body.offsetHeight;
+</script>
