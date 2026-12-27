@@ -14,37 +14,31 @@ interface mozIDownloadPlatform : nsISupports
   /**
    * Perform platform specific operations when a download is done.
    *
-   *   Windows:
+   *   Windows and gtk:
    *     Add the download to the recent documents list
-   *     Set the file to be indexed for searching
    *   Mac:
    *     Bounce the downloads dock icon
-   *   GTK:
-   *     Add the download to the recent documents list
-   *     Save the source uri in the downloaded file's metadata
-   *   Android:
-   *     Scan media
    *
-   * @param aSource
-   *        Source URI of the download
-   * @param aReferrer
-   *        Referrer URI of the download
-   * @param aTarget
-   *        Downloaded file
-   * @param aContentType
-   *        The source's content type
-   * @param aIsPrivate
-   *        True for private downloads
-   * @return Promise that resolves once operations have completed.
+   * @param aTarget Downloaded file
+   * @param aIsPrivate True for private downloads
    */
-  [implicit_jscontext]
-  Promise downloadDone(in nsIURI aSource, in nsIURI aReferrer, in nsIFile aTarget,
-                       in ACString aContentType, in boolean aIsPrivate);
+  void downloadDone(in nsIFile aTarget, in boolean aIsPrivate);
 
   /**
-   * Writes origin information for the downloaded file, if one should be
-   * written.  Windows uses this to store Zone:Information for downloads.
-   * This is currently a no-op on other OSs.
+   * Writes origin information for the downloaded file.
+   *
+   * On Windows, this will mark any file saved to the file system as coming
+   * from the Internet security zone unless Group Policy disables the
+   * feature. We do this by writing to the "Zone.Identifier" Alternate Data Stream
+   * directly, because the Save method of the IAttachmentExecute interface
+   * would trigger operations that may cause the application to hang, or other
+   * performance issues. The stream created in this way is forward-compatible
+   * with all the current and future versions of Windows.
+   *
+   * Mac stores the source and referrer in the file's metadata (including
+   * the quarantine flag).
+   *
+   * GTK stores the source uri in the downloaded file's metadata.
    *
    * @param aTargetFile   The saved file
    * @param aSourceUrl    URL of the source of the download.  The URL must
@@ -54,12 +48,12 @@ interface mozIDownloadPlatform : nsISupports
    *                      (e.g. this computer, intranet, internet, etc).
    * @param aReferrerInfo Referrer of the download, or null if none.
    * @param aIsPrivate    Did the download result from private browsing?  In
-   *                      that case, origin information is sanitized so that
-   *                      no precise source information (like an URL) is
-   *                      written.
-   * @return Promise that resolves to true if zone was successfully written,
-   *         false if the zone was not written due to a policy, and rejects on
-   *         errors.
+   *                      that case, origin information is sanitized or not
+   *                      written at all, so that no precise source information
+   *                      (like an URL) is written.
+   * @return Promise that resolves to true if the origin information was
+   *         successfully written, false if it was not written due to a policy,
+   *         and rejects on errors.
    */
   [implicit_jscontext]
   Promise maybeWriteDownloadOriginInformation(
