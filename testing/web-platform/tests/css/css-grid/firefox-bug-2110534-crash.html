@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style>
+  body { font: 16px/20px monospace; }
+  #mc { columns: 3; column-fill: auto; height: 100px; width: 600px; }
+  #p { height: 120px; }
+  #gr { display: grid; }
+  #s, #a { width: 180px; }
+  #s { height: 140px; }
+  #a { height: 20px; }
+  #a > div { height: 20px; }
+  #b::first-letter { float: left; font-size: 40px; line-height: 40px; }
+</style>
+<div id="mc"><div id="p"></div><div id="gr"><div id="s"></div><div id="a"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div id="b">Letter text here</div><div>10</div><div>11</div><div>12</div><div>13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div>19</div><div>20</div><div>21</div></div><div>tail</div></div></div>
+<script>
+onload = () => {
+  document.body.offsetHeight;
+  document.getElementById("s").style.height = "60px";
+  document.body.offsetHeight;
+  document.getElementById("b").style.color = "red";
+  document.body.offsetHeight;
+};
+</script>

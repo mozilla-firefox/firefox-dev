@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<link rel="help" href="https://drafts.csswg.org/css-break/">
+<link rel="help" href="https://drafts.csswg.org/css-flexbox/#pagination">
+<style>
+  /* The text must not overflow its line, or it can force an extra reflow. */
+  body { font: 10px/20px monospace; }
+  #multicol { columns: 3; column-fill: auto; width: 600px; height: 140px; }
+  #before { height: 120px; }
+  #float { float: left; }
+  #flex { display: flex; flex-direction: column; }
+  #spacer { width: 180px; height: 10px; break-inside: avoid; }
+  #item { height: 70px; }
+  #item > div { height: 20px; }
+</style>
+<div id="multicol">
+  <div id="before"></div>
+  <div id="float"><div id="flex"><div id="spacer"></div><div id="item"></div><div>next item</div></div></div>
+</div>
+<script>
+  for (let i = 0; i < 22; i++) {
+    let line = document.createElement("div");
+    line.textContent = "line";
+    item.append(line);
+  }
+  document.body.offsetHeight;
+  spacer.style.height = "60px";
+  document.body.offsetHeight;
+</script>

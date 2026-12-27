@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<link rel="help" href="https://drafts.csswg.org/css-break/">
+<link rel="help" href="https://drafts.csswg.org/css-grid/#pagination">
+<style>
+  #multicol { columns: 3; column-fill: auto; width: 600px; height: 100px; }
+  #before { height: 120px; }
+  #grid { display: grid; }
+  #spacer { height: 140px; }
+  #item { height: 20px; }
+  #item > div { height: 20px; }
+</style>
+<div id="multicol">
+  <div id="before"></div>
+  <div id="grid"><div id="spacer"></div><div id="item"></div><div>next item</div></div>
+</div>
+<script>
+  for (let i = 0; i < 22; i++) {
+    item.append(document.createElement("div"));
+  }
+  document.body.offsetHeight;
+  spacer.style.height = "60px";
+  document.body.offsetHeight;
+</script>

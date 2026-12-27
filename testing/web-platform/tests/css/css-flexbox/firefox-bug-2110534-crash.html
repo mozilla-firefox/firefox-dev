@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<style>
+  body { font: 16px/20px monospace; }
+  #mc { columns: 3; column-fill: auto; height: 100px; width: 300px; }
+  #fl { display: flex; flex-flow: row wrap; }
+  #s, #a { width: 100px; }
+  #s { height: 220px; }
+  #a { height: 60px; }
+  #a > div { height: 20px; }
+  #b::first-letter { float: left; font-size: 40px; line-height: 40px; }
+</style>
+<div id="mc"><div id="fl"><div id="s"></div><div id="a"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div id="b">Letter</div><div>9</div><div>10</div><div>11</div><div>12</div><div>13</div><div>14</div></div></div></div>
+<script>
+onload = () => {
+  document.body.offsetHeight;
+  document.getElementById("s").style.height = "160px";
+  document.body.offsetHeight;
+  document.getElementById("b").style.color = "red";
+  document.body.offsetHeight;
+};
+</script>

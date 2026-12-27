@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<title>Overflow of a fragmented flex item in a fieldset isn't lost when the item moves between fragments</title>
+<link rel="help" href="https://drafts.csswg.org/css-break/">
+<link rel="help" href="https://drafts.csswg.org/css-flexbox/#pagination">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<style>
+  .multicol { columns: 3; column-fill: auto; width: 600px; height: 100px; font: 10px/20px monospace; }
+  .before { height: 40px; }
+  fieldset { margin: 0; border: 0; padding: 0; display: flex; flex-direction: column; }
+  .item { height: 130px; }
+  .item > div { height: 20px; }
+</style>
+<body>
+<script>
+function createMulticol(spacerHeight) {
+  const multicol = document.createElement("div");
+  multicol.className = "multicol";
+  multicol.innerHTML = `
+    <div class="before"></div>
+    <fieldset><div class="spacer"></div><div class="item"></div><div class="next">next item</div></fieldset>
+  `;
+  for (let i = 0; i < 22; i++) {
+    const line = document.createElement("div");
+    line.textContent = "line";
+    multicol.querySelector(".item").append(line);
+  }
+  multicol.querySelector(".spacer").style.height = spacerHeight + "px";
+  document.body.append(multicol);
+  return multicol;
+}
+
+function getRects(multicol) {
+  const origin = multicol.getBoundingClientRect();
+  return [...multicol.querySelectorAll(".item > div, .next")].map(e =>
+    [...e.getClientRects()].map(r => [r.x - origin.x, r.y - origin.y, r.width, r.height].join()).join(" ")
+  );
+}
+
+test(t => {
+  const multicol = createMulticol(120);
+  t.add_cleanup(() => multicol.remove());
+  getRects(multicol);
+  for (const height of [220, 120]) {
+    multicol.querySelector(".spacer").style.height = height + "px";
+    const actual = getRects(multicol);
+    const reference = createMulticol(height);
+    const expected = getRects(reference);
+    reference.remove();
+    assert_array_equals(actual, expected, `spacer height: ${height}px`);
+  }
+});
+</script>
