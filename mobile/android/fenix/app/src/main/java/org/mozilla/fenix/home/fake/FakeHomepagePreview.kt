@@ -252,10 +252,6 @@ internal object FakeHomepagePreview {
                     /* no op */
                 }
 
-                override fun onShortcutsLibraryViewed() {
-                    /* no op */
-                }
-
                 override fun onSaveShortcut(
                     title: String,
                     url: String,
