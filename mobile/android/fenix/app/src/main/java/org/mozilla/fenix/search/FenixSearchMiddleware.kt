@@ -24,6 +24,7 @@ import mozilla.components.browser.state.search.DefaultSearchEngineProvider
 import mozilla.components.browser.state.search.SearchAccessPoint
 import mozilla.components.browser.state.search.SearchEngine
 import mozilla.components.browser.state.selector.findTab
+import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction.SearchQueryUpdated
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
@@ -151,8 +152,8 @@ class FenixSearchMiddleware(
             is SearchStarted -> {
                 next(action)
 
-                // A search started from a tab loads in that same tab, so it doesn't need another session.
-                if (sessionSearchWasStartedFor?.engineState?.engineSession == null) {
+                // A search that loads in a tab with an engine session doesn't need another one.
+                if (tabToLoadSearchIn?.engineState?.engineSession == null) {
                     engine.speculativeCreateSession(action.inPrivateMode)
                 }
                 suggestionsProvidersBuilder = buildSearchSuggestionsProvider(store)
@@ -638,6 +639,9 @@ class FenixSearchMiddleware(
 
     private val sessionSearchWasStartedFor
         get() = browserStore.state.findTab(appStore.state.searchState.sourceTabId ?: "")
+
+    private val tabToLoadSearchIn
+        get() = if (settings.enableHomepageAsNewTab) browserStore.state.selectedTab else sessionSearchWasStartedFor
 
     private companion object {
         // Suggestions whose edit text is a browser-owned URL.

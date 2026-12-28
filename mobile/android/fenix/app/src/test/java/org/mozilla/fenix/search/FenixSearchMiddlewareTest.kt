@@ -182,6 +182,34 @@ class FenixSearchMiddlewareTest {
     }
 
     @Test
+    fun `GIVEN the homepage is open in a tab with an engine session WHEN search is started from it THEN don't prepare another one`() {
+        val tab = createTab("about:home", id = "tab", private = true, engineSession = mockk())
+        browserStore = buildBrowserStore(tab)
+        every { settings.enableHomepageAsNewTab } returns true
+        val (_, store) = buildMiddlewareAndAddToSearchStore()
+
+        store.dispatch(
+            SearchStarted(null, isUserSelected = false, inPrivateMode = true, searchStartedForCurrentUrl = false)
+        )
+
+        verify(exactly = 0) { engine.speculativeCreateSession(any(), any()) }
+    }
+
+    @Test
+    fun `GIVEN the homepage doesn't open in a tab and another tab is selected WHEN search is started from the homepage THEN prepare an engine session for a new tab`() {
+        val tab = createTab("https://mozilla.org", id = "tab", private = true, engineSession = mockk())
+        browserStore = buildBrowserStore(tab)
+        every { settings.enableHomepageAsNewTab } returns false
+        val (_, store) = buildMiddlewareAndAddToSearchStore()
+
+        store.dispatch(
+            SearchStarted(null, isUserSelected = false, inPrivateMode = true, searchStartedForCurrentUrl = false)
+        )
+
+        verify(exactly = 1) { engine.speculativeCreateSession(true) }
+    }
+
+    @Test
     fun `GIVEN the user preselects a search engine WHEN search is started THEN record telemetry`() {
         val preselectedSearchEngine = SearchEngine("engine-a", "Engine A", mockk(), type = SearchEngine.Type.BUNDLED)
         val (middleware, store) = buildMiddlewareAndAddToSearchStore()
