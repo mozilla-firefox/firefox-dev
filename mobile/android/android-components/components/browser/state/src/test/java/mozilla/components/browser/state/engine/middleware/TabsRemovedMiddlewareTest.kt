@@ -17,6 +17,7 @@ import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.createCustomTab
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
@@ -30,7 +31,7 @@ class TabsRemovedMiddlewareTest {
 
     @Test
     fun `closes and unlinks engine session when tab is removed`() = runTest {
-        val middleware = TabsRemovedMiddleware(this)
+        val middleware = TabsRemovedMiddleware(engine = mock(), scope = this)
 
         val tab = createTab("https://www.mozilla.org", id = "1")
         val store =
@@ -49,7 +50,7 @@ class TabsRemovedMiddlewareTest {
 
     @Test
     fun `closes and unlinks engine session when list of tabs are removed`() = runTest {
-        val middleware = TabsRemovedMiddleware(this)
+        val middleware = TabsRemovedMiddleware(engine = mock(), scope = this)
 
         val tab1 = createTab("https://www.mozilla.org", id = "1", private = false)
         val tab2 = createTab("https://www.firefox.com", id = "2", private = false)
@@ -78,7 +79,7 @@ class TabsRemovedMiddlewareTest {
 
     @Test
     fun `closes and unlinks engine session when all normal tabs are removed`() = runTest {
-        val middleware = TabsRemovedMiddleware(this)
+        val middleware = TabsRemovedMiddleware(engine = mock(), scope = this)
 
         val tab1 = createTab("https://www.mozilla.org", id = "1", private = false)
         val tab2 = createTab("https://www.firefox.com", id = "2", private = false)
@@ -106,7 +107,7 @@ class TabsRemovedMiddlewareTest {
 
     @Test
     fun `closes and unlinks engine session when all private tabs are removed`() = runTest {
-        val middleware = TabsRemovedMiddleware(this)
+        val middleware = TabsRemovedMiddleware(engine = mock(), scope = this)
 
         val tab1 = createTab("https://www.mozilla.org", id = "1", private = true)
         val tab2 = createTab("https://www.firefox.com", id = "2", private = true)
@@ -134,7 +135,7 @@ class TabsRemovedMiddlewareTest {
 
     @Test
     fun `closes and unlinks engine session when all tabs are removed`() = runTest {
-        val middleware = TabsRemovedMiddleware(this)
+        val middleware = TabsRemovedMiddleware(engine = mock(), scope = this)
 
         val tab1 = createTab("https://www.mozilla.org", id = "1", private = true)
         val tab2 = createTab("https://www.firefox.com", id = "2", private = false)
@@ -162,7 +163,7 @@ class TabsRemovedMiddlewareTest {
 
     @Test
     fun `closes and unlinks engine session when custom tab is removed`() = runTest {
-        val middleware = TabsRemovedMiddleware(this)
+        val middleware = TabsRemovedMiddleware(engine = mock(), scope = this)
 
         val tab = createCustomTab("https://www.mozilla.org", id = "1")
         val store =
@@ -181,7 +182,7 @@ class TabsRemovedMiddlewareTest {
 
     @Test
     fun `closes and unlinks engine session when all custom tabs are removed`() = runTest {
-        val middleware = TabsRemovedMiddleware(this)
+        val middleware = TabsRemovedMiddleware(engine = mock(), scope = this)
 
         val tab1 = createCustomTab("https://www.mozilla.org", id = "1")
         val tab2 = createCustomTab("https://www.firefox.com", id = "2")
@@ -205,6 +206,82 @@ class TabsRemovedMiddlewareTest {
         verify(engineSession1).close()
         verify(engineSession2).close()
         verify(engineSession3, never()).close()
+    }
+
+    @Test
+    fun `closes the session prepared in advance when all private tabs are removed`() = runTest {
+        val engine: Engine = mock()
+        val tab1 = createTab("https://www.mozilla.org", id = "1", private = true)
+        val tab2 = createTab("https://www.firefox.com", id = "2", private = true)
+        val tab3 = createTab("https://www.getpocket.com", id = "3", private = false)
+        val store =
+            BrowserStore(
+                initialState = BrowserState(tabs = listOf(tab1, tab2, tab3)),
+                middleware = listOf(TabsRemovedMiddleware(engine, this)),
+            )
+
+        store.dispatch(TabListAction.RemoveAllPrivateTabsAction)
+        testScheduler.advanceUntilIdle()
+
+        verify(engine).clearSpeculativeSession()
+    }
+
+    @Test
+    fun `keeps the session prepared in advance when another private tab is still open`() = runTest {
+        val engine: Engine = mock()
+        val tab1 = createTab("https://www.mozilla.org", id = "1", private = true)
+        val tab2 = createTab("https://www.firefox.com", id = "2", private = true)
+        val store =
+            BrowserStore(
+                initialState = BrowserState(tabs = listOf(tab1, tab2)),
+                middleware = listOf(TabsRemovedMiddleware(engine, this)),
+            )
+        linkEngineSession(store, tab1.id)
+        linkEngineSession(store, tab2.id)
+
+        store.dispatch(TabListAction.RemoveTabAction(tab1.id))
+        testScheduler.advanceUntilIdle()
+
+        verify(engine, never()).clearSpeculativeSession()
+    }
+
+    @Test
+    fun `keeps the session prepared in advance until the last private custom tab is removed`() = runTest {
+        val engine: Engine = mock()
+        val tab = createTab("https://www.mozilla.org", id = "1", private = true)
+        val customTab = createCustomTab("https://www.firefox.com", id = "2", private = true)
+        val store =
+            BrowserStore(
+                initialState = BrowserState(tabs = listOf(tab), customTabs = listOf(customTab)),
+                middleware = listOf(TabsRemovedMiddleware(engine, this)),
+            )
+        linkEngineSession(store, tab.id)
+        linkEngineSession(store, customTab.id)
+
+        store.dispatch(TabListAction.RemoveAllPrivateTabsAction)
+        testScheduler.advanceUntilIdle()
+        verify(engine, never()).clearSpeculativeSession()
+
+        store.dispatch(CustomTabListAction.RemoveCustomTabAction(customTab.id))
+        testScheduler.advanceUntilIdle()
+        verify(engine).clearSpeculativeSession()
+    }
+
+    @Test
+    fun `keeps the session prepared in advance when a normal tab is removed`() = runTest {
+        val engine: Engine = mock()
+        val tab = createTab("https://www.mozilla.org", id = "1", private = false)
+        val store =
+            BrowserStore(
+                initialState = BrowserState(tabs = listOf(tab)),
+                middleware = listOf(TabsRemovedMiddleware(engine, this)),
+            )
+        linkEngineSession(store, tab.id)
+
+        store.dispatch(TabListAction.RemoveTabAction(tab.id))
+        testScheduler.advanceUntilIdle()
+
+        verify(engine, never()).clearSpeculativeSession()
     }
 
     private fun linkEngineSession(store: BrowserStore, tabId: String): EngineSession {

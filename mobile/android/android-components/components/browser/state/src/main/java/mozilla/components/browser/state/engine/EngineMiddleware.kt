@@ -43,7 +43,7 @@ object EngineMiddleware {
                 scope,
             ),
             LinkingMiddleware(scope),
-            TabsRemovedMiddleware(scope),
+            TabsRemovedMiddleware(engine, scope),
             SuspendMiddleware(scope),
             WebExtensionMiddleware(),
             CrashMiddleware(),

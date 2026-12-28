@@ -10,18 +10,23 @@ import mozilla.components.browser.state.action.BrowserAction
 import mozilla.components.browser.state.action.CustomTabListAction
 import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.action.TabListAction
+import mozilla.components.browser.state.selector.allTabs
 import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.selector.normalTabs
 import mozilla.components.browser.state.selector.privateTabs
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.SessionState
+import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
 
 /** [Middleware] responsible for closing and unlinking [EngineSession] instances whenever tabs get removed. */
-internal class TabsRemovedMiddleware(private val scope: CoroutineScope) : Middleware<BrowserState, BrowserAction> {
+internal class TabsRemovedMiddleware(
+    private val engine: Engine,
+    private val scope: CoroutineScope,
+) : Middleware<BrowserState, BrowserAction> {
     override fun invoke(
         store: Store<BrowserState, BrowserAction>,
         next: (BrowserAction) -> Unit,
@@ -65,6 +70,14 @@ internal class TabsRemovedMiddleware(private val scope: CoroutineScope) : Middle
                     tab.engineState.engineSession?.close()
                 }
             }
+        }
+
+        if (tabs.none { it.content.private }) return
+
+        val removedIds = tabs.map { it.id }.toSet()
+        if (store.state.allTabs.none { it.content.private && it.id !in removedIds }) {
+            // An unused speculative session would keep the private browsing data alive.
+            scope.launch { engine.clearSpeculativeSession() }
         }
     }
 }

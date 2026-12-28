@@ -87,6 +87,8 @@ permalink: /changelog/
   * ⚠️ **Breaking change**: Removed the progress bar from `TrackerProtectionDashboard` category rows and the `mozacProtectionsDashboardProgressBar` theme attribute. [Bug 2100545](https://bugzilla.mozilla.org/show_bug.cgi?id=2100545)
   * 🆕 Added an optional `onTrackerCategoryClick` callback to `TrackerProtectionDashboard` for handling taps on category rows. [Bug 2100544](https://bugzilla.mozilla.org/show_bug.cgi?id=2100544)
   * ⚠️ **Breaking change**: Added `TrackerCategory.CRYPTOMINERS`; exhaustive `when` expressions on `TrackerCategory` need a branch for it. [Bug 2108344](https://bugzilla.mozilla.org/show_bug.cgi?id=2108344)
+* **browser-state**
+  * Removing the last private tab or custom tab now also clears the engine's speculative session, so an unused one no longer keeps the private browsing data alive. [Bug 2111307](https://bugzilla.mozilla.org/show_bug.cgi?id=2111307)
 
 # 163.0
 * **compose-base**
