@@ -79,6 +79,7 @@ import org.mozilla.fenix.components.llm.ext.accessTokenProvider
 import org.mozilla.fenix.components.menu.MenuCustomizationRepository
 import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration
 import org.mozilla.fenix.components.metrics.MetricsMiddleware
+import org.mozilla.fenix.components.search.SpeculativeSessionCleanupMiddleware
 import org.mozilla.fenix.components.tabs.DefaultTabRepository
 import org.mozilla.fenix.crashes.CrashReportingAppMiddleware
 import org.mozilla.fenix.crashes.SettingsCrashReportCache
@@ -368,6 +369,7 @@ class Components(
                             )
                         ),
                         HomeTelemetryMiddleware(),
+                        SpeculativeSessionCleanupMiddleware(core.engine, core.store),
                         SetupChecklistPreferencesMiddleware(DefaultSetupChecklistRepository(context, settings)),
                         SetupChecklistTelemetryMiddleware(),
                         ReviewPromptMiddleware(

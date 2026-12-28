@@ -118,7 +118,10 @@ class FenixSearchMiddlewareTest {
     private val settings: Settings = mockk(relaxed = true)
     private val browserActionsCaptor = CaptureActionsMiddleware<BrowserState, BrowserAction>()
     private val searchActionsCaptor = CaptureActionsMiddleware<SearchFragmentState, SearchFragmentAction>()
-    private val appStore: AppStore = mockk(relaxed = true)
+    private val appStore: AppStore =
+        mockk(relaxed = true) {
+            every { state } returns AppState()
+        }
     private var browserStore =
         BrowserStore(
             initialState = BrowserState(search = fakeSearchEnginesState()),
@@ -162,6 +165,20 @@ class FenixSearchMiddlewareTest {
         assertNotNull(store.state.defaultEngine)
         assertEquals(defaultSearchEngine?.id, store.state.defaultEngine?.id)
         assertFalse(store.state.shouldShowSearchSuggestions)
+    }
+
+    @Test
+    fun `GIVEN the current tab already has an engine session WHEN search is started from it THEN don't prepare another one`() {
+        val tab = createTab("https://mozilla.org", id = "tab", private = true, engineSession = mockk())
+        browserStore = BrowserStore(BrowserState(tabs = listOf(tab), search = fakeSearchEnginesState()))
+        stubSearchSourceTab(tab.id)
+        val (_, store) = buildMiddlewareAndAddToSearchStore()
+
+        store.dispatch(
+            SearchStarted(null, isUserSelected = false, inPrivateMode = true, searchStartedForCurrentUrl = true)
+        )
+
+        verify(exactly = 0) { engine.speculativeCreateSession(any(), any()) }
     }
 
     @Test

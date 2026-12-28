@@ -151,7 +151,10 @@ class FenixSearchMiddleware(
             is SearchStarted -> {
                 next(action)
 
-                engine.speculativeCreateSession(action.inPrivateMode)
+                // A search started from a tab loads in that same tab, so it doesn't need another session.
+                if (sessionSearchWasStartedFor?.engineState?.engineSession == null) {
+                    engine.speculativeCreateSession(action.inPrivateMode)
+                }
                 suggestionsProvidersBuilder = buildSearchSuggestionsProvider(store)
                 setSearchEngine(store, action.selectedSearchEngine, action.isUserSelected)
                 observeSearchEngineSelection(store)
