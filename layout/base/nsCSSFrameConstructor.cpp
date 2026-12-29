@@ -2317,7 +2317,7 @@ static inline bool NeedFrameFor(const nsFrameConstructorState& aState,
     return true;
   }
 
-  aChildContent->SetFlags(NS_CREATE_FRAME_IF_NON_WHITESPACE |
+  aChildContent->SetFlags(NS_REFRAME_IF_NON_WHITESPACE |
                           NS_REFRAME_IF_WHITESPACE);
   return !aChildContent->TextIsOnlyWhitespace();
 }
@@ -5355,7 +5355,7 @@ void nsCSSFrameConstructor::ConstructFramesFromItem(
   if (item.mIsText) {
     // If this is collapsible whitespace next to a line boundary,
     // don't create a frame. item.IsWhitespace() also sets the
-    // NS_CREATE_FRAME_IF_NON_WHITESPACE flag in the text node. (If we
+    // NS_REFRAME_IF_NON_WHITESPACE flag in the text node. (If we
     // end up creating a frame, nsTextFrame::Init will clear the flag.)
     // We don't do this for generated content, because some generated
     // text content is empty text nodes that are about to be initialized.
@@ -5949,30 +5949,29 @@ void nsCSSFrameConstructor::AddTextItemIfNeeded(
     FrameConstructionItemList& aItems) {
   MOZ_ASSERT(aPossibleTextContent, "Must have node");
   if (!aPossibleTextContent->IsText() ||
-      !aPossibleTextContent->HasFlag(NS_CREATE_FRAME_IF_NON_WHITESPACE) ||
+      !aPossibleTextContent->HasFlag(NS_REFRAME_IF_NON_WHITESPACE) ||
       aPossibleTextContent->HasStyleFlag(NodeStyleFlags::NeedsFrame)) {
     // Not text, or not suppressed due to being all-whitespace (if it were being
-    // suppressed, it would have the NS_CREATE_FRAME_IF_NON_WHITESPACE flag), or
+    // suppressed, it would have the NS_REFRAME_IF_NON_WHITESPACE flag), or
     // going to be reframed anyway.
     return;
   }
   MOZ_ASSERT(!aPossibleTextContent->GetPrimaryFrame(),
-             "Text node has a frame and NS_CREATE_FRAME_IF_NON_WHITESPACE");
+             "Text node has a frame and NS_REFRAME_IF_NON_WHITESPACE");
   AddFrameConstructionItems(aState, aPossibleTextContent, false, aParentStyle,
                             aInsertion, aItems);
 }
 
-void nsCSSFrameConstructor::ReframeTextIfNeeded(nsIContent* aContent) {
-  if (!aContent->IsText() ||
-      !aContent->HasFlag(NS_CREATE_FRAME_IF_NON_WHITESPACE) ||
+void nsCSSFrameConstructor::CreateWhitespaceTextFrameIfNeeded(
+    nsIContent* aContent) {
+  if (!aContent->IsText() || !aContent->HasFlag(NS_REFRAME_IF_NON_WHITESPACE) ||
+      aContent->GetPrimaryFrame() ||
       aContent->HasStyleFlag(NodeStyleFlags::NeedsFrame)) {
     // Not text, or not suppressed due to being all-whitespace (if it were being
-    // suppressed, it would have the NS_CREATE_FRAME_IF_NON_WHITESPACE flag), or
+    // suppressed, it would have the NS_REFRAME_IF_NON_WHITESPACE flag), or
     // going to be reframed anyway.
     return;
   }
-  MOZ_ASSERT(!aContent->GetPrimaryFrame(),
-             "Text node has a frame and NS_CREATE_FRAME_IF_NON_WHITESPACE");
   ContentInserted(aContent, InsertionKind::Async);
 }
 
@@ -7116,7 +7115,7 @@ bool nsCSSFrameConstructor::ContentWillBeRemoved(nsIContent* aChild,
     nsIContent* prevSibling = aChild->GetPreviousSibling();
     if (prevSibling && prevSibling->GetPreviousSibling()) {
       LAYOUT_PHASE_TEMP_EXIT();
-      ReframeTextIfNeeded(prevSibling);
+      CreateWhitespaceTextFrameIfNeeded(prevSibling);
       LAYOUT_PHASE_TEMP_REENTER();
     }
     // Reframe any text node just after the node being removed, if there is
@@ -7124,7 +7123,7 @@ bool nsCSSFrameConstructor::ContentWillBeRemoved(nsIContent* aChild,
     nsIContent* nextSibling = aChild->GetNextSibling();
     if (nextSibling && prevSibling && nextSibling->GetNextSibling()) {
       LAYOUT_PHASE_TEMP_EXIT();
-      ReframeTextIfNeeded(nextSibling);
+      CreateWhitespaceTextFrameIfNeeded(nextSibling);
       LAYOUT_PHASE_TEMP_REENTER();
     }
   }
@@ -7182,7 +7181,8 @@ static void InvalidateCanvasIfNeeded(PresShell* aPresShell, nsIContent* aNode) {
 
 bool nsCSSFrameConstructor::EnsureFrameForTextNodeIsCreatedAfterFlush(
     CharacterData* aContent) {
-  if (!aContent->HasFlag(NS_CREATE_FRAME_IF_NON_WHITESPACE)) {
+  if (!aContent->HasFlag(NS_REFRAME_IF_NON_WHITESPACE) ||
+      aContent->GetPrimaryFrame()) {
     return false;
   }
 
@@ -7211,7 +7211,7 @@ void nsCSSFrameConstructor::CharacterDataChanged(
                           LAYOUT_FrameConstruction);
   AUTO_LAYOUT_PHASE_ENTRY_POINT(mPresShell->GetPresContext(), FrameC);
 
-  if ((aContent->HasFlag(NS_CREATE_FRAME_IF_NON_WHITESPACE) &&
+  if ((aContent->HasFlag(NS_REFRAME_IF_NON_WHITESPACE) &&
        !aContent->TextIsOnlyWhitespace()) ||
       (aContent->HasFlag(NS_REFRAME_IF_WHITESPACE) &&
        aContent->TextIsOnlyWhitespace())) {
@@ -11364,8 +11364,7 @@ bool nsCSSFrameConstructor::FrameConstructionItem::IsWhitespace(
   // Set content whitespace flags, but not for generated content, where we
   // never expect to see these.
   if (!(aState.mAdditionalStateBits & NS_FRAME_GENERATED_CONTENT)) {
-    mContent->SetFlags(NS_CREATE_FRAME_IF_NON_WHITESPACE |
-                       NS_REFRAME_IF_WHITESPACE);
+    mContent->SetFlags(NS_REFRAME_IF_NON_WHITESPACE | NS_REFRAME_IF_WHITESPACE);
   }
   return mContent->TextIsOnlyWhitespace();
 }
