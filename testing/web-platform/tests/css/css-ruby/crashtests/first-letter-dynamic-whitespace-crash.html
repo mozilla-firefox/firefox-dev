@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Inserting next to a ::first-letter inside an anonymous ruby base</title>
+<link rel="help" href="https://drafts.csswg.org/css-ruby-1/#box-fixup">
+<link rel="help" href="https://drafts.csswg.org/css-pseudo-4/#first-letter-application">
+<style>
+div::first-letter { color: red }
+#q { margin-inline-start: -50px; box-decoration-break: clone }
+</style>
+<div><rb></rb> <rb></rb></div>
+<script>
+let e = document.querySelector("div"), t = e.childNodes[1];
+document.body.offsetHeight;
+t.data = " A";
+let q = document.createElement("span");
+q.id = "q";
+q.innerHTML = "B B B B B B B B B B <span></span>";
+t.after(q);
+document.body.offsetHeight;
+t.remove();
+e.style.width = "0";
+document.body.offsetHeight;
+q.lastChild.remove();
+</script>
