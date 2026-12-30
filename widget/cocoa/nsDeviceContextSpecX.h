@@ -39,12 +39,9 @@ class nsDeviceContextSpecX : public nsIDeviceContextSpec {
   PMPrintSession mPrintSession = nullptr;
   PMPageFormat mPageFormat = nullptr;
   PMPrintSettings mPMPrintSettings = nullptr;
-  nsCOMPtr<nsIOutputStream> mOutputStream;  // Output stream from settings.
-  // The temporary PDF we post-process in EndDocument, or the final destination
-  // file if mOutputFileIsFinal.
-  nsCOMPtr<nsIFile> mOutputFile;
-  // Whether the output file is the final destination.
-  bool mOutputFileIsFinal = false;
+  // The temporary PDF we post-process in EndDocument. Null if we're writing
+  // directly to the final destination.
+  nsCOMPtr<nsIFile> mTempFile;
   // The number of pages of the document at a given point in time.
   int32_t mCurrentPageCount = 0;
 

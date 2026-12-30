@@ -21,11 +21,10 @@
 #include "nsCRT.h"
 #include "nsCUPSShim.h"
 #include "nsCocoaUtils.h"
-#include "nsComponentManagerUtils.h"
 #include "nsDirectoryServiceDefs.h"
-#include "nsIFileStreams.h"
 #include "nsILocalFileMac.h"
 #include "nsIOutputStream.h"
+#include "nsNetUtil.h"
 #include "nsPaper.h"
 #include "nsPrintSettingsX.h"
 #include "nsPrinterListCUPS.h"
@@ -43,13 +42,6 @@ using mozilla::gfx::PrintTargetSkPDF;
 
 //----------------------------------------------------------------------
 // nsDeviceContentSpecX
-
-static bool IsPDFFileURL(CFURLRef aURL) {
-  AutoCFTypeRef<CFStringRef> pathRef(
-      CFURLCopyFileSystemPath(aURL, kCFURLPOSIXPathStyle));
-  NSString* path = (NSString*)CFStringRef(pathRef);
-  return [[path pathExtension] isEqualToString:@"pdf"];
-}
 
 nsDeviceContextSpecX::nsDeviceContextSpecX() = default;
 
@@ -85,13 +77,6 @@ NS_IMETHODIMP nsDeviceContextSpecX::Init(nsIPrintSettings* aPS,
   NSPrintInfo* printInfo = settings->CreateOrCopyPrintInfo();
   if (!printInfo) {
     return NS_ERROR_FAILURE;
-  }
-  if (aPS->GetOutputDestination() ==
-      nsIPrintSettings::kOutputDestinationStream) {
-    aPS->GetOutputStream(getter_AddRefs(mOutputStream));
-    if (!mOutputStream) {
-      return NS_ERROR_FAILURE;
-    }
   }
   mPrintSession = static_cast<PMPrintSession>([printInfo PMPrintSession]);
   mPageFormat = static_cast<PMPageFormat>([printInfo PMPageFormat]);
@@ -161,12 +146,12 @@ RefPtr<PrintEndDocumentPromise> nsDeviceContextSpecX::EndDocument() {
 nsresult nsDeviceContextSpecX::DoEndDocument() {
   NS_OBJC_BEGIN_TRY_BLOCK_RETURN;
 
-  if (mOutputStream || mOutputFileIsFinal) {
+  if (!mTempFile) {
     // Nothing to do. PrintTargetSkPDF will flush the stream.
     return NS_OK;
   }
 
-  nsCOMPtr<nsILocalFileMac> tmpPDFFile = do_QueryInterface(mOutputFile);
+  nsCOMPtr<nsILocalFileMac> tmpPDFFile = do_QueryInterface(mTempFile);
   if (!tmpPDFFile) {
     return NS_ERROR_FAILURE;
   }
@@ -221,7 +206,7 @@ nsresult nsDeviceContextSpecX::DoEndDocument() {
       break;
     }
     case kPMDestinationFile:
-      // PDF files are handled in MakePrintTarget, so this is e.g. "Save as
+      // PDF files use kOutputDestinationFile, so this is e.g. "Save as
       // PostScript...".
     case kPMDestinationPreview:
     case kPMDestinationFax:
@@ -289,42 +274,24 @@ nsresult nsDeviceContextSpecX::PrintPDFViaPrintSession(CFURLRef aPDFURL) {
 
 already_AddRefed<PrintTarget> nsDeviceContextSpecX::MakePrintTarget() {
   auto stream = [&]() -> nsCOMPtr<nsIOutputStream> {
-    if (mOutputStream) {
-      return mOutputStream;
-    }
-    AutoCFTypeRef<CFURLRef> destURL(nullptr);
-    PMDestinationType destination;
-    if (::PMSessionGetDestinationType(mPrintSession, mPMPrintSettings,
-                                      &destination) == noErr &&
-        destination == kPMDestinationFile &&
-        ::PMSessionCopyDestinationLocation(mPrintSession, mPMPrintSettings,
-                                           destURL.Receive()) == noErr &&
-        destURL && IsPDFFileURL(destURL)) {
-      nsCOMPtr<nsILocalFileMac> destFile;
-      nsresult rv = NS_NewLocalFileWithCFURL(destURL, getter_AddRefs(destFile));
-      NS_ENSURE_SUCCESS(rv, nullptr);
-      mOutputFile = std::move(destFile);
-      mOutputFileIsFinal = true;
-    }
-    if (!mOutputFileIsFinal) {
-      nsresult rv =
-          NS_GetSpecialDirectory(NS_OS_TEMP_DIR, getter_AddRefs(mOutputFile));
-      NS_ENSURE_SUCCESS(rv, nullptr);
-      // FIXME(emilio): We don't seem to remove this file anywhere, and also it
-      // seems its name could collide, should we use a UUID or something, if we
-      // need it to be named?
-      nsAutoCString tempPath("tmp-printing.pdf");
-      mOutputFile->AppendNative(tempPath);
-      rv = mOutputFile->CreateUnique(nsIFile::NORMAL_FILE_TYPE, 0600);
-      NS_ENSURE_SUCCESS(rv, nullptr);
+    if (mPrintSettings->GetOutputDestination() !=
+        nsIPrintSettings::kOutputDestinationPrinter) {
+      return GetPDFDestinationStream();
     }
 
-    nsCOMPtr<nsIFileOutputStream> stream = do_CreateInstance(
-        mOutputFileIsFinal ? "@mozilla.org/network/atomic-file-output-stream;1"
-                           : "@mozilla.org/network/file-output-stream;1");
-    if (NS_FAILED(stream->Init(mOutputFile, -1, -1, 0))) {
-      return nullptr;
-    }
+    nsresult rv =
+        NS_GetSpecialDirectory(NS_OS_TEMP_DIR, getter_AddRefs(mTempFile));
+    NS_ENSURE_SUCCESS(rv, nullptr);
+    // FIXME(emilio): We don't seem to remove this file anywhere, and also it
+    // seems its name could collide, should we use a UUID or something, if we
+    // need it to be named?
+    nsAutoCString tempPath("tmp-printing.pdf");
+    mTempFile->AppendNative(tempPath);
+    rv = mTempFile->CreateUnique(nsIFile::NORMAL_FILE_TYPE, 0600);
+    NS_ENSURE_SUCCESS(rv, nullptr);
+    nsCOMPtr<nsIOutputStream> stream;
+    rv = NS_NewLocalFileOutputStream(getter_AddRefs(stream), mTempFile);
+    NS_ENSURE_SUCCESS(rv, nullptr);
     return stream;
   }();
   return PrintTargetSkPDF::CreateOrNull(stream);

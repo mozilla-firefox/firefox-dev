@@ -28,9 +28,7 @@
 #undef SetForm
 
 #include "mozilla/gfx/Logging.h"
-#include "nsComponentManagerUtils.h"
-#include "nsIFile.h"
-#include "nsIFileStreams.h"
+#include "nsIOutputStream.h"
 #include "nsIPrintSettingsWin.h"
 #include "nsIWidget.h"
 #include "nsPrinterWin.h"
@@ -226,38 +224,7 @@ already_AddRefed<PrintTarget> nsDeviceContextSpecWin::MakePrintTarget() {
   NS_ASSERTION(mDevMode || mOutputFormat == nsIPrintSettings::kOutputFormatPDF,
                "DevMode can't be NULL here unless we're printing to PDF.");
   if (mOutputFormat == nsIPrintSettings::kOutputFormatPDF) {
-    auto stream = [&]() -> nsCOMPtr<nsIOutputStream> {
-      switch (mPrintSettings->GetOutputDestination()) {
-        case nsIPrintSettings::kOutputDestinationStream: {
-          nsCOMPtr<nsIOutputStream> out;
-          mPrintSettings->GetOutputStream(getter_AddRefs(out));
-          return out;
-        }
-        case nsIPrintSettings::kOutputDestinationFile: {
-          nsAutoString targetPath;
-          mPrintSettings->GetToFileName(targetPath);
-          if (NS_WARN_IF(targetPath.IsEmpty())) {
-            return nullptr;
-          }
-          nsCOMPtr<nsIFile> destFile;
-          nsresult rv = NS_NewLocalFile(targetPath, getter_AddRefs(destFile));
-          if (NS_WARN_IF(NS_FAILED(rv))) {
-            return nullptr;
-          }
-          nsCOMPtr<nsIFileOutputStream> stream = do_CreateInstance(
-              "@mozilla.org/network/atomic-file-output-stream;1");
-          if (NS_FAILED(stream->Init(destFile, -1, -1, 0))) {
-            return nullptr;
-          }
-          return stream;
-        }
-        case nsIPrintSettings::kOutputDestinationPrinter:
-          break;
-      }
-      MOZ_ASSERT_UNREACHABLE("Can't send our own PDF output to a printer");
-      return nullptr;
-    }();
-
+    nsCOMPtr<nsIOutputStream> stream = GetPDFDestinationStream();
     return PrintTargetSkPDF::CreateOrNull(stream);
   }
 

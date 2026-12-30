@@ -19,10 +19,10 @@
 #include "mozilla/gfx/PrintPromise.h"
 #include "mozilla/gfx/PrintTargetSkPDF.h"
 #include "nsCUPSShim.h"
-#include "nsComponentManagerUtils.h"
 #include "nsIFile.h"
-#include "nsIFileStreams.h"
 #include "nsIObserverService.h"
+#include "nsIOutputStream.h"
+#include "nsNetUtil.h"
 #include "nsPrintSettingsGTK.h"
 #include "nsPrinterCUPS.h"
 #include "nsPrintfCString.h"
@@ -67,33 +67,9 @@ already_AddRefed<PrintTarget> nsDeviceContextSpecGTK::MakePrintTarget() {
   MOZ_ASSERT(!mSpoolFile);
 
   auto stream = [&]() -> nsCOMPtr<nsIOutputStream> {
-    switch (mPrintSettings->GetOutputDestination()) {
-      case nsIPrintSettings::kOutputDestinationStream: {
-        nsCOMPtr<nsIOutputStream> out;
-        mPrintSettings->GetOutputStream(getter_AddRefs(out));
-        return out;
-      }
-      case nsIPrintSettings::kOutputDestinationFile: {
-        nsString targetPath;
-        nsCOMPtr<nsIFile> destFile;
-        mPrintSettings->GetToFileName(targetPath);
-        if (NS_WARN_IF(targetPath.IsEmpty())) {
-          return nullptr;
-        }
-        nsresult rv = NS_NewLocalFile(targetPath, getter_AddRefs(destFile));
-        if (NS_FAILED(rv)) {
-          return nullptr;
-        }
-        nsCOMPtr<nsIFileOutputStream> stream = do_CreateInstance(
-            "@mozilla.org/network/atomic-file-output-stream;1");
-        if (NS_FAILED(stream->Init(destFile, -1, -1, 0))) {
-          return nullptr;
-        }
-        return stream;
-      }
-      case nsIPrintSettings::kOutputDestinationPrinter:
-        // Print to a file and send it via GTK below.
-        break;
+    if (mPrintSettings->GetOutputDestination() !=
+        nsIPrintSettings::kOutputDestinationPrinter) {
+      return GetPDFDestinationStream();
     }
     // Spool file. Use Glib's temporary file function since we're already
     // dependent on the gtk software stack.
@@ -112,9 +88,9 @@ already_AddRefed<PrintTarget> nsDeviceContextSpecGTK::MakePrintTarget() {
     mSpoolName = buf;
     g_free(buf);
     mSpoolFile->SetPermissions(0600);
-    nsCOMPtr<nsIFileOutputStream> stream =
-        do_CreateInstance("@mozilla.org/network/file-output-stream;1");
-    if (NS_FAILED(stream->Init(mSpoolFile, -1, -1, 0))) {
+    nsCOMPtr<nsIOutputStream> stream;
+    if (NS_FAILED(
+            NS_NewLocalFileOutputStream(getter_AddRefs(stream), mSpoolFile))) {
       return nullptr;
     }
     return stream;

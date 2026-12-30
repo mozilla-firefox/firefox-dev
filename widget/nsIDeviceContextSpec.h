@@ -11,8 +11,9 @@
 #include "mozilla/gfx/PrintPromise.h"
 #include "nsISupports.h"
 
-class nsIWidget;
+class nsIOutputStream;
 class nsIPrintSettings;
+class nsIWidget;
 
 namespace mozilla {
 namespace dom {
@@ -90,6 +91,10 @@ class nsIDeviceContextSpec : public nsISupports {
   virtual nsresult EndPage() { return NS_OK; }
 
  protected:
+  // Returns the stream to write our own PDF output to, for the stream and file
+  // output destinations.
+  already_AddRefed<nsIOutputStream> GetPDFDestinationStream();
+
   static RefPtr<mozilla::gfx::PrintEndDocumentPromise>
   EndDocumentPromiseFromResult(nsresult aResult, mozilla::StaticString aSite);
 

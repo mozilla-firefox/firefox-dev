@@ -8,7 +8,11 @@
 #include "mozilla/Components.h"
 #include "mozilla/gfx/PrintPromise.h"
 #include "nsError.h"
+#include "nsIFile.h"
+#include "nsIOutputStream.h"
 #include "nsIPrintSettings.h"
+#include "nsNetUtil.h"
+#include "nsString.h"
 
 using mozilla::gfx::PrintEndDocumentPromise;
 
@@ -47,6 +51,37 @@ gfxPoint nsIDeviceContextSpec::GetPrintingTranslate() {
 #else
   return gfxPoint(0, 0);
 #endif
+}
+
+already_AddRefed<nsIOutputStream>
+nsIDeviceContextSpec::GetPDFDestinationStream() {
+  nsCOMPtr<nsIOutputStream> stream;
+  switch (mPrintSettings->GetOutputDestination()) {
+    case nsIPrintSettings::kOutputDestinationStream:
+      mPrintSettings->GetOutputStream(getter_AddRefs(stream));
+      break;
+    case nsIPrintSettings::kOutputDestinationFile: {
+      nsAutoString targetPath;
+      mPrintSettings->GetToFileName(targetPath);
+      if (NS_WARN_IF(targetPath.IsEmpty())) {
+        return nullptr;
+      }
+      nsCOMPtr<nsIFile> destFile;
+      nsresult rv = NS_NewLocalFile(targetPath, getter_AddRefs(destFile));
+      if (NS_WARN_IF(NS_FAILED(rv))) {
+        return nullptr;
+      }
+      rv = NS_NewAtomicFileOutputStream(getter_AddRefs(stream), destFile);
+      if (NS_WARN_IF(NS_FAILED(rv))) {
+        return nullptr;
+      }
+      break;
+    }
+    case nsIPrintSettings::kOutputDestinationPrinter:
+      MOZ_ASSERT_UNREACHABLE("Printers don't have a destination stream");
+      break;
+  }
+  return stream.forget();
 }
 
 RefPtr<PrintEndDocumentPromise>

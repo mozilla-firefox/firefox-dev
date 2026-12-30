@@ -292,16 +292,28 @@ void nsPrintSettingsX::SetFromPrintInfo(NSPrintInfo* aPrintInfo,
     mScaling = round(double([aPrintInfo scalingFactor]) * 100.0) / 100.0;
   }
 
+  NSDictionary* dict = aPrintInfo.dictionary;
+  NSURL* savingURL = dict[NSPrintJobSavingURL];
+
+  // Only files that we can write ourselves use kOutputDestinationFile. Anything
+  // else (e.g. "Save as PostScript...") needs to go through the system.
   mOutputDestination = [&] {
-    if ([aPrintInfo jobDisposition] == NSPrintSaveJob) {
-      return kOutputDestinationFile;
+    if (![aPrintInfo.jobDisposition isEqualToString:NSPrintSaveJob]) {
+      return kOutputDestinationPrinter;
     }
-    return kOutputDestinationPrinter;
+    NSNumber* destination =
+        aPrintInfo
+            .printSettings[@"com_apple_print_PrintSettings_PMDestinationType"];
+    if (destination && destination.unsignedShortValue != kPMDestinationFile) {
+      return kOutputDestinationPrinter;
+    }
+    if (savingURL && ![savingURL.pathExtension isEqualToString:@"pdf"]) {
+      return kOutputDestinationPrinter;
+    }
+    return kOutputDestinationFile;
   }();
 
-  NSDictionary* dict = [aPrintInfo dictionary];
-  const char* filePath =
-      [[dict objectForKey:NSPrintJobSavingURL] fileSystemRepresentation];
+  const char* filePath = savingURL.fileSystemRepresentation;
   if (filePath && *filePath) {
     CopyUTF8toUTF16(Span(filePath, strlen(filePath)), mToFileName);
   }
