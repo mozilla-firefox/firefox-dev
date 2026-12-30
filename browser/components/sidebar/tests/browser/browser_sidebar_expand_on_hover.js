@@ -203,6 +203,32 @@ add_task(async function test_expand_on_hover_context_menu() {
   await SidebarController.waitUntilStable();
 });
 
+add_task(async function test_expand_on_hover_collapses_on_content_tap() {
+  await SidebarController.toggleExpandOnHover(true);
+  await SidebarController.waitUntilStable();
+
+  await BrowserTestUtils.withNewTab(
+    "data:text/html,<h1>content tap</h1>",
+    async () => {
+      await mouseOverSidebarToExpand();
+
+      // Taps on remote content only reach chrome as pointer events, without
+      // the compatibility mouse events that normally drive hover tracking.
+      EventUtils.synthesizeNativeTapAtCenter(gBrowser.selectedBrowser);
+      await waitForLauncherExpandedState(
+        false,
+        "Tapping the page content collapses the launcher"
+      );
+
+      await mouseOverSidebarToExpand();
+      await mouseOutSidebarToCollapse();
+    }
+  );
+
+  await SidebarController.toggleExpandOnHover(false);
+  await SidebarController.waitUntilStable();
+});
+
 add_task(async function test_expand_on_hover_pinned_tabs() {
   await SidebarController.toggleExpandOnHover(true);
   await SidebarController.waitUntilStable();

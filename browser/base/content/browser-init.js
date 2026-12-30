@@ -655,6 +655,9 @@ var gBrowserInit = {
     window.addEventListener("mousemove", MousePosTracker);
     window.addEventListener("mouseout", MousePosTracker);
     window.addEventListener("dragover", MousePosTracker);
+    // Taps on remote content reach chrome only as pointer events, without the
+    // compatibility mouse events that drive hover tracking.
+    window.addEventListener("pointerdown", MousePosTracker);
 
     // aHTMLTooltip is used for both the browser UI and in-process <browser>s.
     // Set an attribute for in-process pages such as about:preferences, so we
