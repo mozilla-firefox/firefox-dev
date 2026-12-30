@@ -11955,18 +11955,26 @@ customize_menu:
         type: boolean
         description: |
           True when the move was among the hidden items, false when among the shown items.
+      method:
+        type: string
+        description: |
+          How the user moved the item. One of: `drag` (dragged it), `bottom_sheet` (chose an action in the bottom sheet
+          shown after long pressing the item or its drag handle) or `accessibility_action` (used a custom action of the
+          item from an accessibility service, like TalkBack).
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2109390
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2112111
     data_reviews:
       - https://phabricator.services.mozilla.com/D346484
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
       - https://phabricator.services.mozilla.com/D355449
       - https://phabricator.services.mozilla.com/D355455
+      - https://phabricator.services.mozilla.com/D356448
     data_sensitivity:
       - interaction
     notification_emails:
@@ -12011,18 +12019,26 @@ customize_menu:
           The 1-based position of the item after being hidden: in the top-level hidden items list (ignoring the items
           inside a hidden More), or among the items inside the hidden More that the app can show when moved into a
           hidden More.
+      method:
+        type: string
+        description: |
+          How the user moved the item. One of: `drag` (dragged it), `bottom_sheet` (chose an action in the bottom sheet
+          shown after long pressing the item or its drag handle) or `accessibility_action` (used a custom action of the
+          item from an accessibility service, like TalkBack).
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2109390
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2112111
     data_reviews:
       - https://phabricator.services.mozilla.com/D346485
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
       - https://phabricator.services.mozilla.com/D355449
       - https://phabricator.services.mozilla.com/D355455
+      - https://phabricator.services.mozilla.com/D356448
     data_sensitivity:
       - interaction
     notification_emails:
@@ -12066,18 +12082,26 @@ customize_menu:
         description: |
           The flat 1-based position of the item among the shown items after being shown again (where More counts as an
           entry followed by its shown sub-items).
+      method:
+        type: string
+        description: |
+          How the user moved the item. One of: `drag` (dragged it), `bottom_sheet` (chose an action in the bottom sheet
+          shown after long pressing the item or its drag handle) or `accessibility_action` (used a custom action of the
+          item from an accessibility service, like TalkBack).
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2094049
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106247
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2106248
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2109386
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2109390
+      - https://bugzilla.mozilla.org/show_bug.cgi?id=2112111
     data_reviews:
       - https://phabricator.services.mozilla.com/D346486
       - https://phabricator.services.mozilla.com/D353097
       - https://phabricator.services.mozilla.com/D353117
       - https://phabricator.services.mozilla.com/D355449
       - https://phabricator.services.mozilla.com/D355455
+      - https://phabricator.services.mozilla.com/D356448
     data_sensitivity:
       - interaction
     notification_emails:
