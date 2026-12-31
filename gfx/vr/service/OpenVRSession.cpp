@@ -923,15 +923,16 @@ void OpenVRSession::UpdateEyeParameters(VRSystemState& aState) {
   for (uint32_t eye = 0; eye < 2; ++eye) {
     ::vr::HmdMatrix34_t eyeToHead =
         mVRSystem->GetEyeToHeadTransform(static_cast<::vr::Hmd_Eye>(eye));
-    float left, right, up, down;
+    float left, right, top, bottom;
     mVRSystem->GetProjectionRaw(static_cast<::vr::Hmd_Eye>(eye), &left, &right,
-                                &up, &down);
+                                &top, &bottom);
+    // OpenVR's top and bottom tangents use the opposite vertical convention.
     aState.displayState.eyeFOV[eye].upDegrees =
-        atan(-up) * 180.0 / std::numbers::pi;
+        atan(bottom) * 180.0 / std::numbers::pi;
     aState.displayState.eyeFOV[eye].rightDegrees =
         atan(right) * 180.0 / std::numbers::pi;
     aState.displayState.eyeFOV[eye].downDegrees =
-        atan(down) * 180.0 / std::numbers::pi;
+        atan(-top) * 180.0 / std::numbers::pi;
     aState.displayState.eyeFOV[eye].leftDegrees =
         atan(-left) * 180.0 / std::numbers::pi;
 
@@ -1444,9 +1445,9 @@ bool OpenVRSession::SubmitFrame(const VRLayerTextureHandle& aTextureHandle,
 
   ::vr::VRTextureBounds_t bounds;
   bounds.uMin = aLeftEyeRect.x;
-  bounds.vMin = 1.0 - (aLeftEyeRect.y + aLeftEyeRect.height);
+  bounds.vMin = 1.0 - aLeftEyeRect.y;
   bounds.uMax = aLeftEyeRect.x + aLeftEyeRect.width;
-  bounds.vMax = 1.0 - aLeftEyeRect.y;
+  bounds.vMax = 1.0 - (aLeftEyeRect.y + aLeftEyeRect.height);
 
   ::vr::EVRCompositorError err;
   err = mVRCompositor->Submit(::vr::EVREye::Eye_Left, &tex, &bounds);
@@ -1455,9 +1456,9 @@ bool OpenVRSession::SubmitFrame(const VRLayerTextureHandle& aTextureHandle,
   }
 
   bounds.uMin = aRightEyeRect.x;
-  bounds.vMin = 1.0 - (aRightEyeRect.y + aRightEyeRect.height);
+  bounds.vMin = 1.0 - aRightEyeRect.y;
   bounds.uMax = aRightEyeRect.x + aRightEyeRect.width;
-  bounds.vMax = 1.0 - aRightEyeRect.y;
+  bounds.vMax = 1.0 - (aRightEyeRect.y + aRightEyeRect.height);
 
   err = mVRCompositor->Submit(::vr::EVREye::Eye_Right, &tex, &bounds);
   if (err != ::vr::EVRCompositorError::VRCompositorError_None) {
