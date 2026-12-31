@@ -245,12 +245,20 @@ void VRShMem::CreateShMemForAndroid() {
 
 void VRShMem::ClearShMem() {
   if (mExternalShmem != nullptr) {
+    // Note: If the generation is reset, the communication will fail.
+    // The other instance of VRShMem would still think to have read
+    // generation 1, meaning the first (important) update is ignored.
+    long generation = mExternalShmem->geckoGenerationA;
 #ifdef MOZILLA_INTERNAL_API
     // VRExternalShmem is asserted to be POD
     mExternalShmem->Clear();
 #else
     memset((void*)mExternalShmem, 0, sizeof(VRExternalShmem));
 #endif
+
+    // Continue counting generations where we left off.
+    mExternalShmem->geckoGenerationA = generation + 1;
+    mExternalShmem->geckoGenerationB = generation + 1;
   }
 }
 
@@ -416,11 +424,12 @@ void VRShMem::PushBrowserState(VRBrowserState& aBrowserState,
   status = lock.GetStatus();
 #  endif  // defined(XP_WIN)
 
-  if (status) {
+  if (status && pthread_mutex_lock((pthread_mutex_t*)&(mExternalShmem->geckoMutex)) == 0) {
     mExternalShmem->geckoGenerationA = mExternalShmem->geckoGenerationA + 1;
     memcpy((void*)&(mExternalShmem->geckoState), (void*)&aBrowserState,
            sizeof(VRBrowserState));
     mExternalShmem->geckoGenerationB = mExternalShmem->geckoGenerationB + 1;
+    pthread_mutex_unlock((pthread_mutex_t*)&(mExternalShmem->geckoMutex));
   }
 #endif    // defined(MOZ_WIDGET_ANDROID)
 }
@@ -460,17 +469,15 @@ void VRShMem::PullBrowserState(mozilla::gfx::VRBrowserState& aState) {
   }
 #  endif  // defined(XP_WIN)
   if (status) {
-    VRExternalShmem tmp;
     if (mExternalShmem->geckoGenerationA != mBrowserGeneration) {
       // TODO - (void *) cast removes volatile semantics.
       // The memcpy is not likely to be optimized out, but is theoretically
       // possible.  Suggest refactoring to either explicitly enforce memory
       // order or to use locks.
-      memcpy(&tmp, (void*)mExternalShmem, sizeof(VRExternalShmem));
-      if (tmp.geckoGenerationA == tmp.geckoGenerationB &&
-          tmp.geckoGenerationA != 0) {
-        memcpy(&aState, &tmp.geckoState, sizeof(VRBrowserState));
-        mBrowserGeneration = tmp.geckoGenerationA;
+      if (pthread_mutex_lock((pthread_mutex_t*)&(mExternalShmem->geckoMutex)) == 0) {
+        memcpy(&aState, (void*)&(mExternalShmem->geckoState), sizeof(VRBrowserState));
+        mBrowserGeneration = mExternalShmem->geckoGenerationA;
+        pthread_mutex_unlock((pthread_mutex_t*)&(mExternalShmem->geckoMutex));
       }
     }
   }
