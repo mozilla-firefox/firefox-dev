@@ -1124,13 +1124,6 @@ void OculusSession::UpdateEyeParameters(VRSystemState& aState) {
     // loading the Oculus runtime dll directly.
     ovrEyeRenderDesc renderDesc =
         ovr_GetRenderDesc2(mSession, (ovrEyeType)eye, mFOVPort[eye]);
-    aState.displayState.eyeTranslation[eye].x =
-        renderDesc.HmdToEyePose.Position.x;
-    aState.displayState.eyeTranslation[eye].y =
-        renderDesc.HmdToEyePose.Position.y;
-    aState.displayState.eyeTranslation[eye].z =
-        renderDesc.HmdToEyePose.Position.z;
-
     Matrix4x4 pose;
     pose.SetRotationFromQuaternion(
         gfx::Quaternion(-renderDesc.HmdToEyePose.Orientation.x,
@@ -1140,6 +1133,8 @@ void OculusSession::UpdateEyeParameters(VRSystemState& aState) {
     pose.PreTranslate(renderDesc.HmdToEyePose.Position.x,
                       renderDesc.HmdToEyePose.Position.y,
                       renderDesc.HmdToEyePose.Position.z);
+    memcpy(aState.displayState.eyeTransform[eye].data(), pose.components,
+           sizeof(pose.components));
     pose.Invert();
     headToEyeTransforms[eye] = pose;
   }

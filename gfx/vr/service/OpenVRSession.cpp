@@ -923,10 +923,6 @@ void OpenVRSession::UpdateEyeParameters(VRSystemState& aState) {
   for (uint32_t eye = 0; eye < 2; ++eye) {
     ::vr::HmdMatrix34_t eyeToHead =
         mVRSystem->GetEyeToHeadTransform(static_cast<::vr::Hmd_Eye>(eye));
-    aState.displayState.eyeTranslation[eye].x = eyeToHead.m[0][3];
-    aState.displayState.eyeTranslation[eye].y = eyeToHead.m[1][3];
-    aState.displayState.eyeTranslation[eye].z = eyeToHead.m[2][3];
-
     float left, right, up, down;
     mVRSystem->GetProjectionRaw(static_cast<::vr::Hmd_Eye>(eye), &left, &right,
                                 &up, &down);
@@ -945,6 +941,8 @@ void OpenVRSession::UpdateEyeParameters(VRSystemState& aState) {
     // then transpose them to the right place.
     memcpy(&pose._11, &eyeToHead.m, sizeof(eyeToHead.m));
     pose.Transpose();
+    memcpy(aState.displayState.eyeTransform[eye].data(), pose.components,
+           sizeof(pose.components));
     pose.Invert();
     headToEyeTransforms[eye] = pose;
   }
