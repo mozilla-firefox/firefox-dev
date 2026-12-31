@@ -22,9 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.LayoutBoundsHolder
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.Role
@@ -177,7 +175,6 @@ internal fun MenuListItemIcon(
  * @param onLongClickEvent The [MenuEvent] to dispatch when the menu item is long-clicked.
  * @param onInteraction The callback to invoke when the menu item is interacted with.
  */
-@Composable
 internal fun Modifier.menuItemClickableBehavior(
     state: MenuItemState,
     role: Role,
@@ -185,15 +182,11 @@ internal fun Modifier.menuItemClickableBehavior(
     onLongClickEvent: MenuEvent?,
     onInteraction: (MenuEvent) -> Unit,
 ): Modifier {
-    val haptic = LocalHapticFeedback.current
     return if (onLongClickEvent != null) {
         this.combinedClickable(
             enabled = state != DISABLED,
             onClick = { onClickEvent?.let { onInteraction(it) } },
-            onLongClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onInteraction(onLongClickEvent)
-            },
+            onLongClick = { onInteraction(onLongClickEvent) },
             role = role,
         )
     } else if (onClickEvent != null && state != DISABLED) {

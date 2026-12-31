@@ -43,7 +43,7 @@ private val RippleRadius = 24.dp
 /**
  * A button with the following functionalities:
  * - it has a minimum touch target size of 48dp
- * - it will perform a haptic feedback for long clicks or right clicks
+ * - it will perform a haptic feedback for touch long clicks (through [combinedClickable]) or right clicks
  * - it will use the [AcornTheme] ripple color.
  *
  * @param onClick Callback for when this button is clicked.
@@ -95,10 +95,7 @@ fun LongPressIconButton(
                         onClickLabel = onClickLabel,
                         role = Role.Button,
                         onLongClickLabel = onLongClickLabel,
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onLongClick()
-                        },
+                        onLongClick = onLongClick,
                         onClick = { onClick() },
                     )
                     .rightClickable(

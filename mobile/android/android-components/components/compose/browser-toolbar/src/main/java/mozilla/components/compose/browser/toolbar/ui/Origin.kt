@@ -32,10 +32,8 @@ import androidx.compose.ui.Alignment.Companion.Start
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -99,7 +97,6 @@ internal fun Origin(
     onInteraction: (BrowserToolbarEvent) -> Unit,
 ) {
     val view = LocalView.current
-    val haptic = LocalHapticFeedback.current
     val shouldReactToLongClicks =
         remember(onLongClick, contextualMenuOptions) {
             onLongClick != null || contextualMenuOptions.isNotEmpty()
@@ -146,7 +143,6 @@ internal fun Origin(
                                 }
                             },
                             onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 showMenu = true
                                 onLongClick?.let { onInteraction(it) }
                             },
