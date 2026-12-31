@@ -28,9 +28,11 @@
 #include "OpenVRCosmosMapper.h"
 #include "OpenVRDefaultMapper.h"
 #include "OpenVRKnucklesMapper.h"
+#include "OpenVRSteamFrameMapper.h"
 #include "OpenVRViveMapper.h"
 #include "binding/OpenVRCosmosBinding.h"
 #include "binding/OpenVRKnucklesBinding.h"
+#include "binding/OpenVRSteamFrameBinding.h"
 #include "binding/OpenVRViveBinding.h"
 #include "mozilla/dom/GamepadBinding.h"
 #include "mozilla/dom/GamepadPoseState.h"
@@ -99,6 +101,7 @@ class ControllerManifestFile {
 // until Firefox is closed instead of following OpenVRSession's lifetime.
 StaticRefPtr<ControllerManifestFile> sCosmosBindingFile;
 StaticRefPtr<ControllerManifestFile> sKnucklesBindingFile;
+StaticRefPtr<ControllerManifestFile> sSteamFrameBindingFile;
 StaticRefPtr<ControllerManifestFile> sViveBindingFile;
 #if defined(XP_WIN)
 StaticRefPtr<ControllerManifestFile> sWMRBindingFile;
@@ -293,6 +296,7 @@ bool OpenVRSession::SetupContollerActions() {
   nsCString WMRManifest;
   nsCString knucklesManifest;
   nsCString cosmosManifest;
+  nsCString steamFrameManifest;
 
   // Getting / Generating manifest file paths.
   if (StaticPrefs::dom_vr_process_enabled_AtStartup()) {
@@ -364,6 +368,21 @@ bool OpenVRSession::SetupContollerActions() {
       if (cosmosBindingFile.is_open()) {
         cosmosBindingFile << cosmosBinding.binding;
         cosmosBindingFile.close();
+      }
+    }
+    if (vrParent->GetOpenVRControllerManifestPath(VRControllerType::SteamFrame,
+                                                  &output)) {
+      steamFrameManifest = std::move(output);
+    }
+    if (!steamFrameManifest.Length() || !FileIsExisting(steamFrameManifest)) {
+      if (!GenerateTempFileName(steamFrameManifest)) {
+        return false;
+      }
+      OpenVRSteamFrameBinding steamFrameBinding;
+      std::ofstream steamFrameBindingFile(steamFrameManifest.get());
+      if (steamFrameBindingFile.is_open()) {
+        steamFrameBindingFile << steamFrameBinding.binding;
+        steamFrameBindingFile.close();
       }
     }
   } else {
@@ -438,6 +457,28 @@ bool OpenVRSession::SetupContollerActions() {
       }
     }
     cosmosManifest = sCosmosBindingFile->GetFileName();
+
+    if (!sSteamFrameBindingFile) {
+      sSteamFrameBindingFile = ControllerManifestFile::CreateManifest();
+      NS_DispatchToMainThread(NS_NewRunnableFunction(
+          "ClearOnShutdown ControllerManifestFile",
+          []() { ClearOnShutdown(&sSteamFrameBindingFile); }));
+    }
+    if (!sSteamFrameBindingFile->IsExisting()) {
+      nsCString steamFrameBindingPath;
+      if (!GenerateTempFileName(steamFrameBindingPath)) {
+        return false;
+      }
+      sSteamFrameBindingFile->SetFileName(steamFrameBindingPath.get());
+      OpenVRSteamFrameBinding steamFrameBinding;
+      std::ofstream steamFrameBindingFile(
+          sSteamFrameBindingFile->GetFileName());
+      if (steamFrameBindingFile.is_open()) {
+        steamFrameBindingFile << steamFrameBinding.binding;
+        steamFrameBindingFile.close();
+      }
+    }
+    steamFrameManifest = sSteamFrameBindingFile->GetFileName();
 #if defined(XP_WIN)
     if (!sWMRBindingFile) {
       sWMRBindingFile = ControllerManifestFile::CreateManifest();
@@ -465,6 +506,7 @@ bool OpenVRSession::SetupContollerActions() {
 
   // Setup controller actions.
   ControllerInfo leftContollerInfo;
+  leftContollerInfo.mIsLeft = true;
   leftContollerInfo.mActionPose = CreateControllerAction(L, pose, pose);
   leftContollerInfo.mActionTrackpad_Analog =
       CreateControllerAction(L, trackpad_analog, vector2);
@@ -510,10 +552,35 @@ bool OpenVRSession::SetupContollerActions() {
       CreateControllerAction(L, finger_pinky_value, vector1);
   leftContollerInfo.mActionBumper_Pressed =
       CreateControllerAction(L, bumper_pressed, boolean);
+  leftContollerInfo.mActionX_Pressed =
+      CreateControllerAction(L, x_pressed, boolean);
+  leftContollerInfo.mActionX_Touched =
+      CreateControllerAction(L, x_touched, boolean);
+  leftContollerInfo.mActionY_Pressed =
+      CreateControllerAction(L, y_pressed, boolean);
+  leftContollerInfo.mActionY_Touched =
+      CreateControllerAction(L, y_touched, boolean);
+  leftContollerInfo.mActionDpadUp_Pressed =
+      CreateControllerAction(L, dpad_up_pressed, boolean);
+  leftContollerInfo.mActionDpadUp_Touched =
+      CreateControllerAction(L, dpad_up_touched, boolean);
+  leftContollerInfo.mActionDpadRight_Pressed =
+      CreateControllerAction(L, dpad_right_pressed, boolean);
+  leftContollerInfo.mActionDpadRight_Touched =
+      CreateControllerAction(L, dpad_right_touched, boolean);
+  leftContollerInfo.mActionDpadDown_Pressed =
+      CreateControllerAction(L, dpad_down_pressed, boolean);
+  leftContollerInfo.mActionDpadDown_Touched =
+      CreateControllerAction(L, dpad_down_touched, boolean);
+  leftContollerInfo.mActionDpadLeft_Pressed =
+      CreateControllerAction(L, dpad_left_pressed, boolean);
+  leftContollerInfo.mActionDpadLeft_Touched =
+      CreateControllerAction(L, dpad_left_touched, boolean);
   leftContollerInfo.mActionHaptic =
       CreateControllerOutAction(L, haptic, vibration);
 
   ControllerInfo rightContollerInfo;
+  rightContollerInfo.mIsLeft = false;
   rightContollerInfo.mActionPose = CreateControllerAction(R, pose, pose);
   rightContollerInfo.mActionTrackpad_Analog =
       CreateControllerAction(R, trackpad_analog, vector2);
@@ -559,6 +626,30 @@ bool OpenVRSession::SetupContollerActions() {
       CreateControllerAction(R, finger_pinky_value, vector1);
   rightContollerInfo.mActionBumper_Pressed =
       CreateControllerAction(R, bumper_pressed, boolean);
+  rightContollerInfo.mActionX_Pressed =
+      CreateControllerAction(R, x_pressed, boolean);
+  rightContollerInfo.mActionX_Touched =
+      CreateControllerAction(R, x_touched, boolean);
+  rightContollerInfo.mActionY_Pressed =
+      CreateControllerAction(R, y_pressed, boolean);
+  rightContollerInfo.mActionY_Touched =
+      CreateControllerAction(R, y_touched, boolean);
+  rightContollerInfo.mActionDpadUp_Pressed =
+      CreateControllerAction(R, dpad_up_pressed, boolean);
+  rightContollerInfo.mActionDpadUp_Touched =
+      CreateControllerAction(R, dpad_up_touched, boolean);
+  rightContollerInfo.mActionDpadRight_Pressed =
+      CreateControllerAction(R, dpad_right_pressed, boolean);
+  rightContollerInfo.mActionDpadRight_Touched =
+      CreateControllerAction(R, dpad_right_touched, boolean);
+  rightContollerInfo.mActionDpadDown_Pressed =
+      CreateControllerAction(R, dpad_down_pressed, boolean);
+  rightContollerInfo.mActionDpadDown_Touched =
+      CreateControllerAction(R, dpad_down_touched, boolean);
+  rightContollerInfo.mActionDpadLeft_Pressed =
+      CreateControllerAction(R, dpad_left_pressed, boolean);
+  rightContollerInfo.mActionDpadLeft_Touched =
+      CreateControllerAction(R, dpad_left_touched, boolean);
   rightContollerInfo.mActionHaptic =
       CreateControllerOutAction(R, haptic, vibration);
 
@@ -588,6 +679,7 @@ bool OpenVRSession::SetupContollerActions() {
     SetupActionWriterByControllerType("vive_controller", viveManifest);
     SetupActionWriterByControllerType("knuckles", knucklesManifest);
     SetupActionWriterByControllerType("vive_cosmos_controller", cosmosManifest);
+    SetupActionWriterByControllerType("frame_controller", steamFrameManifest);
 #if defined(XP_WIN)
     SetupActionWriterByControllerType("holographic_controller", WMRManifest);
 #endif
@@ -626,6 +718,18 @@ bool OpenVRSession::SetupContollerActions() {
       SetActionsToWriter(controller.mActionFingerRing_Value);
       SetActionsToWriter(controller.mActionFingerPinky_Value);
       SetActionsToWriter(controller.mActionBumper_Pressed);
+      SetActionsToWriter(controller.mActionX_Pressed);
+      SetActionsToWriter(controller.mActionX_Touched);
+      SetActionsToWriter(controller.mActionY_Pressed);
+      SetActionsToWriter(controller.mActionY_Touched);
+      SetActionsToWriter(controller.mActionDpadUp_Pressed);
+      SetActionsToWriter(controller.mActionDpadUp_Touched);
+      SetActionsToWriter(controller.mActionDpadRight_Pressed);
+      SetActionsToWriter(controller.mActionDpadRight_Touched);
+      SetActionsToWriter(controller.mActionDpadDown_Pressed);
+      SetActionsToWriter(controller.mActionDpadDown_Touched);
+      SetActionsToWriter(controller.mActionDpadLeft_Pressed);
+      SetActionsToWriter(controller.mActionDpadLeft_Touched);
       SetActionsToWriter(controller.mActionHaptic);
     }
     actionWriter.EndArray();  // End "actions": []
@@ -654,7 +758,8 @@ bool OpenVRSession::SetupContollerActions() {
          viveManifest = std::move(viveManifest),
          WMRManifest = std::move(WMRManifest),
          knucklesManifest = std::move(knucklesManifest),
-         cosmosManifest = std::move(cosmosManifest)]() {
+         cosmosManifest = std::move(cosmosManifest),
+         steamFrameManifest = std::move(steamFrameManifest)]() {
           VRParent* vrParent = VRProcessChild::GetVRParent();
           (void)vrParent->SendOpenVRControllerActionPathToParent(
               controllerAction);
@@ -666,6 +771,8 @@ bool OpenVRSession::SetupContollerActions() {
               VRControllerType::ValveIndex, knucklesManifest);
           (void)vrParent->SendOpenVRControllerManifestPathToParent(
               VRControllerType::HTCViveCosmos, cosmosManifest);
+          (void)vrParent->SendOpenVRControllerManifestPathToParent(
+              VRControllerType::SteamFrame, steamFrameManifest);
         }));
   } else {
     sControllerActionFile->SetFileName(controllerAction.get());
@@ -987,6 +1094,18 @@ void OpenVRSession::EnumerateControllers(VRSystemState& aState) {
         SetActionsToWriter(mControllerHand[handIndex].mActionFingerRing_Value);
         SetActionsToWriter(mControllerHand[handIndex].mActionFingerPinky_Value);
         SetActionsToWriter(mControllerHand[handIndex].mActionBumper_Pressed);
+        SetActionsToWriter(mControllerHand[handIndex].mActionX_Pressed);
+        SetActionsToWriter(mControllerHand[handIndex].mActionX_Touched);
+        SetActionsToWriter(mControllerHand[handIndex].mActionY_Pressed);
+        SetActionsToWriter(mControllerHand[handIndex].mActionY_Touched);
+        SetActionsToWriter(mControllerHand[handIndex].mActionDpadUp_Pressed);
+        SetActionsToWriter(mControllerHand[handIndex].mActionDpadUp_Touched);
+        SetActionsToWriter(mControllerHand[handIndex].mActionDpadRight_Pressed);
+        SetActionsToWriter(mControllerHand[handIndex].mActionDpadRight_Touched);
+        SetActionsToWriter(mControllerHand[handIndex].mActionDpadDown_Pressed);
+        SetActionsToWriter(mControllerHand[handIndex].mActionDpadDown_Touched);
+        SetActionsToWriter(mControllerHand[handIndex].mActionDpadLeft_Pressed);
+        SetActionsToWriter(mControllerHand[handIndex].mActionDpadLeft_Touched);
 
         nsCString deviceId;
         VRControllerType contrlType = VRControllerType::_empty;
@@ -1034,6 +1153,9 @@ void OpenVRSession::EnumerateControllers(VRSystemState& aState) {
 #endif
       case VRControllerType::ValveIndex:
         mControllerMapper = std::make_unique<OpenVRKnucklesMapper>();
+        break;
+      case VRControllerType::SteamFrame:
+        mControllerMapper = std::make_unique<OpenVRSteamFrameMapper>();
         break;
       default:
         mControllerMapper = std::make_unique<OpenVRDefaultMapper>();
@@ -1166,7 +1288,11 @@ void OpenVRSession::GetControllerDeviceId(
       }
       MOZ_ASSERT(requiredBufferLen && err == ::vr::TrackedProp_Success);
       nsCString deviceId(charBuf);
-      if (deviceId.Find("vr_controller_vive") != kNotFound) {
+      if (deviceId.Find("frame_controller") != kNotFound) {
+        aId.AssignLiteral("OpenVR Steam Frame");
+        isFound = true;
+        aControllerType = VRControllerType::SteamFrame;
+      } else if (deviceId.Find("vr_controller_vive") != kNotFound) {
         aId.AssignLiteral("OpenVR Gamepad");
         isFound = true;
         aControllerType = VRControllerType::HTCVive;

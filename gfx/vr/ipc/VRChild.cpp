@@ -131,6 +131,10 @@ void VRChild::Init() {
           VRControllerType::ValveIndex, &output)) {
     SendOpenVRControllerManifestPathToVR(VRControllerType::ValveIndex, output);
   }
+  if (sOpenVRControllerManifestManager->GetManifestPath(
+          VRControllerType::SteamFrame, &output)) {
+    SendOpenVRControllerManifestPathToVR(VRControllerType::SteamFrame, output);
+  }
   gfxVars::AddReceiver(this);
 }
 
