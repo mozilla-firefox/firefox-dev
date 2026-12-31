@@ -41,9 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -447,8 +445,6 @@ private fun DownloadsContent(
     onShareFileClick: (FileItem) -> Unit,
     onRenameFileClick: (FileItem) -> Unit,
 ) {
-    val haptics = LocalHapticFeedback.current
-
     LazyColumn(
         state = listState,
         modifier = modifier,
@@ -495,7 +491,6 @@ private fun DownloadsContent(
                             }
                                 .takeIf { isCompleted },
                         onLongClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onSelectionChange(listItem, true)
                             }
                                 .takeIf { isCompleted && mode is Mode.Normal },

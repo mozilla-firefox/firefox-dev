@@ -162,7 +162,7 @@ private fun FileListItemMainContent(
                 .thenConditional(
                     Modifier.combinedClickable(
                         onClick = { onClick?.invoke() },
-                        onLongClick = { onLongClick?.invoke() },
+                        onLongClick = onLongClick,
                     )
                 ) {
                     onClick != null || onLongClick != null

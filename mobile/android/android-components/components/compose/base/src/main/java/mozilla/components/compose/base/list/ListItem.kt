@@ -43,9 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -852,7 +850,6 @@ private fun ListItem(
     beforeListItemAction: @Composable RowScope.() -> Unit = {},
     afterListItemAction: @Composable RowScope.() -> Unit = {},
 ) {
-    val haptics = LocalHapticFeedback.current
     val contentColor =
         if (enabled) {
             ListItemDefaults.contentColor
@@ -870,12 +867,7 @@ private fun ListItem(
                         modifier =
                             Modifier.combinedClickable(
                                 onClick = { onClick?.invoke() },
-                                onLongClick = {
-                                    onLongClick?.let {
-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        it.invoke()
-                                    }
-                                },
+                                onLongClick = onLongClick,
                             ),
                         predicate = { (onClick != null || onLongClick != null) && enabled },
                     )
