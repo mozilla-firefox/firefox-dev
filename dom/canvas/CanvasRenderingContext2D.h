@@ -1344,6 +1344,8 @@ class CanvasRenderingContext2D : public nsICanvasRenderingContextInternal,
     int32_t mAppUnitsPerDevPixel = 0;
     bool mHasNonTranslation = false;
     RefPtr<gfxTextRun> mTextRun;
+    // mTextRun's advance width in app units, once measured without spacing.
+    mozilla::Maybe<int32_t> mAdvance;
   };
 
   class TextRunCache : public MruCache<TextRunCacheKey, TextRunCacheData,

@@ -4962,6 +4962,7 @@ struct MOZ_STACK_CLASS CanvasBidiProcessor final
           aFlags, nsTextFrameUtils::Flags::DontSkipDrawingForPendingUserFonts,
           mMissingFonts.get());
     };
+    mCacheEntry = nullptr;
     if (aText.Length() > CanvasRenderingContext2D::kMaxCachedTextRunLength) {
       return makeTextRun();
     }
@@ -4978,7 +4979,13 @@ struct MOZ_STACK_CLASS CanvasBidiProcessor final
         mAppUnitsPerDevPixel,
         mDrawTarget->GetTransform().HasNonTranslation()};
     auto entry = cache->Lookup(key);
+    // The advance depends on spacing values, which are not part of the key.
+    const bool canCacheAdvance =
+        !(aFlags & gfx::ShapedTextFlags::TEXT_ENABLE_SPACING);
     if (entry) {
+      if (canCacheAdvance) {
+        mCacheEntry = &entry.Data();
+      }
       return do_AddRef(entry.Data().mTextRun);
     }
     RefPtr<gfxTextRun> textRun = makeTextRun();
@@ -4987,11 +4994,17 @@ struct MOZ_STACK_CLASS CanvasBidiProcessor final
           nsString(aText), mFontgrp, key.mUserFontGeneration,
           key.mFontListGeneration, key.mFlags, key.mAppUnitsPerDevPixel,
           key.mHasNonTranslation, textRun});
+      if (canCacheAdvance) {
+        mCacheEntry = &entry.Data();
+      }
     }
     return textRun.forget();
   }
 
   nscoord GetWidth() override {
+    if (mCacheEntry && mCacheEntry->mAdvance && !mDoMeasureBoundingBox) {
+      return *mCacheEntry->mAdvance;
+    }
     PropertyProvider provider(*this);
     gfxTextRun::Metrics textRunMetrics = mTextRun->MeasureText(
         mDoMeasureBoundingBox ? gfxFont::TIGHT_INK_EXTENTS
@@ -5005,7 +5018,11 @@ struct MOZ_STACK_CLASS CanvasBidiProcessor final
       mBoundingBox = mBoundingBox.Union(textRunMetrics.mBoundingBox);
     }
 
-    return NSToCoordRound(textRunMetrics.mAdvanceWidth);
+    nscoord advance = NSToCoordRound(textRunMetrics.mAdvanceWidth);
+    if (mCacheEntry) {
+      mCacheEntry->mAdvance = Some(advance);
+    }
+    return advance;
   }
 
   already_AddRefed<gfxPattern> GetGradientFor(Style aStyle) {
@@ -5186,6 +5203,9 @@ struct MOZ_STACK_CLASS CanvasBidiProcessor final
 
   // current text run
   RefPtr<gfxTextRun> mTextRun;
+
+  // mTextRun's entry in mCtx's text run cache, if its advance can be cached
+  CanvasRenderingContext2D::TextRunCacheData* mCacheEntry = nullptr;
 
   // pointer to a screen reference context used to measure text and such
   RefPtr<DrawTarget> mDrawTarget;
