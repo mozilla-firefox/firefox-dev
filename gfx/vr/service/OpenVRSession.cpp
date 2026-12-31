@@ -915,6 +915,9 @@ void OpenVRSession::EnumerateControllers(VRSystemState& aState) {
 
   if (vr::VRInput()->GetActionSetHandle(
           "/actions/firefox", &mActionsetFirefox) != vr::VRInputError_None) {
+    if (!mControllerMapper) {
+      mControllerMapper = std::make_unique<OpenVRDefaultMapper>();
+    }
     return;
   }
 
@@ -1037,6 +1040,8 @@ void OpenVRSession::EnumerateControllers(VRSystemState& aState) {
         NS_WARNING("Undefined controller type");
         break;
     }
+  } else if (!mControllerMapper) {
+    mControllerMapper = std::make_unique<OpenVRDefaultMapper>();
   }
 }
 
