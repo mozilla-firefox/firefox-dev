@@ -1,0 +1,16 @@
+{
+    "parameters": {
+        "base_rev": "d3afe0fae96bc8cba019db843c74cc3178fdeb05",
+        "optimize_target_tasks": false,
+        "try_task_config": {
+            "env": {
+                "TRY_SELECTOR": "fuzzy"
+            },
+            "rebuild": 3,
+            "tasks": [
+                "test-windows11-64-24h2-shippable/opt-browsertime-benchmark-firefox-speedometer3"
+            ]
+        }
+    },
+    "version": 2
+}
