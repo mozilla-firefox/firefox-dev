@@ -24,6 +24,7 @@ struct ControllerAction {
 };
 
 struct ControllerInfo {
+  bool mIsLeft = false;
   vr::VRInputValueHandle_t mSource = vr::k_ulInvalidInputValueHandle;
 
   ControllerAction mActionPose;
@@ -62,6 +63,20 @@ struct ControllerInfo {
 
   // --- Cosmos
   ControllerAction mActionBumper_Pressed;
+
+  // --- Steam Frame
+  ControllerAction mActionX_Pressed;
+  ControllerAction mActionX_Touched;
+  ControllerAction mActionY_Pressed;
+  ControllerAction mActionY_Touched;
+  ControllerAction mActionDpadUp_Pressed;
+  ControllerAction mActionDpadUp_Touched;
+  ControllerAction mActionDpadRight_Pressed;
+  ControllerAction mActionDpadRight_Touched;
+  ControllerAction mActionDpadDown_Pressed;
+  ControllerAction mActionDpadDown_Touched;
+  ControllerAction mActionDpadLeft_Pressed;
+  ControllerAction mActionDpadLeft_Touched;
 };
 
 class OpenVRControllerMapper {

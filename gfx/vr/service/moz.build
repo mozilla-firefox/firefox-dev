@@ -56,6 +56,7 @@ if CONFIG["TARGET_OS"] in ("WINNT", "OSX") or CONFIG["OS_TARGET"] == "Linux":
         "OpenVRDefaultMapper.cpp",
         "OpenVRKnucklesMapper.cpp",
         "OpenVRSession.cpp",
+        "OpenVRSteamFrameMapper.cpp",
         "OpenVRViveMapper.cpp",
     ]
 
@@ -65,6 +66,7 @@ if CONFIG["TARGET_OS"] in ("WINNT", "OSX") or CONFIG["OS_TARGET"] == "Linux":
         "OpenVRDefaultMapper.h",
         "OpenVRKnucklesMapper.h",
         "OpenVRSession.h",
+        "OpenVRSteamFrameMapper.h",
         "OpenVRViveMapper.h",
     ]
 

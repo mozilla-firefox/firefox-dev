@@ -5,6 +5,7 @@
 binding_headers = [
     "OpenVRCosmosBinding.h",
     "OpenVRKnucklesBinding.h",
+    "OpenVRSteamFrameBinding.h",
     "OpenVRViveBinding.h",
 ]
 
