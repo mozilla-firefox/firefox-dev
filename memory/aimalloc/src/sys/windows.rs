@@ -8,7 +8,7 @@
 //! random bytes.
 
 use core::ffi::c_void;
-use core::sync::atomic::{AtomicPtr, AtomicU64, Ordering::Relaxed};
+use core::sync::atomic::{AtomicPtr, AtomicU64, AtomicUsize, Ordering::Acquire, Ordering::Relaxed, Ordering::Release};
 
 pub type RawLock = usize;
 
@@ -37,9 +37,8 @@ struct SystemInfo {
 unsafe extern "system" {
     fn VirtualAlloc(addr: *mut c_void, size: usize, ty: u32, prot: u32) -> *mut c_void;
     fn VirtualFree(addr: *mut c_void, size: usize, ty: u32) -> i32;
-    fn AcquireSRWLockExclusive(lock: *mut usize);
-    fn ReleaseSRWLockExclusive(lock: *mut usize);
-    fn TryAcquireSRWLockExclusive(lock: *mut usize) -> u8;
+    fn WaitOnAddress(addr: *const c_void, cmp: *const c_void, size: usize, ms: u32) -> i32;
+    fn WakeByAddressSingle(addr: *const c_void);
     fn FlsAlloc(callback: Option<unsafe extern "system" fn(*mut c_void)>) -> u32;
     fn FlsSetValue(index: u32, value: *const c_void) -> i32;
     fn QueryPerformanceCounter(count: *mut i64) -> i32;
@@ -68,24 +67,50 @@ unsafe extern "C" {
 /// `l` must point to a lock that lives as long as it is held.
 #[inline]
 pub unsafe fn lock(l: *mut RawLock) {
-    // SAFETY: per the caller; an all-zero SRWLOCK is unlocked.
-    unsafe { AcquireSRWLockExclusive(l) }
+    let a = unsafe { AtomicUsize::from_ptr(l) };
+    if a.compare_exchange(0, 1, Acquire, Relaxed).is_ok() {
+        return;
+    }
+    lock_slow(a)
+}
+
+#[cold]
+fn lock_slow(a: &AtomicUsize) {
+    for _ in 0..100 {
+        if a.load(Relaxed) == 0 && a.compare_exchange(0, 1, Acquire, Relaxed).is_ok() {
+            return;
+        }
+        core::hint::spin_loop();
+    }
+    let two: usize = 2;
+    while a.swap(2, Acquire) != 0 {
+        unsafe {
+            WaitOnAddress(
+                a.as_ptr().cast(),
+                (&two as *const usize).cast(),
+                size_of::<usize>(),
+                u32::MAX,
+            )
+        };
+    }
 }
 
 /// # Safety
 /// The calling thread must hold `l`.
 #[inline]
 pub unsafe fn unlock(l: *mut RawLock) {
-    // SAFETY: per the caller.
-    unsafe { ReleaseSRWLockExclusive(l) }
+    let a = unsafe { AtomicUsize::from_ptr(l) };
+    if a.swap(0, Release) == 2 {
+        unsafe { WakeByAddressSingle(a.as_ptr().cast()) };
+    }
 }
 
 /// # Safety
 /// As for `lock`.
 #[inline]
 pub unsafe fn try_lock(l: *mut RawLock) -> bool {
-    // SAFETY: per the caller.
-    unsafe { TryAcquireSRWLockExclusive(l) != 0 }
+    let a = unsafe { AtomicUsize::from_ptr(l) };
+    a.compare_exchange(0, 1, Acquire, Relaxed).is_ok()
 }
 
 pub fn page_size() -> usize {

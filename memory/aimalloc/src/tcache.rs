@@ -22,7 +22,7 @@ use core::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering
 pub const MAX_CACHES: usize = 1 << 14;
 const DEAD: usize = 1;
 const BIT_SHIFT: u32 = 58;
-const GC_EVERY: u32 = if crate::user::SECURE { 256 } else { 32 };
+const GC_EVERY: u32 = 256;
 const SLOW_START: u16 = 4;
 /// Secure profile: frees a thread buffers before moving them to the bins'
 /// quarantines in one lock round trip per class.

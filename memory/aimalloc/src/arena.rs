@@ -152,11 +152,16 @@ impl Arena {
         self.index.load(Relaxed) as usize
     }
 
+    #[inline(always)]
+    fn bin_lock(&self, c: usize) -> crate::sync::Guard<'_, BinInner> {
+        self.bins[c].lock.lock_if(self.flags.load(Relaxed) & 4 == 0)
+    }
+
     /// Takes up to `want` free slots of class `c` out of the bin, calling
     /// `f(addr, slot)` for each. Returns how many it took (0 if out of
     /// address space).
     pub fn take(&self, c: usize, want: usize, mut f: impl FnMut(Slot)) -> usize {
-        let mut g = self.bins[c].lock.lock();
+        let mut g = self.bin_lock(c);
         let b = &mut *g;
         let mut got = 0;
         let mut reused = 0usize;
@@ -238,7 +243,7 @@ impl Arena {
     /// Returns slots whose live bit the caller cleared to the bin. All must
     /// be of class `c` in this arena.
     pub fn give(&self, c: usize, slots: impl Iterator<Item = Slot>) {
-        let mut g = self.bins[c].lock.lock();
+        let mut g = self.bin_lock(c);
         let (n, dirtied) = self.give_locked(&mut g, c, slots);
         drop(g);
         self.after_give(c, n, dirtied);
@@ -306,7 +311,7 @@ impl Arena {
         mut keep: impl FnMut(&Slot) -> bool,
     ) {
         let cap = quarantine_cap(c);
-        let mut g = self.bins[c].lock.lock();
+        let mut g = self.bin_lock(c);
         let b = &mut *g;
         if b.q == 0 {
             b.q = meta::alloc_raw(cap * size_of::<usize>()).addr();
@@ -349,7 +354,7 @@ impl Arena {
     }
 
     pub fn page_state(&self, s: &Slot, page: usize) -> PageState {
-        let mut g = self.bins[s.class].lock.lock();
+        let mut g = self.bin_lock(s.class);
         s.meta.locked(&mut g.tok).pages[page].state
     }
 
@@ -414,7 +419,7 @@ impl Arena {
     /// Purges dirty pages of one bin, highest spans first. Returns whether it
     /// purged anything.
     fn purge_bin(&self, c: usize, target: usize) -> bool {
-        let mut g = self.bins[c].lock.lock();
+        let mut g = self.bin_lock(c);
         let b = &mut *g;
         if b.pages[PageState::Dirty as usize] == 0 {
             return false;

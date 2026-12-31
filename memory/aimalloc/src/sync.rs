@@ -33,14 +33,22 @@ impl<T> Lock<T> {
     #[inline]
     pub fn lock(&self) -> Guard<'_, T> {
         self.force_lock();
-        Guard { lock: self }
+        Guard { lock: self, held: true }
+    }
+
+    #[inline]
+    pub fn lock_if(&self, take: bool) -> Guard<'_, T> {
+        if take {
+            self.force_lock();
+        }
+        Guard { lock: self, held: take }
     }
 
     #[inline]
     pub fn try_lock(&self) -> Option<Guard<'_, T>> {
         // SAFETY: raw is a valid lock.
         if unsafe { sys::try_lock(self.raw.get()) } {
-            Some(Guard { lock: self })
+            Some(Guard { lock: self, held: true })
         } else {
             None
         }
@@ -72,6 +80,7 @@ impl<T> Lock<T> {
 
 pub struct Guard<'a, T> {
     lock: &'a Lock<T>,
+    held: bool,
 }
 
 impl<T> Deref for Guard<'_, T> {
@@ -94,7 +103,9 @@ impl<T> DerefMut for Guard<'_, T> {
 impl<T> Drop for Guard<'_, T> {
     #[inline]
     fn drop(&mut self) {
-        self.lock.force_unlock();
+        if self.held {
+            self.lock.force_unlock();
+        }
     }
 }
 

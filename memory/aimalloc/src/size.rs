@@ -140,9 +140,9 @@ const fn build_cache_cap() -> [u16; 256] {
     let mut t = [0u16; 256];
     let mut i = 0;
     while i < NSLAB && SIZES[i] <= CACHE_MAX {
-        let mut c = CACHE_MAX / SIZES[i];
-        if c > 64 {
-            c = 64;
+        let mut c = 4 * CACHE_MAX / SIZES[i];
+        if c > 256 {
+            c = 256;
         }
         if c < 2 {
             c = 2;
