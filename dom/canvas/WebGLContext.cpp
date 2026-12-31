@@ -1220,7 +1220,15 @@ bool WebGLContext::PresentIntoXR(gl::SwapChain& swapChain,
   const auto destFb = presenter->Fb();
   gl->fBindFramebuffer(LOCAL_GL_FRAMEBUFFER, destFb);
 
-  BlitBackbufferToCurDriverFB(nullptr, &fb);
+#if defined(XP_LINUX) && !defined(MOZ_WIDGET_ANDROID)
+  // OpenVR expects Linux DMA-BUF XR textures with the opposite Y orientation.
+  const bool yFlip =
+      swapChain.mFactory &&
+      swapChain.mFactory->GetConsumerType() == layers::TextureType::DMABUF;
+#else
+  const bool yFlip = false;
+#endif
+  BlitBackbufferToCurDriverFB(nullptr, &fb, false, yFlip);
 
   // https://immersive-web.github.io/webxr/#opaque-framebuffer
   // Opaque framebuffers will always be cleared regardless of the
