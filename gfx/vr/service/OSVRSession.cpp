@@ -395,16 +395,14 @@ bool OSVRSession::InitState(mozilla::gfx::VRSystemState& aSystemState) {
       osvr_ClientUpdate(m_ctx);
       ret = osvr_ClientGetViewerEyePose(m_display, 0, eye, &eyePose);
     }
-    state.eyeTranslation[eye].x = eyePose.translation.data[0];
-    state.eyeTranslation[eye].y = eyePose.translation.data[1];
-    state.eyeTranslation[eye].z = eyePose.translation.data[2];
-
     Matrix4x4 pose;
     pose.SetRotationFromQuaternion(gfx::Quaternion(
         osvrQuatGetX(&eyePose.rotation), osvrQuatGetY(&eyePose.rotation),
         osvrQuatGetZ(&eyePose.rotation), osvrQuatGetW(&eyePose.rotation)));
     pose.PreTranslate(eyePose.translation.data[0], eyePose.translation.data[1],
                       eyePose.translation.data[2]);
+    memcpy(state.eyeTransform[eye].data(), pose.components,
+           sizeof(pose.components));
     pose.Invert();
     mHeadToEye[eye] = pose;
   }

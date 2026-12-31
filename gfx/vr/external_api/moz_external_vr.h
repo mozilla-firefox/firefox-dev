@@ -54,8 +54,8 @@ namespace gfx {
 // and mapped files if we have both release and nightlies
 // running at the same time? Or...what if we have multiple
 // release builds running on same machine? (Bug 1563232)
-#define SHMEM_VERSION "0.0.13"
-static const int32_t kVRExternalVersion = 20;
+#define SHMEM_VERSION "0.0.14"
+static const int32_t kVRExternalVersion = 21;
 
 // We assign VR presentations to groups with a bitmask.
 // Currently, we will only display either content or chrome.
@@ -405,7 +405,7 @@ struct VRDisplayState {
   std::array<uint8_t, 5> _padding2;
   std::array<VRFieldOfView, VRDisplayState::NumEyes> eyeFOV;
   static_assert(std::is_trivial_v<VRFieldOfView>);
-  std::array<Point3D_POD, VRDisplayState::NumEyes> eyeTranslation;
+  std::array<std::array<float, 16>, VRDisplayState::NumEyes> eyeTransform;
   static_assert(std::is_trivial_v<Point3D_POD>);
   IntSize_POD eyeResolution;
   static_assert(std::is_trivial_v<IntSize_POD>);
@@ -431,7 +431,7 @@ struct VRDisplayState {
   auto MutTiedFields() {
     return std::tie(shutdown, _padding1, minRestartInterval, displayName,
                     eightCC, capabilityFlags, blendMode, _padding2, eyeFOV,
-                    eyeTranslation, eyeResolution, nativeFramebufferScaleFactor,
+                    eyeTransform, eyeResolution, nativeFramebufferScaleFactor,
                     suppressFrames, isConnected, isMounted, _padding3,
                     stageSize, sittingToStandingTransform, lastSubmittedFrameId,
                     lastSubmittedFrameSuccessful, _padding4,
