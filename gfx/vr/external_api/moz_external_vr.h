@@ -554,7 +554,8 @@ enum class VRLayerTextureType : uint16_t {
   LayerTextureType_None = 0,
   LayerTextureType_D3D10SurfaceDescriptor = 1,
   LayerTextureType_MacIOSurface = 2,
-  LayerTextureType_GeckoSurfaceTexture = 3
+  LayerTextureType_GeckoSurfaceTexture = 3,
+  LayerTextureType_DMABuf = 4
 };
 
 struct VRLayer_2D_Content {
@@ -688,6 +689,7 @@ struct VRExternalShmem {
   pthread_cond_t servoCond;
 #else
   int64_t generationA;
+  pthread_mutex_t geckoMutex;
 #endif  // defined(__ANDROID__)
   VRSystemState state;
 #if !defined(__ANDROID__)

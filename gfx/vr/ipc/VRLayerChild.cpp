@@ -83,6 +83,8 @@ void VRLayerChild::SubmitFrame(const VRDisplayInfo& aDisplayInfo) {
     if (imageBridge) {
       texType = layers::PreferredCanvasTextureType(imageBridge);
     }
+    // HACK: always pick DMABUF
+    texType = layers::TextureType::DMABUF;
 
     webgl->Present(mFramebuffer, texType, true);
     mThisFrameTextureDesc = webgl->GetFrontBuffer(mFramebuffer, true);

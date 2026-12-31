@@ -44,6 +44,8 @@ if CONFIG["TARGET_OS"] in ("WINNT", "OSX") or CONFIG["OS_TARGET"] == "Linux":
         "openvr",
     ]
     LOCAL_INCLUDES += ["/dom/base", "/gfx/layers/d3d11"]
+    if CONFIG["OS_TARGET"] == "Linux":
+        LOCAL_INCLUDES += ["/widget/gtk"]
 
     # OpenVRSession includes MacIOSurface.h which includes Mac headers
     # which define Size and Points types in the root namespace that
@@ -68,5 +70,8 @@ if CONFIG["TARGET_OS"] in ("WINNT", "OSX") or CONFIG["OS_TARGET"] == "Linux":
 
     DIRS += ["binding"]
 
+if CONFIG["MOZ_WIDGET_TOOLKIT"] == "gtk":
+    CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
+    CFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
 
 FINAL_LIBRARY = "xul"

@@ -11,6 +11,9 @@
 #  include <d3d11_1.h>
 #elif defined(XP_MACOSX)
 class MacIOSurface;
+#elif defined(XP_LINUX)
+#  include "GLContext.h"
+#  include "GLContextProvider.h"
 #endif
 
 namespace mozilla {
@@ -78,9 +81,12 @@ class VRSession {
   ID3D11DeviceContext1* mContext;
   ID3DDeviceContextState* mDeviceContextState;
 
-#elif defined(XP_MACOSX)
+#elif defined(XP_MACOSX) || defined(XP_LINUX)
   virtual bool SubmitFrame(const mozilla::gfx::VRLayer_Stereo_Immersive& aLayer,
                            const VRLayerTextureHandle& aTexture) = 0;
+#endif
+#if defined(XP_LINUX)
+  RefPtr<gl::GLContext> mGLContext;
 #endif
   void SetControllerSelectionAndSqueezeFrameId(
       VRControllerState& controllerState, uint64_t aFrameId);

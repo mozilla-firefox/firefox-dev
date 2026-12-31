@@ -44,6 +44,8 @@
 #  include "GeckoVRManager.h"
 #  include "mozilla/java/GeckoSurfaceTextureWrappers.h"
 #  include "mozilla/layers/CompositorThread.h"
+#elif defined(XP_LINUX)
+#  include "DMABufSurface.h"
 #endif  // defined(MOZ_WIDGET_ANDROID)
 
 using namespace mozilla;
@@ -1342,7 +1344,8 @@ bool VRManager::SubmitFrame(const layers::SurfaceDescriptor& aTexture,
   if (mState != VRManagerState::Active) {
     return false;
   }
-#if defined(XP_WIN) || defined(XP_MACOSX) || defined(MOZ_WIDGET_ANDROID)
+#if defined(XP_WIN) || defined(XP_MACOSX) || defined(MOZ_WIDGET_ANDROID) || \
+    defined(XP_LINUX)
   MOZ_RELEASE_ASSERT(mBrowserState.layerState[0].type ==
                      VRLayerType::LayerType_Stereo_Immersive);
   VRLayer_Stereo_Immersive& layer =
@@ -1394,6 +1397,16 @@ bool VRManager::SubmitFrame(const layers::SurfaceDescriptor& aTexture,
       layer.textureHandle = desc.handle();
       layer.textureSize.width = desc.size().width;
       layer.textureSize.height = desc.size().height;
+    } break;
+#  elif defined(XP_LINUX)
+    case SurfaceDescriptor::TSurfaceDescriptorDMABuf: {
+      const SurfaceDescriptorDMABuf& desc =
+          aTexture.get_SurfaceDescriptorDMABuf();
+      layer.textureType = VRLayerTextureType::LayerTextureType_DMABuf;
+      DMABufSurface* surface = DMABufSurface::CreateDMABufSurface(desc).take();
+      layer.textureHandle = (void*)surface;
+      layer.textureSize.width = surface->GetWidth();
+      layer.textureSize.height = surface->GetHeight();
     } break;
 #  endif
     default: {
@@ -1457,7 +1470,7 @@ void VRManager::SubmitFrameInternal(const layers::SurfaceDescriptor& aTexture,
     mCurrentSubmitTask = nullptr;
   }
 
-#if defined(XP_WIN) || defined(XP_MACOSX)
+#if defined(XP_WIN) || defined(XP_MACOSX) || defined(XP_LINUX)
 
   /**
    * Trigger the next VSync immediately after we are successfully

@@ -11,6 +11,10 @@
 #  include <d3d11.h>
 #endif  // defined(XP_WIN)
 
+#if defined(XP_LINUX)
+#  include "DMABufSurface.h"
+#endif
+
 #if defined(MOZILLA_INTERNAL_API)
 #  if defined(XP_WIN)
 #    include "mozilla/gfx/Logging.h"
@@ -147,6 +151,32 @@ bool VRSession::SubmitFrame(
 
   if (aLayer.textureType == VRLayerTextureType::LayerTextureType_MacIOSurface) {
     return SubmitFrame(aLayer, aLayer.textureHandle);
+  }
+
+#elif defined(XP_LINUX)
+
+  if (aLayer.textureType ==
+      VRLayerTextureType::LayerTextureType_DMABuf) {
+    if (!mGLContext) {
+      nsCString discard;
+      mGLContext = gl::GLContextProviderEGL::CreateHeadless({}, &discard);
+    }
+
+    if (!mGLContext || !mGLContext->MakeCurrent(true)) {
+      return false;
+    }
+
+    DMABufSurface* surface = (DMABufSurface*) aLayer.textureHandle;
+    surface->CreateTextures(mGLContext);
+
+    bool result =
+        SubmitFrame(aLayer, reinterpret_cast<VRLayerTextureHandle>(
+                                static_cast<uintptr_t>(surface->GetTexture())));
+
+    surface->ReleaseTextures();
+    surface->ReleaseSurface();
+
+    return result;
   }
 
 #endif
