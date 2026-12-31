@@ -17,6 +17,7 @@
 #include "mozilla/Maybe.h"
 #include "mozilla/MruCache.h"
 #include "mozilla/RefPtr.h"
+#include "mozilla/Span.h"
 #include "mozilla/SurfaceFromElementResult.h"
 #include "mozilla/ThreadLocal.h"
 #include "mozilla/UniquePtr.h"
@@ -31,6 +32,7 @@
 #include "nsRFPService.h"
 
 class gfxFontGroup;
+class gfxTextRun;
 class nsGlobalWindowInner;
 class nsXULElement;
 
@@ -1316,6 +1318,61 @@ class CanvasRenderingContext2D : public nsICanvasRenderingContextInternal,
   };
 
   mozilla::UniquePtr<FontGroupCache> mFontGroupCache;
+
+  // Recently shaped text runs, so that pages drawing the same short strings
+  // over and over (PDF.js draws many glyphs with one fillText call each) do
+  // not shape them again on every call. Keyed on everything that
+  // gfxFontGroup::MakeTextRun's result depends on.
+  struct TextRunCacheKey {
+    mozilla::Span<const char16_t> mText;
+    gfxFontGroup* mFontGroup;
+    uint64_t mUserFontGeneration;
+    uint32_t mFontListGeneration;
+    uint16_t mFlags;  // gfx::ShapedTextFlags
+    int32_t mAppUnitsPerDevPixel;
+    // Whether the reference draw target's transform disables the rounding of
+    // glyph offsets to pixels (see gfxFont::GetRoundOffsetsToPixels).
+    bool mHasNonTranslation;
+  };
+
+  struct TextRunCacheData {
+    nsString mText;
+    RefPtr<gfxFontGroup> mFontGroup;
+    uint64_t mUserFontGeneration = 0;
+    uint32_t mFontListGeneration = 0;
+    uint16_t mFlags = 0;
+    int32_t mAppUnitsPerDevPixel = 0;
+    bool mHasNonTranslation = false;
+    RefPtr<gfxTextRun> mTextRun;
+  };
+
+  class TextRunCache : public MruCache<TextRunCacheKey, TextRunCacheData,
+                                       TextRunCache, 256, 4> {
+   public:
+    static bool IsEmpty(const TextRunCacheData& aVal) { return !aVal.mTextRun; }
+    static HashNumber Hash(const TextRunCacheKey& aKey) {
+      HashNumber hash = HashString(aKey.mText.Elements(), aKey.mText.Length());
+      hash = AddToHash(hash, aKey.mFontGroup, aKey.mUserFontGeneration,
+                       aKey.mFontListGeneration, aKey.mFlags,
+                       aKey.mAppUnitsPerDevPixel, aKey.mHasNonTranslation);
+      return hash;
+    }
+    static bool Match(const TextRunCacheKey& aKey,
+                      const TextRunCacheData& aVal) {
+      return aVal.mFontGroup == aKey.mFontGroup &&
+             aVal.mUserFontGeneration == aKey.mUserFontGeneration &&
+             aVal.mFontListGeneration == aKey.mFontListGeneration &&
+             aVal.mFlags == aKey.mFlags &&
+             aVal.mAppUnitsPerDevPixel == aKey.mAppUnitsPerDevPixel &&
+             aVal.mHasNonTranslation == aKey.mHasNonTranslation &&
+             mozilla::Span<const char16_t>(aVal.mText) == aKey.mText;
+    }
+  };
+
+  // Strings longer than this are not worth keeping alive in the cache.
+  static constexpr uint32_t kMaxCachedTextRunLength = 64;
+
+  mozilla::UniquePtr<TextRunCache> mTextRunCache;
 
   const ComputedStyle* GetCurrentFontComputedStyle() {
     GetCurrentFontStyle();

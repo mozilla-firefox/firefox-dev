@@ -4949,11 +4949,46 @@ struct MOZ_STACK_CLASS CanvasBidiProcessor final
     } else {
       flags &= ~gfx::ShapedTextFlags::TEXT_IS_RTL;
     }
-    mTextRun = mFontgrp->MakeTextRun(
-        aText, aLength, mDrawTarget, mAppUnitsPerDevPixel, flags,
-        nsTextFrameUtils::Flags::DontSkipDrawingForPendingUserFonts,
-        mMissingFonts.get());
+    mTextRun = GetOrMakeTextRun(Span(aText, aLength), flags, pfl);
     pfl->Unlock();
+  }
+
+  already_AddRefed<gfxTextRun> GetOrMakeTextRun(Span<const char16_t> aText,
+                                                gfx::ShapedTextFlags aFlags,
+                                                gfxPlatformFontList* aPfl) {
+    auto makeTextRun = [&] {
+      return mFontgrp->MakeTextRun(
+          aText.Elements(), aText.Length(), mDrawTarget, mAppUnitsPerDevPixel,
+          aFlags, nsTextFrameUtils::Flags::DontSkipDrawingForPendingUserFonts,
+          mMissingFonts.get());
+    };
+    if (aText.Length() > CanvasRenderingContext2D::kMaxCachedTextRunLength) {
+      return makeTextRun();
+    }
+    auto& cache = mCtx->mTextRunCache;
+    if (!cache) {
+      cache = std::make_unique<CanvasRenderingContext2D::TextRunCache>();
+    }
+    CanvasRenderingContext2D::TextRunCacheKey key{
+        aText,
+        mFontgrp,
+        mFontgrp->GetGeneration(),
+        aPfl->GetGeneration(),
+        uint16_t(aFlags),
+        mAppUnitsPerDevPixel,
+        mDrawTarget->GetTransform().HasNonTranslation()};
+    auto entry = cache->Lookup(key);
+    if (entry) {
+      return do_AddRef(entry.Data().mTextRun);
+    }
+    RefPtr<gfxTextRun> textRun = makeTextRun();
+    if (textRun) {
+      entry.Set(CanvasRenderingContext2D::TextRunCacheData{
+          nsString(aText), mFontgrp, key.mUserFontGeneration,
+          key.mFontListGeneration, key.mFlags, key.mAppUnitsPerDevPixel,
+          key.mHasNonTranslation, textRun});
+    }
+    return textRun.forget();
   }
 
   nscoord GetWidth() override {
@@ -7356,6 +7391,7 @@ already_AddRefed<ImageData> CanvasRenderingContext2D::CreateImageData(
 }
 
 void CanvasRenderingContext2D::OnMemoryPressure() {
+  mTextRunCache = nullptr;
   if (mBufferProvider) {
     mBufferProvider->OnMemoryPressure();
   }
