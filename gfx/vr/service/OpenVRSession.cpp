@@ -204,26 +204,37 @@ OpenVRSession::~OpenVRSession() {
 
 bool OpenVRSession::Initialize(mozilla::gfx::VRSystemState& aSystemState,
                                bool aDetectRuntimesOnly) {
+  printf_stderr(
+      "OpenVRSession::Initialize enter detect=%d puppet=%d vr=%d openvr=%d\n",
+      aDetectRuntimesOnly, StaticPrefs::dom_vr_puppet_enabled(),
+      StaticPrefs::dom_vr_enabled(), StaticPrefs::dom_vr_openvr_enabled());
   if (StaticPrefs::dom_vr_puppet_enabled()) {
     // Ensure that tests using the VR Puppet do not find real hardware
+    printf_stderr("OpenVRSession::Initialize puppet enabled\n");
     return false;
   }
   if (!StaticPrefs::dom_vr_enabled() || !StaticPrefs::dom_vr_openvr_enabled()) {
+    printf_stderr("OpenVRSession::Initialize prefs rejected\n");
     return false;
   }
   if (mVRSystem != nullptr) {
     // Already initialized
+    printf_stderr("OpenVRSession::Initialize already initialized\n");
     return true;
   }
   if (!::vr::VR_IsRuntimeInstalled()) {
+    printf_stderr("OpenVRSession::Initialize runtime not installed\n");
     return false;
   }
   if (aDetectRuntimesOnly) {
+    printf_stderr(
+        "OpenVRSession::Initialize runtime detected; runtime-only probe\n");
     aSystemState.displayState.capabilityFlags |=
         VRDisplayCapabilityFlags::Cap_ImmersiveVR;
     return false;
   }
   if (!::vr::VR_IsHmdPresent()) {
+    printf_stderr("OpenVRSession::Initialize HMD not present\n");
     return false;
   }
 
@@ -231,24 +242,32 @@ bool OpenVRSession::Initialize(mozilla::gfx::VRSystemState& aSystemState,
 
   ::vr::VR_Init(&err, ::vr::EVRApplicationType::VRApplication_Scene);
   if (err) {
+    printf_stderr("OpenVRSession::Initialize VR_Init error=%d (%s)\n", err,
+                  ::vr::VR_GetVRInitErrorAsEnglishDescription(err));
     return false;
   }
 
   mVRSystem = (::vr::IVRSystem*)::vr::VR_GetGenericInterface(
       ::vr::IVRSystem_Version, &err);
   if (err || !mVRSystem) {
+    printf_stderr("OpenVRSession::Initialize IVRSystem error=%d ptr=%p\n", err,
+                  (void*)mVRSystem);
     Shutdown();
     return false;
   }
   mVRChaperone = (::vr::IVRChaperone*)::vr::VR_GetGenericInterface(
       ::vr::IVRChaperone_Version, &err);
   if (err || !mVRChaperone) {
+    printf_stderr("OpenVRSession::Initialize IVRChaperone error=%d ptr=%p\n",
+                  err, (void*)mVRChaperone);
     Shutdown();
     return false;
   }
   mVRCompositor = (::vr::IVRCompositor*)::vr::VR_GetGenericInterface(
       ::vr::IVRCompositor_Version, &err);
   if (err || !mVRCompositor) {
+    printf_stderr("OpenVRSession::Initialize IVRCompositor error=%d ptr=%p\n",
+                  err, (void*)mVRCompositor);
     Shutdown();
     return false;
   }
@@ -265,14 +284,17 @@ bool OpenVRSession::Initialize(mozilla::gfx::VRSystemState& aSystemState,
   mVRCompositor->SetTrackingSpace(::vr::TrackingUniverseSeated);
 
   if (!InitState(aSystemState)) {
+    printf_stderr("OpenVRSession::Initialize InitState failed\n");
     Shutdown();
     return false;
   }
   if (!SetupContollerActions()) {
+    printf_stderr("OpenVRSession::Initialize SetupContollerActions failed\n");
     return false;
   }
 
   // Succeeded
+  printf_stderr("OpenVRSession::Initialize succeeded\n");
   return true;
 }
 

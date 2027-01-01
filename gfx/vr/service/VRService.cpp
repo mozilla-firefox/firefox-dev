@@ -4,6 +4,7 @@
 
 #include "VRService.h"
 
+#include <cstdio>
 #include <cstring>  // for memcmp
 
 #include "../VRShMem.h"
@@ -168,12 +169,16 @@ void VRService::ServiceInitialize() {
   MOZ_RELEASE_ASSERT(IsInServiceThread());
 
   if (!InitShmem()) {
+    fprintf(stderr, "VRService::ServiceInitialize shmem join failed\n");
     return;
   }
 
   mShutdownRequested = false;
   // Get initial state from the browser
   PullState(mBrowserState);
+  fprintf(stderr, "VRService::ServiceInitialize detect=%d puppet=%d\n",
+          mBrowserState.detectRuntimesOnly,
+          StaticPrefs::dom_vr_puppet_enabled());
 
   // Try to start a VRSession
   UniquePtr<VRSession> session;
@@ -204,6 +209,7 @@ void VRService::ServiceInitialize() {
     (defined(XP_LINUX) && !defined(MOZ_WIDGET_ANDROID))
     // Try OpenVR
     if (!session) {
+      fprintf(stderr, "VRService: trying OpenVR\n");
       session = std::make_unique<OpenVRSession>();
       if (!session->Initialize(mSystemState,
                                mBrowserState.detectRuntimesOnly)) {
