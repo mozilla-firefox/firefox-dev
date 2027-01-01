@@ -38,9 +38,10 @@ fun RenameTopSiteDialog(
             DialogInputField(
                 text = text,
                 placeholder = { Text(stringResource(id = R.string.placeholder_rename_top_site)) },
-            ) { newText ->
-                text = newText
-            }
+                onValueChange = { newText ->
+                    text = newText
+                },
+            )
         },
         onDismissRequest = { onDismiss.invoke() },
         confirmButtonConfig =

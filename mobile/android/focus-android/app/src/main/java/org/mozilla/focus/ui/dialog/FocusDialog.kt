@@ -25,10 +25,10 @@ import org.mozilla.focus.ui.theme.focusTypography
  * Reusable composable for an alert dialog using [DialogButtonConfig] for buttons.
  *
  * @param dialogTitle Text displayed as the dialog title.
- * @param dialogTextComposable Optional composable for the dialog's main content area.
- * @param dialogText Text displayed in the dialog's main content area if [dialogTextComposable] is null.
  * @param onDismissRequest Action to perform when the dialog is dismissed (e.g., by tapping outside or pressing the back
  *   button).
+ * @param dialogTextComposable Optional composable for the dialog's main content area.
+ * @param dialogText Text displayed in the dialog's main content area if [dialogTextComposable] is null.
  * @param confirmButtonConfig Optional configuration for the confirm button. If null, the button is not shown.
  * @param dismissButtonConfig Optional configuration for the dismiss button. If null, the button is not shown.
  * @param dialogContainerColor Background color for the dialog. Defaults to `focusColors.secondary`.
@@ -37,9 +37,9 @@ import org.mozilla.focus.ui.theme.focusTypography
 @Composable
 fun FocusDialog(
     dialogTitle: String,
+    onDismissRequest: () -> Unit,
     dialogTextComposable: @Composable (() -> Unit)? = null,
     dialogText: String = "",
-    onDismissRequest: () -> Unit,
     confirmButtonConfig: DialogButtonConfig? = null,
     dismissButtonConfig: DialogButtonConfig? = null,
     dialogContainerColor: Color = focusColors.secondary,
@@ -100,8 +100,8 @@ data class DialogButtonConfig(
 /** Reusable composable for a dialog title. */
 @Composable
 fun DialogTitle(
-    modifier: Modifier = Modifier,
     text: String,
+    modifier: Modifier = Modifier,
 ) {
     Text(
         modifier = modifier,
@@ -114,8 +114,8 @@ fun DialogTitle(
 /** Reusable composable for a dialog text. */
 @Composable
 fun DialogText(
-    modifier: Modifier = Modifier,
     text: String,
+    modifier: Modifier = Modifier,
 ) {
     Text(
         modifier = modifier,
@@ -129,9 +129,9 @@ fun DialogText(
 @Composable
 fun DialogTextButton(
     text: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    onClick: () -> Unit,
 ) {
     TextButton(
         onClick = onClick,
@@ -156,10 +156,10 @@ fun DialogTextButton(
 /** Reusable composable for a dialog input field. */
 @Composable
 fun DialogInputField(
-    modifier: Modifier = Modifier,
     text: String,
     placeholder: @Composable () -> Unit,
     onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     TextField(
         modifier = modifier.wrapContentHeight(),

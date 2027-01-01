@@ -55,8 +55,8 @@ private const val MENU_MAX_HEIGHT_RATIO = 0.8f
  */
 @Composable
 fun MenuButton(
-    iconTint: Color = colorResource(R.color.primaryText),
     buildMenuStore: (scope: CoroutineScope, onDismiss: () -> Unit) -> MenuStore,
+    iconTint: Color = colorResource(R.color.primaryText),
 ) {
     var isMenuShown by remember { mutableStateOf(false) }
     val view = LocalView.current

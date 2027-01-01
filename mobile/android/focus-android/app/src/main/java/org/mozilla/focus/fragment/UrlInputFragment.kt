@@ -314,18 +314,20 @@ class UrlInputFragment : BaseFragment(), View.OnClickListener {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 FocusTheme {
-                    MenuButton { _, onDismiss ->
-                        MenuStore(
-                            initialState = MenuState(menuGroups = homeMenuGroups()),
-                            middleware =
-                                listOf(
-                                    HomeMenuMiddleware(
-                                        onItemTapped = ::handleHomeMenuItem,
-                                        onDismiss = onDismiss,
-                                    )
-                                ),
-                        )
-                    }
+                    MenuButton(
+                        buildMenuStore = { _, onDismiss ->
+                            MenuStore(
+                                initialState = MenuState(menuGroups = homeMenuGroups()),
+                                middleware =
+                                    listOf(
+                                        HomeMenuMiddleware(
+                                            onItemTapped = ::handleHomeMenuItem,
+                                            onDismiss = onDismiss,
+                                        )
+                                    ),
+                            )
+                        }
+                    )
                 }
             }
         }

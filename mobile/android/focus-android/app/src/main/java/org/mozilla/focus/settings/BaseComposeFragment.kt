@@ -149,8 +149,8 @@ fun TopBarIconAction(
 @Composable
 private fun FocusTopAppBar(
     title: String,
-    modifier: Modifier = Modifier,
     onNavigateUpClick: () -> Unit,
+    modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
