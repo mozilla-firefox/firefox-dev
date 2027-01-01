@@ -817,6 +817,8 @@ mozilla-rules:
   ClassAcronymCasing:
     active: true
     excludes: ['**/test/**', '**/androidTest/**']
+  ComposableParameterOrder:
+    active: true
 
 mozilla-detekt-rules:
   active: true

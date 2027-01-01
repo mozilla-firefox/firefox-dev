@@ -2,5 +2,13 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ComposableParameterOrder:BaseComposeFragment.kt$@Composable private fun FocusTopAppBar( title: String, modifier: Modifier = Modifier, onNavigateUpClick: () -&gt; Unit, actions: @Composable RowScope.() -&gt; Unit = {}, )</ID>
+    <ID>ComposableParameterOrder:ClickableSubstringLink.kt$@Composable fun ClickableSubstringLink( text: String, textColor: Color = colorResource(R.color.cfr_text_color), linkTextColor: Color = colorResource(R.color.cfr_text_color), style: TextStyle = focusTypography.bodyLarge, linkTextDecoration: TextDecoration? = null, clickableStartIndex: Int, clickableEndIndex: Int, onClick: () -&gt; Unit, )</ID>
+    <ID>ComposableParameterOrder:FocusDialog.kt$@Composable fun DialogInputField( modifier: Modifier = Modifier, text: String, placeholder: @Composable () -&gt; Unit, onValueChange: (String) -&gt; Unit, )</ID>
+    <ID>ComposableParameterOrder:FocusDialog.kt$@Composable fun DialogText( modifier: Modifier = Modifier, text: String, )</ID>
+    <ID>ComposableParameterOrder:FocusDialog.kt$@Composable fun DialogTextButton( text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -&gt; Unit, )</ID>
+    <ID>ComposableParameterOrder:FocusDialog.kt$@Composable fun DialogTitle( modifier: Modifier = Modifier, text: String, )</ID>
+    <ID>ComposableParameterOrder:FocusDialog.kt$@Composable fun FocusDialog( dialogTitle: String, dialogTextComposable: @Composable (() -&gt; Unit)? = null, dialogText: String = "", onDismissRequest: () -&gt; Unit, confirmButtonConfig: DialogButtonConfig? = null, dismissButtonConfig: DialogButtonConfig? = null, dialogContainerColor: Color = focusColors.secondary, dialogShape: Shape = MaterialTheme.shapes.extraSmall, )</ID>
+    <ID>ComposableParameterOrder:MenuButton.kt$@Composable fun MenuButton( iconTint: Color = colorResource(R.color.primaryText), buildMenuStore: (scope: CoroutineScope, onDismiss: () -&gt; Unit) -&gt; MenuStore, )</ID>
   </CurrentIssues>
 </SmellBaseline>

@@ -21,6 +21,7 @@ dependencies {
 Section `mozilla-rules`:
 
   - `AbsentOrWrongFileLicense` - check for correct license header in Kotlin files.
+  - `ComposableParameterOrder` - check that the parameters of composables follow the order in the Compose API guidelines.
 
 Section `acorn-detekt-rules`:
 

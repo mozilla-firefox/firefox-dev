@@ -810,6 +810,8 @@ mozilla-rules:
   ClassAcronymCasing:
     active: true
     excludes: ['**/test/**', '**/androidTest/**']
+  ComposableParameterOrder:
+    active: true
 
 acorn-detekt-rules:
   active: true
