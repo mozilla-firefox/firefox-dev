@@ -12,6 +12,6 @@
     android:previewImage="@drawable/search_bar_widget_preview"
     android:previewLayout="@layout/search_bar_widget_preview_layout"
     android:initialLayout="@layout/glance_default_loading_layout"
-    android:widgetCategory="home_screen"
+    android:widgetCategory="home_screen|searchbox"
     tools:targetApi="s">
 </appwidget-provider>
