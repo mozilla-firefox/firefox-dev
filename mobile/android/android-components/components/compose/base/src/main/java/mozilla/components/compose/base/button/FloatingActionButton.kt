@@ -38,23 +38,23 @@ import mozilla.components.ui.icons.R as iconsR
  * Floating action button.
  *
  * @param icon [Painter] icon to be displayed inside the action button.
+ * @param onClick Invoked when the button is clicked.
  * @param modifier [Modifier] to be applied to the action button.
  * @param contentDescription The content description to describe the icon.
  * @param label Text to be displayed next to the icon.
  * @param colors The [FloatingActionButtonColors] used to color this FAB.
  * @param elevation [FloatingActionButtonElevation] used to resolve the elevation for this FAB in different states. This
  *   controls the size of the shadow below the FAB.
- * @param onClick Invoked when the button is clicked.
  */
 @Composable
 fun FloatingActionButton(
     icon: Painter,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     label: String? = null,
     colors: FloatingActionButtonColors = FloatingActionButtonDefaults.colorsPrimary(),
     elevation: FloatingActionButtonElevation = M3FloatingActionButtonDefaults.elevation(),
-    onClick: () -> Unit,
 ) {
     FloatingActionButton(
         modifier = modifier,
@@ -74,22 +74,22 @@ fun FloatingActionButton(
 /**
  * Floating action button with an icon slot for custom content layout.
  *
- * @param modifier [Modifier] to be applied to the action button.
  * @param icon [Composable] icon to be displayed inside the action button.
+ * @param onClick Invoked when the button is clicked.
+ * @param modifier [Modifier] to be applied to the action button.
  * @param label Text to be displayed next to the icon.
  * @param colors The [FloatingActionButtonColors] used to color this FAB.
  * @param elevation [FloatingActionButtonElevation] used to resolve the elevation for this FAB in different states. This
  *   controls the size of the shadow below the FAB.
- * @param onClick Invoked when the button is clicked.
  */
 @Composable
 fun FloatingActionButton(
-    modifier: Modifier = Modifier,
     icon: (@Composable () -> Unit),
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     label: String? = null,
     colors: FloatingActionButtonColors = FloatingActionButtonDefaults.colorsPrimary(),
     elevation: FloatingActionButtonElevation = M3FloatingActionButtonDefaults.elevation(),
-    onClick: () -> Unit,
 ) {
     M3FloatingActionButton(
         onClick = onClick,

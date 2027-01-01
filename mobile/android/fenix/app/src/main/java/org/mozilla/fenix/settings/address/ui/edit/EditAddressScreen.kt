@@ -193,18 +193,20 @@ private fun FormButtons(store: AddressStore) {
         OutlinedButton(
             text = stringResource(R.string.addresses_cancel_button),
             modifier = Modifier.testTag(EditAddressTestTag.CANCEL_BUTTON),
-        ) {
-            store.dispatch(CancelTapped)
-        }
+            onClick = {
+                store.dispatch(CancelTapped)
+            },
+        )
 
         Spacer(Modifier.width(FirefoxTheme.layout.space.static100))
 
         FilledButton(
             text = stringResource(R.string.addresses_save_button),
             modifier = Modifier.testTag(EditAddressTestTag.SAVE_BUTTON),
-        ) {
-            store.dispatch(SaveTapped)
-        }
+            onClick = {
+                store.dispatch(SaveTapped)
+            },
+        )
     }
 }
 

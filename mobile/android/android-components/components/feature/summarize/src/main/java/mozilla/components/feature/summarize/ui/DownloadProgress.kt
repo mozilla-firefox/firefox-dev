@@ -29,8 +29,8 @@ import mozilla.components.feature.summarize.SummarizationState
 /** Composable to be rendering while downloading an on-device model. */
 @Composable
 internal fun DownloadProgress(
-    modifier: Modifier = Modifier,
     downloadState: SummarizationState.Downloading,
+    modifier: Modifier = Modifier,
     dispatchAction: (DownloadInProgressAction) -> Unit = {},
 ) {
     DownloadProgressContent(
@@ -44,11 +44,11 @@ internal fun DownloadProgress(
 
 @Composable
 private fun DownloadProgressContent(
-    modifier: Modifier = Modifier,
     bytesDownloaded: Float,
     bytesToDownload: Float,
     downloadProgress: Float,
     onClickCancel: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(

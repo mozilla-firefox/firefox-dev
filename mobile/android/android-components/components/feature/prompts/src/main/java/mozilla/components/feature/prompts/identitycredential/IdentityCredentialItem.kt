@@ -31,17 +31,17 @@ import mozilla.components.feature.prompts.identitycredential.previews.DialogPrev
  *
  * @param title the Title of the item
  * @param description The Description of the item.
- * @param modifier The modifier to apply to this layout.
  * @param onClick Invoked when the item is clicked.
+ * @param modifier The modifier to apply to this layout.
  * @param beforeItemContent An optional layout to display before the item.
  */
 @Composable
 internal fun IdentityCredentialItem(
     title: String,
     description: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     colors: DialogColors = DialogColors.default(),
-    onClick: () -> Unit,
     beforeItemContent: (@Composable () -> Unit)? = null,
 ) {
     Row(

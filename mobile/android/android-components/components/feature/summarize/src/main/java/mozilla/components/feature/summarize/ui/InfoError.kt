@@ -33,8 +33,8 @@ import mozilla.components.feature.summarize.R
 
 @Composable
 internal fun InfoError(
-    modifier: Modifier = Modifier,
     errorCode: Int,
+    modifier: Modifier = Modifier,
     onDismiss: () -> Unit = {},
 ) {
     var showErrorCode by remember { mutableStateOf(false) }

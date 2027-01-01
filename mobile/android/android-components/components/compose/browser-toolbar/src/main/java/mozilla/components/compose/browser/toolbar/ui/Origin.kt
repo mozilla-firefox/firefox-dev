@@ -76,27 +76,27 @@ private const val FADE_LENGTH = 66
  * Custom layout for showing the origin - title and url of a webpage.
  *
  * @param hint [StringRes] the string to show when the URL is not available
- * @param modifier [Modifier] to apply to this composable for further customisation.
- * @param url the URL of the webpage. Can be `null` or empty, in which vase the [hint] will be shown.
- * @param title the title of the webpage. Can be `null` or empty, in which case only [url] or [hint] will be shown.
  * @param onClick Optional [BrowserToolbarEvent] to be dispatched when this layout is clicked.
  * @param onLongClick Optional [BrowserToolbarInteraction] describing how to handle this layout being long clicked. To
  *   ensure long clicks handling the normal click behavior should also be set.
  * @param onInteraction [BrowserToolbarInteraction] to be dispatched when this layout is interacted with.
  * @param onInteraction Callback for handling [BrowserToolbarEvent]s on user interactions.
+ * @param modifier [Modifier] to apply to this composable for further customisation.
+ * @param url the URL of the webpage. Can be `null` or empty, in which vase the [hint] will be shown.
+ * @param title the title of the webpage. Can be `null` or empty, in which case only [url] or [hint] will be shown.
  */
 @Composable
 @Suppress("LongMethod")
 internal fun Origin(
     @StringRes hint: Int,
+    onClick: BrowserToolbarEvent?,
+    onLongClick: BrowserToolbarEvent?,
+    onInteraction: (BrowserToolbarEvent) -> Unit,
     modifier: Modifier = Modifier,
     url: CharSequence? = null,
     title: String? = null,
     textGravity: TextGravity = TEXT_GRAVITY_START,
     contextualMenuOptions: List<ContextualMenuOption> = emptyList(),
-    onClick: BrowserToolbarEvent?,
-    onLongClick: BrowserToolbarEvent?,
-    onInteraction: (BrowserToolbarEvent) -> Unit,
 ) {
     val view = LocalView.current
     val haptic = LocalHapticFeedback.current

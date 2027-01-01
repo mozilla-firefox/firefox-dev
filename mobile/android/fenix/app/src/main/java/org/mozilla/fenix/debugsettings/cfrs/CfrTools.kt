@@ -77,9 +77,10 @@ private fun ResetCfrTool(cfrToolsStore: CfrToolsStore) {
             OutlinedButton(
                 text = stringResource(R.string.debug_drawer_cfr_tools_reset_cfr_timestamp),
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                cfrToolsStore.dispatch(CfrToolsAction.ResetLastCfrTimestampButtonClicked)
-            }
+                onClick = {
+                    cfrToolsStore.dispatch(CfrToolsAction.ResetLastCfrTimestampButtonClicked)
+                },
+            )
         }
 
         Column(
@@ -160,9 +161,10 @@ private fun CfrToggle(
         maxLabelLines = Int.MAX_VALUE,
         enabled = enabled,
         showSwitchAfter = true,
-    ) {
-        onCfrToggle()
-    }
+        onClick = {
+            onCfrToggle()
+        },
+    )
 }
 
 /**

@@ -17,8 +17,8 @@ import mozilla.components.feature.summarize.R
 
 @Composable
 internal fun LearnMoreLinkText(
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val text = stringResource(R.string.mozac_summarize_learn_more_link)
     LinkText(
@@ -41,7 +41,7 @@ internal fun LearnMoreLinkText(
 private fun PreviewLearnMoreLink() {
     AcornTheme {
         Surface {
-            LearnMoreLinkText {}
+            LearnMoreLinkText(onClick = {})
         }
     }
 }

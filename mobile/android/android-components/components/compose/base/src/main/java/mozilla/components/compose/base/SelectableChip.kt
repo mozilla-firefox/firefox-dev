@@ -30,17 +30,17 @@ import mozilla.components.ui.icons.R as iconsR
  *
  * @param text [String] displayed in this chip.
  * @param selected Whether this should be shown as selected.
- * @param modifier [Modifier] used to be applied to the layout of the chip.
- * @param selectableChipColors The color set defined by [SelectableChipColors] used to style the chip.
  * @param onClick Callback for when the user taps this chip.
+ * @param selectableChipColors The color set defined by [SelectableChipColors] used to style the chip.
+ * @param modifier [Modifier] used to be applied to the layout of the chip.
  */
 @Composable
 fun SelectableChip(
     text: String,
     selected: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     colors: SelectableChipColors = FilterChipDefaults.filterChipColors(),
-    onClick: () -> Unit,
 ) {
     FilterChip(
         selected = selected,
@@ -77,8 +77,8 @@ private fun SelectableChipPreview(@PreviewParameter(PreviewThemeProvider::class)
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                SelectableChip(text = "ChirpOne", selected = false) {}
-                SelectableChip(text = "ChirpTwo", selected = true) {}
+                SelectableChip(text = "ChirpOne", selected = false, onClick = {})
+                SelectableChip(text = "ChirpTwo", selected = true, onClick = {})
             }
         }
     }

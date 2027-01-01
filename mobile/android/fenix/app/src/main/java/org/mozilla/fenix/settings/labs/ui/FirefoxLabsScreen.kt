@@ -84,9 +84,11 @@ fun FirefoxLabsScreen(
     }
         .collectAsState(initial = store.state.labsItems)
 
-    BackInvokedHandler {
-        onNavigationIconClick()
-    }
+    BackInvokedHandler(
+        onBack = {
+            onNavigationIconClick()
+        }
+    )
 
     Scaffold(
         topBar = {

@@ -55,11 +55,11 @@ import mozilla.components.ui.icons.R as iconsR
  * A menu item shown as a row in a vertical list.
  *
  * @param title The title of the menu item.
- * @param modifier The modifier to apply to the menu item.
- * @param index The optional index of this item in the list.
  * @param onClickEvent An optional [MenuEvent] to dispatch when the menu item is clicked.
  * @param onInteraction The callback to invoke when the menu item is interacted with.
  * @param contentDescription An optional content description for the menu item.
+ * @param modifier The modifier to apply to the menu item.
+ * @param index The optional index of this item in the list.
  * @param onShownEvent An optional [MenuImpressionEvent] to dispatch once the menu item has been visible in the menu for
  *   [mozilla.components.compose.base.modifier.ImpressionThreshold.Default]. Dispatched at most once per menu open.
  * @param role The [Role] of the menu item.
@@ -76,11 +76,11 @@ import mozilla.components.ui.icons.R as iconsR
 @Composable
 internal fun MenuListItem(
     title: MenuItemTitle,
-    modifier: Modifier = Modifier,
-    index: Int? = null,
     onClickEvent: MenuEvent?,
     onInteraction: (MenuEvent) -> Unit,
     contentDescription: Text?,
+    modifier: Modifier = Modifier,
+    index: Int? = null,
     onShownEvent: MenuImpressionEvent? = null,
     role: Role = Button,
     summary: MenuItemSummary? = null,

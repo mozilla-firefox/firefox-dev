@@ -182,32 +182,34 @@ private fun BottomSheetContent(
         OutlinedButton(
             text = stringResource(R.string.terms_of_use_prompt_postpone),
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            onRemindMeLaterClicked()
+            onClick = {
+                onRemindMeLaterClicked()
 
-            coroutineScope
-                .launch {
-                    sheetState.hide()
-                }
-                .invokeOnCompletion {
-                    onDismiss()
-                }
-        }
+                coroutineScope
+                    .launch {
+                        sheetState.hide()
+                    }
+                    .invokeOnCompletion {
+                        onDismiss()
+                    }
+            },
+        )
 
         FilledButton(
             modifier = Modifier.fillMaxWidth(),
             text = stringResource(R.string.terms_of_use_prompt_accept),
-        ) {
-            onAcceptClicked()
+            onClick = {
+                onAcceptClicked()
 
-            coroutineScope
-                .launch {
-                    sheetState.hide()
-                }
-                .invokeOnCompletion {
-                    onDismiss()
-                }
-        }
+                coroutineScope
+                    .launch {
+                        sheetState.hide()
+                    }
+                    .invokeOnCompletion {
+                        onDismiss()
+                    }
+            },
+        )
     }
 }
 

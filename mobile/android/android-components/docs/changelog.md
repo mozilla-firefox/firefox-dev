@@ -34,16 +34,19 @@ permalink: /changelog/
   * ⚠️ **Breaking change**: `TopSitesSuggestionProvider.onInputChanged` now returns a `List<SuggestionItem>` holding one `ShortcutsSuggestion` instead of one `Suggestion` per top site. Each shortcut's id and description are its URL, and shortcuts no longer carry `Flag.HISTORY`, so apps that record history telemetry from that flag no longer do so for top sites. `DEFAULT_TOP_SITE_LIMIT` goes from 2 to 16. The `engine` constructor parameter is removed, and the provider no longer calls `Engine.speculativeConnect` for the first top site. [Bug 2104343](https://bugzilla.mozilla.org/show_bug.cgi?id=2104343)
 * **compose-awesomebar**
   * 🆕 `AwesomeBar` shows a `ShortcutsSuggestion` as a carousel of shortcuts. [Bug 2104343](https://bugzilla.mozilla.org/show_bug.cgi?id=2104343)
+  * ⚠️ **Breaking change**: Reordered the parameters of `AwesomeBar` to follow the Compose API guidelines: required parameters, `modifier`, then the other optional parameters. Consumers that pass arguments by position or as a trailing lambda should use named arguments instead. [Bug 2113200](https://bugzilla.mozilla.org/show_bug.cgi?id=2113200)
 * **compose-base**
   * 🆕 Added `TopAppBar`, a top app bar with an up navigation button, a single line heading title, trailing actions, window insets that default to none and a multi-select mode that shows a selection title in the primary colors, and `TopAppBarIconButton` for its actions. [Bug 2104766](https://bugzilla.mozilla.org/show_bug.cgi?id=2104766)
   * 🆕 Added an `AcornTheme` overload that takes a `Theme` and applies its colors, color scheme and gradients. [Bug 2101359](https://bugzilla.mozilla.org/show_bug.cgi?id=2101359)
   * ⚠️ **Behavior change**: `StatusBadge(status: String, ...)` no longer uppercases `status`. Pass a string that is already cased for display. [Bug 2092187](https://bugzilla.mozilla.org/show_bug.cgi?id=2092187)
   * 🆕 Added `Modifier.safeImePadding()`, which pads for the keyboard only on Android 13 and up. On lower versions it is a no-op, and apps should rely on `adjustResize` instead. [Bug 2078585](https://bugzilla.mozilla.org/show_bug.cgi?id=2078585)
+  * ⚠️ **Breaking change**: Reordered the parameters of `AnchoredDropdownMenu`, `BackInvokedHandler`, `CrossTextFieldButton`, `DestructiveButton`, `DropdownMenu`, `ExpandableInfoCardContainer`, `EyeTextFieldButton`, `FadedText`, `FilledButton`, `FloatingActionButton`, `IconListItem`, `OutlinedButton`, `RadioButton`, `RadioButtonListItem`, `SelectableChip`, `SelectableIconListItem`, `SelectableListItem` and `SwitchListItem` to follow the Compose API guidelines: required parameters, `modifier`, then the other optional parameters. Consumers that pass arguments by position or as a trailing lambda should use named arguments instead. [Bug 2113200](https://bugzilla.mozilla.org/show_bug.cgi?id=2113200)
 * **feature-enterprise**
   * 🆕 New component: a prototype enterprise SSO sign-in flow of the Felt launcher. [Bug 2105241](https://bugzilla.mozilla.org/show_bug.cgi?id=2105241)
 * **feature-prompts**
   * ⚠️ **Breaking change**: `CreditCardAutofillDialogFacts.CardStatus`, `DismissMethod` and `EditedField` are now enums. The string sent in the fact metadata is their `value` property. [Bug 2105637](https://bugzilla.mozilla.org/show_bug.cgi?id=2105637)
   * Added `LoginDelegate.onSelectLogin`, invoked when a login is selected from the select login prompt before it is filled, e.g. to ask the user to authenticate first. [Bug 2081840](https://bugzilla.mozilla.org/show_bug.cgi?id=2081840)
+  * ⚠️ **Breaking change**: Reordered the parameters of `PasswordGeneratorPrompt`, `SelectAccountDialog` and `SelectProviderDialog` to follow the Compose API guidelines: required parameters, `modifier`, then the other optional parameters. Consumers that pass arguments by position or as a trailing lambda should use named arguments instead. [Bug 2113200](https://bugzilla.mozilla.org/show_bug.cgi?id=2113200)
 * **service-nimbus**
   * ⚠️ **Breaking change**: Removed the `microsurvey` metrics and `NimbusMessagingControllerInterface.onMicrosurveyCompleted`, `onMicrosurveyShown`, `onMicrosurveyPrivacyNoticeTapped`, `onMicrosurveyDismissed`, `onMicrosurveySentConfirmationShown` and `onMicrosurveyStarted`. Apps define and record the microsurvey telemetry themselves, and use `onMessageClicked` and `onMessageDismissed` to record that a microsurvey was completed or dismissed. [Bug 2099417](https://bugzilla.mozilla.org/show_bug.cgi?id=2099417)
   * ⚠️ **Breaking change**: Replaced `getIntentForMessage` with `getIntentForMessageAction` and related changes.  [Bug 2100814](https://bugzilla.mozilla.org/show_bug.cgi?id=2100814)
@@ -56,8 +59,10 @@ permalink: /changelog/
 * **compose-browser-toolbar**
   * ⚠️ **Breaking change**: Renamed `BrowserToolbarCFR` to `BrowserToolbarCfr`, and `BrowserDisplayToolbarAction.ToolbarCFRShown` and `ToolbarCFRDismissed` to `ToolbarCfrShown` and `ToolbarCfrDismissed`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
   * 🆕 Added `onAnimationShown` to `Action.AnimatedPillAction` and `Action.ShieldCheckRevealAction`, an event dispatched once the label of the pill or the check mark of the shield is fully visible. [Bug 2105961](https://bugzilla.mozilla.org/show_bug.cgi?id=2105961)
+  * ⚠️ **Breaking change**: Reordered the parameters of `BrowserDisplayToolbar`, `BrowserEditToolbar` and `NavigationBar` to follow the Compose API guidelines: required parameters, `modifier`, then the other optional parameters. Consumers that pass arguments by position or as a trailing lambda should use named arguments instead. [Bug 2113200](https://bugzilla.mozilla.org/show_bug.cgi?id=2113200)
 * **compose-cfr**
   * ⚠️ **Breaking change**: Renamed `CFRPopup`, `CFRPopupProperties`, `CFRPopupBackground` and `CFRPopupShape` to `CfrPopup`, `CfrPopupProperties`, `CfrPopupBackground` and `CfrPopupShape`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
+  * ⚠️ **Breaking change**: Reordered the parameters of `CFRPopupContent` to follow the Compose API guidelines: required parameters, `modifier`, then the other optional parameters. Consumers that pass arguments by position or as a trailing lambda should use named arguments instead. [Bug 2113200](https://bugzilla.mozilla.org/show_bug.cgi?id=2113200)
 * **feature-addons**
   * ⚠️ **Breaking change**: Renamed `AMOAddonsProvider` to `AmoAddonsProvider`, following the Kotlin naming convention for acronyms. [Bug 2099034](https://bugzilla.mozilla.org/show_bug.cgi?id=2099034)
 * **lib-fetch-httpurlconnection**
@@ -78,6 +83,7 @@ permalink: /changelog/
   * 🆕 Added `detectDragAfterLongPress`, which consumes every event of the dragged pointer after a long press so scrollable containers cannot take over the gesture when the finger is held still on Compose 1.13. [Bug 2101144](https://bugzilla.mozilla.org/show_bug.cgi?id=2101144)
   * Draggable lists now keep their drag when the finger is held still on Compose 1.13. [Bug 2101144](https://bugzilla.mozilla.org/show_bug.cgi?id=2101144)
   * 🆕 Added `detectDrag`, and updated draggable grids to keep their drag when the finger is held still on Compose 1.13. [Bug 2101144](https://bugzilla.mozilla.org/show_bug.cgi?id=2101144)
+  * ⚠️ **Breaking change**: Reordered the parameters of `createListInteractionState` to follow the Compose API guidelines: required parameters, `modifier`, then the other optional parameters. Consumers that pass arguments by position or as a trailing lambda should use named arguments instead. [Bug 2113200](https://bugzilla.mozilla.org/show_bug.cgi?id=2113200)
 * **feature-keyboardshortcut**
   * 🆕 Added `KeyboardShortcutFeature` to allow handling keyboard shortcuts in the browser. [Bug 1921161](https://bugzilla.mozilla.org/show_bug.cgi?id=1921161)
 * **feature-media**
@@ -93,10 +99,15 @@ permalink: /changelog/
   * ⚠️ **Breaking change**: Removed the progress bar from `TrackerProtectionDashboard` category rows and the `mozacProtectionsDashboardProgressBar` theme attribute. [Bug 2100545](https://bugzilla.mozilla.org/show_bug.cgi?id=2100545)
   * 🆕 Added an optional `onTrackerCategoryClick` callback to `TrackerProtectionDashboard` for handling taps on category rows. [Bug 2100544](https://bugzilla.mozilla.org/show_bug.cgi?id=2100544)
   * ⚠️ **Breaking change**: Added `TrackerCategory.CRYPTOMINERS`; exhaustive `when` expressions on `TrackerCategory` need a branch for it. [Bug 2108344](https://bugzilla.mozilla.org/show_bug.cgi?id=2108344)
+  * ⚠️ **Breaking change**: Reordered the parameters of `TrackerProtectionDashboard` to follow the Compose API guidelines: required parameters, `modifier`, then the other optional parameters. Consumers that pass arguments by position or as a trailing lambda should use named arguments instead. [Bug 2113200](https://bugzilla.mozilla.org/show_bug.cgi?id=2113200)
 * **compose-menu**
   * 🆕 Added `EditMenuGridItemsContent`, the screen showing the items of a grid menu section as pills, shown and hidden, with `CustomizableMenuItemsStore` for its state. [Bug 2109386](https://bugzilla.mozilla.org/show_bug.cgi?id=2109386)
   * ⚠️ **Breaking change**: Added a required `method` to `CustomizableMenuAction.MenuStructureChanged` and `CustomizableMenuItemsAction.ItemsChanged`, a `MenuMoveMethod` telling whether the user dragged the group or item, chose an action in its bottom sheet or used an accessibility action. [Bug 2112111](https://bugzilla.mozilla.org/show_bug.cgi?id=2112111)
   * ⚠️ **Breaking change**: Added `CustomizableMenuAction.GroupActionsShown` and `CustomizableMenuItemsAction.ItemActionsShown`, dispatched when a long press shows the bottom sheet with the actions of a menu group or of an item; exhaustive `when` expressions on `CustomizableMenuAction` or `CustomizableMenuItemsAction` need a branch for them. [Bug 2112111](https://bugzilla.mozilla.org/show_bug.cgi?id=2112111)
+* **compose-tabstray**
+  * ⚠️ **Breaking change**: Reordered the parameters of `TabList` to follow the Compose API guidelines: required parameters, `modifier`, then the other optional parameters. Consumers that pass arguments by position or as a trailing lambda should use named arguments instead. [Bug 2113200](https://bugzilla.mozilla.org/show_bug.cgi?id=2113200)
+* **feature-sitepermissions**
+  * ⚠️ **Breaking change**: Reordered the parameters of `PermissionDialog` to follow the Compose API guidelines: required parameters, `modifier`, then the other optional parameters. Consumers that pass arguments by position or as a trailing lambda should use named arguments instead. [Bug 2113200](https://bugzilla.mozilla.org/show_bug.cgi?id=2113200)
 
 # 163.0
 * **compose-base**

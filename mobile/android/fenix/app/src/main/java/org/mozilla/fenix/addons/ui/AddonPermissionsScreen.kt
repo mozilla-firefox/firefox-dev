@@ -288,13 +288,14 @@ private fun AllSitesToggle(
         description = stringResource(R.string.addons_permissions_allow_for_all_sites_subtitle),
         maxDescriptionLines = Int.MAX_VALUE,
         showSwitchAfter = true,
-    ) { enabled ->
-        if (enabled) {
-            onAddAllSitesPermissions()
-        } else {
-            onRemoveAllSitesPermissions()
-        }
-    }
+        onClick = { enabled ->
+            if (enabled) {
+                onAddAllSitesPermissions()
+            } else {
+                onRemoveAllSitesPermissions()
+            }
+        },
+    )
 }
 
 @Composable
@@ -353,32 +354,33 @@ private fun OptionalPermissionSwitch(
         modifier = modifier,
         enabled = isEnabled,
         showSwitchAfter = true,
-    ) { enabled ->
-        val request =
-            AddonPermissionsUpdateRequest(
-                optionalPermissions =
-                    when (type) {
-                        OptionalPermissionType.PERMISSION -> listOf(localizedPermission.permission.name)
-                        else -> emptyList()
-                    },
-                originPermissions =
-                    when (type) {
-                        OptionalPermissionType.ORIGIN -> listOf(localizedPermission.permission.name)
-                        else -> emptyList()
-                    },
-                dataCollectionPermissions =
-                    when (type) {
-                        OptionalPermissionType.DATA_COLLECTION -> listOf(localizedPermission.permission.name)
-                        else -> emptyList()
-                    },
-            )
+        onClick = { enabled ->
+            val request =
+                AddonPermissionsUpdateRequest(
+                    optionalPermissions =
+                        when (type) {
+                            OptionalPermissionType.PERMISSION -> listOf(localizedPermission.permission.name)
+                            else -> emptyList()
+                        },
+                    originPermissions =
+                        when (type) {
+                            OptionalPermissionType.ORIGIN -> listOf(localizedPermission.permission.name)
+                            else -> emptyList()
+                        },
+                    dataCollectionPermissions =
+                        when (type) {
+                            OptionalPermissionType.DATA_COLLECTION -> listOf(localizedPermission.permission.name)
+                            else -> emptyList()
+                        },
+                )
 
-        if (enabled) {
-            addOptionalPermission(request)
-        } else {
-            removeOptionalPermission(request)
-        }
-    }
+            if (enabled) {
+                addOptionalPermission(request)
+            } else {
+                removeOptionalPermission(request)
+            }
+        },
+    )
 
     if (localizedPermission.permission.name == "userScripts") {
         InfoCard(

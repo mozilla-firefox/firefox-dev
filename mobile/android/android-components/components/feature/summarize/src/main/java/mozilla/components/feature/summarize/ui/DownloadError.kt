@@ -42,10 +42,10 @@ internal fun DownloadError(
 
 @Composable
 private fun DownloadErrorContent(
-    modifier: Modifier = Modifier,
     onClickLearnMore: () -> Unit,
     onClickTryAgain: () -> Unit,
     onClickCancel: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
         DownloadErrorDescription(
@@ -65,8 +65,8 @@ private fun DownloadErrorContent(
 
 @Composable
 private fun DownloadErrorDescription(
-    modifier: Modifier = Modifier,
     onClickLearnMore: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row {
@@ -101,9 +101,9 @@ private fun DownloadErrorDescription(
 
 @Composable
 private fun DownloadErrorButtons(
-    modifier: Modifier = Modifier,
     onClickTryAgain: () -> Unit,
     onClickCancel: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         FilledButton(

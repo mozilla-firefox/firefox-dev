@@ -41,16 +41,16 @@ import mozilla.components.support.ktx.kotlin.base64ToBitmap
  * A Federated Credential Management dialog for selecting a provider.
  *
  * @param providers The list of available providers.
- * @param colors The colors of the dialog.
- * @param modifier [Modifier] to be applied to the layout.
  * @param onProviderClick Called when the user clicks on an item.
+ * @param modifier [Modifier] to be applied to the layout.
+ * @param colors The colors of the dialog.
  */
 @Composable
 fun SelectProviderDialog(
     providers: List<Provider>,
+    onProviderClick: (Provider) -> Unit,
     modifier: Modifier = Modifier,
     colors: DialogColors = DialogColors.default(),
-    onProviderClick: (Provider) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
@@ -77,9 +77,9 @@ fun SelectProviderDialog(
 @Composable
 private fun ProviderItem(
     provider: Provider,
+    onClick: (Provider) -> Unit,
     modifier: Modifier = Modifier,
     colors: DialogColors = DialogColors.default(),
-    onClick: (Provider) -> Unit,
 ) {
     val iconDp = AcornTheme.layout.size.static300
     val iconSize = with(LocalDensity.current) { iconDp.roundToPx() }
@@ -143,7 +143,8 @@ private fun SelectProviderDialogPreview() {
                     ),
                 ),
             modifier = Modifier.background(MaterialTheme.colorScheme.background),
-        ) {}
+            onProviderClick = {},
+        )
     }
 }
 

@@ -53,10 +53,10 @@ private const val DISMISS_ICON_UP_INDICATOR_OFFSET = 9
  *   enough space this could automatically be overridden up to 0.
  * @param onDismiss Callback for when the popup is dismissed indicating also if the dismissal was explicit - by tapping
  *   the "X" button or not.
+ * @param text [Text] already styled and ready to be shown in the popup.
  * @param popupWidth Width of the popup. Defaults to [CfrPopup.DEFAULT_WIDTH]. To be used as maximum width when
  *   alignment is set to [PopupAlignment.BODY_CENTERED_IN_SCREEN].
  * @param title Optional [Text] composable to show just above the popup text.
- * @param text [Text] already styled and ready to be shown in the popup.
  * @param action Optional other composable to show just below the popup text.
  */
 @Composable
@@ -68,9 +68,9 @@ fun CFRPopupContent(
     indicatorDirection: CfrPopup.IndicatorDirection,
     indicatorArrowStartOffset: Dp,
     onDismiss: (Boolean) -> Unit,
+    text: @Composable (() -> Unit),
     popupWidth: Dp = CfrPopup.DEFAULT_WIDTH.dp,
     title: @Composable (() -> Unit)? = null,
-    text: @Composable (() -> Unit),
     action: @Composable (() -> Unit) = {},
 ) {
     val popupShape =

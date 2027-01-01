@@ -76,8 +76,8 @@ internal fun SummaryContentLoaded(
 @Composable
 internal fun SummarizationHeader(
     info: LlmProvider.Info,
-    modifier: Modifier = Modifier,
     onSettingsClicked: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier.height(AcornTheme.layout.size.static400),

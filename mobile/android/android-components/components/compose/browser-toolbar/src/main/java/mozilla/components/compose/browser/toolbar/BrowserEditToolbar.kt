@@ -51,6 +51,7 @@ import mozilla.components.ui.icons.R as iconsR
  *
  * @param query The current query.
  * @param hint Hint to show in the absence of a query.
+ * @param onInteraction Callback for handling [BrowserToolbarEvent]s on user interactions.
  * @param suggestion [AutocompleteResult] to show as an inline autocomplete suggestion for the current [query].
  * @param isQueryPrefilled Whether [query] is prefilled and not user entered.
  * @param usePrivateModeQueries Whether queries should be done in private / incognito mode.
@@ -64,12 +65,12 @@ import mozilla.components.ui.icons.R as iconsR
  *   callback.
  * @param onUrlCommitted Will be called when the user has finished editing and wants to initiate loading the entered
  *   URL. The committed text value comes as a parameter of the callback.
- * @param onInteraction Callback for handling [BrowserToolbarEvent]s on user interactions.
  */
 @Composable
 fun BrowserEditToolbar(
     query: String,
     hint: String,
+    onInteraction: (BrowserToolbarEvent) -> Unit,
     suggestion: AutocompleteResult? = null,
     isQueryPrefilled: Boolean = false,
     usePrivateModeQueries: Boolean = false,
@@ -81,7 +82,6 @@ fun BrowserEditToolbar(
     editActionsEnd: List<Action> = emptyList(),
     onUrlEdit: (BrowserToolbarQuery) -> Unit = {},
     onUrlCommitted: (String) -> Unit = {},
-    onInteraction: (BrowserToolbarEvent) -> Unit,
 ) {
     Surface(color = backgroundColor) {
         Box(

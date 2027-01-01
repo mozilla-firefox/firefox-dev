@@ -151,14 +151,14 @@ private class TextFieldParameterProvider :
             TextFieldPreviewState(
                 initialText = "Typed",
                 label = "Typed, No error, 1 trailing icon",
-                trailingIcon = { CrossTextFieldButton {} },
+                trailingIcon = { CrossTextFieldButton(onTrailingIconClick = {}) },
             ),
             TextFieldPreviewState(
                 initialText = "Typed",
                 label = "Typed, No error, 2 trailing icons",
                 trailingIcon = {
-                    EyeTextFieldButton {}
-                    CrossTextFieldButton {}
+                    EyeTextFieldButton(onTrailingIconClick = {})
+                    CrossTextFieldButton(onTrailingIconClick = {})
                 },
             ),
             TextFieldPreviewState(
@@ -166,8 +166,8 @@ private class TextFieldParameterProvider :
                 label = "Typed, Error, 2 trailing icons",
                 isError = true,
                 trailingIcon = {
-                    EyeTextFieldButton {}
-                    CrossTextFieldButton {}
+                    EyeTextFieldButton(onTrailingIconClick = {})
+                    CrossTextFieldButton(onTrailingIconClick = {})
                 },
             ),
             TextFieldPreviewState(

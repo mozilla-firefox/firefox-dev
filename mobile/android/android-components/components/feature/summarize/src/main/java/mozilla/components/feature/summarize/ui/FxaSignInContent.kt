@@ -58,8 +58,8 @@ private fun FxaSignInContentBody(
 
 @Composable
 private fun FxaSignInDescription(
-    modifier: Modifier = Modifier,
     onClickLearnMore: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -77,8 +77,8 @@ private fun FxaSignInDescription(
 
 @Composable
 private fun FxaSignInAnnotatedBodyText(
-    modifier: Modifier = Modifier,
     onClickLearnMore: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val linkColor = MaterialTheme.colorScheme.tertiary
     val message = stringResource(R.string.mozac_summarize_fxa_sign_in_message)
@@ -111,9 +111,9 @@ private fun FxaSignInAnnotatedBodyText(
 
 @Composable
 private fun FxaSignInButtons(
-    modifier: Modifier = Modifier,
     onSignIn: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         FilledButton(

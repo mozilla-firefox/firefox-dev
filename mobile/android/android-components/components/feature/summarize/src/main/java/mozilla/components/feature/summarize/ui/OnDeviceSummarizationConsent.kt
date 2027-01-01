@@ -65,8 +65,8 @@ private fun OnDeviceSummarizationConsentContent(
 
 @Composable
 private fun OnDeviceSummarizationDescription(
-    modifier: Modifier = Modifier,
     onClickLearnMore: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val productName = LocalProductName.current.value
 
@@ -95,9 +95,9 @@ private fun OnDeviceSummarizationDescription(
 
 @Composable
 private fun OnDeviceSummarizationButtons(
-    modifier: Modifier = Modifier,
     onClickAllow: () -> Unit,
     onClickCancel: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         FilledButton(

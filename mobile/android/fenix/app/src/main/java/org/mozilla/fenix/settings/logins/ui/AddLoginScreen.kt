@@ -158,9 +158,12 @@ private fun AddLoginHost(store: LoginsStore) {
         label = stringResource(R.string.preferences_passwords_saved_logins_site),
         trailingIcon = {
             if (isFocused && isValidHost(host)) {
-                CrossTextFieldButton(contentDescription = Text.Resource(R.string.saved_login_clear_hostname)) {
-                    store.dispatch(AddLoginAction.HostChanged(""))
-                }
+                CrossTextFieldButton(
+                    contentDescription = Text.Resource(R.string.saved_login_clear_hostname),
+                    onTrailingIconClick = {
+                        store.dispatch(AddLoginAction.HostChanged(""))
+                    },
+                )
             }
         },
     )
@@ -211,9 +214,12 @@ private fun AddLoginUsername(store: LoginsStore) {
         label = stringResource(R.string.preferences_passwords_saved_logins_username),
         trailingIcon = {
             if (isFocused && addLoginState?.username?.isNotEmpty() == true) {
-                CrossTextFieldButton(contentDescription = Text.Resource(R.string.saved_login_clear_username)) {
-                    store.dispatch(AddLoginAction.UsernameChanged(""))
-                }
+                CrossTextFieldButton(
+                    contentDescription = Text.Resource(R.string.saved_login_clear_username),
+                    onTrailingIconClick = {
+                        store.dispatch(AddLoginAction.UsernameChanged(""))
+                    },
+                )
             }
         },
     )
@@ -250,9 +256,12 @@ private fun AddLoginPassword(store: LoginsStore) {
         label = stringResource(R.string.preferences_passwords_saved_logins_password),
         trailingIcon = {
             if (isFocused && state?.password?.isNotEmpty() == true) {
-                CrossTextFieldButton(contentDescription = Text.Resource(R.string.saved_logins_clear_password)) {
-                    store.dispatch(AddLoginAction.PasswordChanged(""))
-                }
+                CrossTextFieldButton(
+                    contentDescription = Text.Resource(R.string.saved_logins_clear_password),
+                    onTrailingIconClick = {
+                        store.dispatch(AddLoginAction.PasswordChanged(""))
+                    },
+                )
             }
         },
     )

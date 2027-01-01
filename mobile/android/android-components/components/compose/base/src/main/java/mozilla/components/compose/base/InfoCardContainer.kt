@@ -55,16 +55,16 @@ private val defaultCardContentPadding: Dp
  *
  * @param title The title of the card.
  * @param isExpanded Whether or not the card is expanded.
- * @param modifier Modifier to be applied to the card.
  * @param onExpandToggleClick Invoked when the card is expanded or collapsed.
+ * @param modifier Modifier to be applied to the card.
  * @param content The content of the card.
  */
 @Composable
 fun ExpandableInfoCardContainer(
     title: String,
     isExpanded: Boolean,
-    modifier: Modifier = Modifier,
     onExpandToggleClick: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     InfoCardContainer(

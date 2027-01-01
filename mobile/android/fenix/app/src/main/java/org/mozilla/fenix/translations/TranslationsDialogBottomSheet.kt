@@ -589,9 +589,10 @@ private fun TranslationsDialogActionButtons(
                 FilledButton(
                     text = positiveButtonText,
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    onPositiveButtonClicked()
-                }
+                    onClick = {
+                        onPositiveButtonClicked()
+                    },
+                )
             }
 
             else -> {
@@ -600,9 +601,10 @@ private fun TranslationsDialogActionButtons(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = false,
                     containerColor = MaterialTheme.colorScheme.primary,
-                ) {
-                    onPositiveButtonClicked()
-                }
+                    onClick = {
+                        onPositiveButtonClicked()
+                    },
+                )
             }
         }
 

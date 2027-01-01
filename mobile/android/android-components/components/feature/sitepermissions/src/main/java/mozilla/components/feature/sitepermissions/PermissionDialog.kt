@@ -25,23 +25,23 @@ import mozilla.components.ui.icons.R as iconsR
  *
  * @param title Text displayed as the dialog title.
  * @param message The message text providing additional information.
- * @param icon Optional drawable resource for an icon.
  * @param positiveButtonLabel Text label for the positive action button.
  * @param negativeButtonLabel Text label for the negative action button.
- * @param dialogAbuseMillisLimit Represents a customized timeout used to avoid prompt abuse.
  * @param onConfirmRequest Action to perform when the positive button is clicked.
  * @param onDismissRequest Action to perform on dialog dismissal.
+ * @param icon Optional drawable resource for an icon.
+ * @param dialogAbuseMillisLimit Represents a customized timeout used to avoid prompt abuse.
  */
 @Composable
 fun PermissionDialog(
     title: String,
     message: String,
-    @DrawableRes icon: Int? = null,
     positiveButtonLabel: String,
     negativeButtonLabel: String,
-    dialogAbuseMillisLimit: Int = 0,
     onConfirmRequest: () -> Unit,
     onDismissRequest: () -> Unit,
+    @DrawableRes icon: Int? = null,
+    dialogAbuseMillisLimit: Int = 0,
 ) {
     val promptAbuserDetector = PromptAbuserDetector(dialogAbuseMillisLimit)
 

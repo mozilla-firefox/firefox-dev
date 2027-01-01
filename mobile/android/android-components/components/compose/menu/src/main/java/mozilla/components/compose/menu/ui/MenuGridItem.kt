@@ -37,8 +37,8 @@ import mozilla.components.ui.icons.R as iconsR
  * @param onClickEvent Optional [MenuEvent] to dispatch when the menu item is clicked.
  * @param onInteraction The callback to invoke when the menu item is interacted with.
  * @param contentDescription Optional custom content description for the menu item.
- * @param index The optional index of this item in the grid.
  * @param modifier The modifier to apply to the menu item.
+ * @param index The optional index of this item in the grid.
  * @param state The state of this menu item.
  * @param onLongClickEvent Optional [MenuEvent] to dispatch when the menu item is long-clicked.
  * @param showContainer Whether the menu item should be shown inside a styled container.
@@ -51,8 +51,8 @@ internal fun MenuGridItem(
     icon: MenuItemIcon,
     onClickEvent: MenuEvent?,
     onInteraction: (MenuEvent) -> Unit,
-    modifier: Modifier = Modifier,
     contentDescription: Text?,
+    modifier: Modifier = Modifier,
     index: Int? = null,
     state: MenuItemState = DEFAULT,
     onLongClickEvent: MenuEvent? = null,

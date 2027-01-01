@@ -101,14 +101,14 @@ fun Favicon(
  * Placeholder used while the Favicon image is loading.
  *
  * @param size [Dp] height and width of the image.
- * @param modifier [Modifier] allowing to control among others the dimensions and shape of the image.
  * @param shape The shape to clip the placeholder to.
+ * @param modifier [Modifier] allowing to control among others the dimensions and shape of the image.
  */
 @Composable
 private fun FaviconPlaceholder(
     size: Dp,
-    modifier: Modifier = Modifier,
     shape: Shape,
+    modifier: Modifier = Modifier,
 ) {
     Box(
         modifier = modifier.size(size).clip(shape).background(color = MaterialTheme.colorScheme.surfaceContainerHighest)

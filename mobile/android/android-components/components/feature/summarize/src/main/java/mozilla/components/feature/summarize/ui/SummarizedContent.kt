@@ -23,8 +23,8 @@ import mozilla.components.ui.richtext.RichText
 @Composable
 internal fun SummarizedContent(
     text: String,
-    modifier: Modifier = Modifier,
     onSettingsClicked: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth()) {

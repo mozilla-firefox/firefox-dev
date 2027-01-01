@@ -29,9 +29,9 @@ import mozilla.components.compose.base.theme.AcornTheme
 @Composable
 internal fun ArticleHeading(
     article: ArticleDetails,
+    playbackUiState: PlaybackUiState,
     modifier: Modifier = Modifier,
     shouldScrollTitle: Boolean = false,
-    playbackUiState: PlaybackUiState,
 ) {
     val context = LocalContext.current
     val reducedMotion = remember(context) { isReducedMotionEnabled(context) }

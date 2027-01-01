@@ -194,9 +194,12 @@ private fun EditLoginUsername(store: LoginsStore, user: String) {
         label = stringResource(R.string.preferences_passwords_saved_logins_username),
         trailingIcon = {
             if (editState?.newUsername?.isNotEmpty() == true) {
-                CrossTextFieldButton(contentDescription = Text.Resource(R.string.saved_login_clear_username)) {
-                    store.dispatch(EditLoginAction.UsernameChanged(""))
-                }
+                CrossTextFieldButton(
+                    contentDescription = Text.Resource(R.string.saved_login_clear_username),
+                    onTrailingIconClick = {
+                        store.dispatch(EditLoginAction.UsernameChanged(""))
+                    },
+                )
             }
         },
     )
@@ -251,9 +254,12 @@ private fun EditLoginPassword(store: LoginsStore, pass: String) {
                     },
                 )
                 if (editState?.newPassword?.isNotEmpty() == true) {
-                    CrossTextFieldButton(contentDescription = Text.Resource(R.string.saved_logins_clear_password)) {
-                        store.dispatch(EditLoginAction.PasswordChanged(""))
-                    }
+                    CrossTextFieldButton(
+                        contentDescription = Text.Resource(R.string.saved_logins_clear_password),
+                        onTrailingIconClick = {
+                            store.dispatch(EditLoginAction.PasswordChanged(""))
+                        },
+                    )
                 }
             },
             textObfuscationMode =

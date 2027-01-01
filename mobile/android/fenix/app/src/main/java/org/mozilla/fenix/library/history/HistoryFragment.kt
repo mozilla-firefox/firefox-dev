@@ -444,9 +444,12 @@ class HistoryFragment :
                                 }
                             }
 
-                            BackInvokedHandler(historyState.isSearching) {
-                                historyStore.dispatch(SearchDismissed)
-                            }
+                            BackInvokedHandler(
+                                enabled = historyState.isSearching,
+                                onBack = {
+                                    historyStore.dispatch(SearchDismissed)
+                                },
+                            )
 
                             Column {
                                 BrowserToolbar(toolbarStore)

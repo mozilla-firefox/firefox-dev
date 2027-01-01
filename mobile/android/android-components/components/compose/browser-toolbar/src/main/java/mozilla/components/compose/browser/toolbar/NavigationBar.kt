@@ -38,18 +38,18 @@ import mozilla.components.ui.icons.R as iconsR
 /**
  * Top-level UI for displaying the navigation bar.
  *
+ * @param onInteraction Callback invoked with a [BrowserToolbarEvent] whenever the user interacts with any action in the
+ *   navigation bar.
  * @param actions List of browser [Action]s to be displayed in the navigation bar.
  * @param toolbarGravity [ToolbarGravity] for where the toolbar is being placed on the screen.
  * @param showDivider Whether to show the divider on the top edge of the navigation bar.
- * @param onInteraction Callback invoked with a [BrowserToolbarEvent] whenever the user interacts with any action in the
- *   navigation bar.
  */
 @Composable
 fun NavigationBar(
+    onInteraction: (BrowserToolbarEvent) -> Unit,
     actions: List<Action> = emptyList(),
     toolbarGravity: ToolbarGravity = Top,
     showDivider: Boolean = true,
-    onInteraction: (BrowserToolbarEvent) -> Unit,
 ) {
     Surface {
         Box(
@@ -124,7 +124,8 @@ private fun NavigationBarPreview() {
                     ),
                 ),
             toolbarGravity = Top,
-        ) {}
+            onInteraction = {},
+        )
     }
 }
 
@@ -168,6 +169,7 @@ private fun NavigationBarPrivatePreview() {
                     ),
                 ),
             toolbarGravity = Top,
-        ) {}
+            onInteraction = {},
+        )
     }
 }

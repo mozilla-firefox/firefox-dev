@@ -166,9 +166,10 @@ private fun AutofillSettingsAddressSection(store: AutofillSettingsStore) {
                 label = stringResource(id = R.string.preferences_addresses_sync_addresses),
                 checked = state.syncAddresses,
                 showSwitchAfter = true,
-            ) {
-                store.dispatch(UpdateAddressesSyncStatus(!state.syncAddresses))
-            }
+                onClick = {
+                    store.dispatch(UpdateAddressesSyncStatus(!state.syncAddresses))
+                },
+            )
         } else {
             TextListItem(
                 label = stringResource(id = R.string.preferences_addresses_sync_addresses_across_devices),
@@ -219,9 +220,10 @@ private fun AutofillSettingsCreditCardSection(
             ),
         maxDescriptionLines = Int.MAX_VALUE,
         showSwitchAfter = true,
-    ) {
-        store.dispatch(ChangeCardSaveFillPreference(!state.shouldAutofillCreditCardDetails))
-    }
+        onClick = {
+            store.dispatch(ChangeCardSaveFillPreference(!state.shouldAutofillCreditCardDetails))
+        },
+    )
 
     if (state.isCreditCardSecurityCodeEnabled) {
         val saveSecurityCodes = state.shouldAutofillCreditCardDetails && state.shouldSaveCreditCardSecurityCode
@@ -237,9 +239,10 @@ private fun AutofillSettingsCreditCardSection(
             label = stringResource(id = R.string.preferences_credit_cards_sync_cards),
             checked = state.syncCreditCards,
             showSwitchAfter = true,
-        ) {
-            store.dispatch(UpdateCreditCardsSyncStatus(!state.syncCreditCards))
-        }
+            onClick = {
+                store.dispatch(UpdateCreditCardsSyncStatus(!state.syncCreditCards))
+            },
+        )
     } else {
         TextListItem(
             label = stringResource(id = R.string.preferences_credit_cards_sync_cards_across_devices),
@@ -276,9 +279,10 @@ private fun SaveSecurityCodesSwitch(checked: Boolean, enabled: Boolean, onClick:
         maxDescriptionLines = Int.MAX_VALUE,
         enabled = enabled,
         showSwitchAfter = true,
-    ) {
-        onClick()
-    }
+        onClick = {
+            onClick()
+        },
+    )
 }
 
 private data class AutofillSettingsScreenPreviewState(

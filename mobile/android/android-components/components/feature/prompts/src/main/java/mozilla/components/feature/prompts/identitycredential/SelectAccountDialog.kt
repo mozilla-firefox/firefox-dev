@@ -43,18 +43,18 @@ import mozilla.components.support.ktx.kotlin.base64ToBitmap
  * A Federated Credential Management dialog for selecting an account.
  *
  * @param provider The [Provider] on which the user is logging in.
- * @param colors The colors of the dialog.
  * @param accounts The list of available accounts for this provider.
- * @param modifier [Modifier] to be applied to the layout.
  * @param onAccountClick Invoked when the user clicks on an item.
+ * @param modifier [Modifier] to be applied to the layout.
+ * @param colors The colors of the dialog.
  */
 @Composable
 fun SelectAccountDialog(
     provider: Provider,
     accounts: List<Account>,
+    onAccountClick: (Account) -> Unit,
     modifier: Modifier = Modifier,
     colors: DialogColors = DialogColors.default(),
-    onAccountClick: (Account) -> Unit,
 ) {
     val iconDp = AcornTheme.layout.size.static200
     val iconSize = with(LocalDensity.current) { iconDp.roundToPx() }
@@ -110,9 +110,9 @@ fun SelectAccountDialog(
 @Composable
 private fun AccountItem(
     account: Account,
+    onClick: (Account) -> Unit,
     modifier: Modifier = Modifier,
     colors: DialogColors = DialogColors.default(),
-    onClick: (Account) -> Unit,
 ) {
     val iconDp = AcornTheme.layout.size.static400
     val iconSize = with(LocalDensity.current) { iconDp.roundToPx() }

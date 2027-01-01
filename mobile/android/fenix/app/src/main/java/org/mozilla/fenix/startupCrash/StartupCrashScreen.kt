@@ -84,16 +84,18 @@ private fun ReportButtons(store: StartupCrashStore) {
         FilledButton(
             text = stringResource(R.string.startup_crash_positive),
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            store.dispatch(ReportTapped)
-        }
+            onClick = {
+                store.dispatch(ReportTapped)
+            },
+        )
 
         OutlinedButton(
             text = stringResource(R.string.startup_crash_negative),
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            store.dispatch(NoTapped)
-        }
+            onClick = {
+                store.dispatch(NoTapped)
+            },
+        )
     }
 }
 
@@ -107,9 +109,10 @@ private fun ReopenButton(store: StartupCrashStore) {
             ),
         modifier = Modifier.fillMaxWidth(),
         icon = painterResource(iconsR.drawable.mozac_ic_checkmark_24),
-    ) {
-        store.dispatch(ReopenTapped)
-    }
+        onClick = {
+            store.dispatch(ReopenTapped)
+        },
+    )
 }
 
 @Composable

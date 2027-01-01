@@ -95,9 +95,12 @@ internal fun SelectFolderScreen(
         store.dispatch(SelectFolderAction.ViewAppeared)
     }
 
-    BackInvokedHandler(state?.isSearching ?: false) {
-        store.dispatch(SelectFolderAction.SearchDismissed)
-    }
+    BackInvokedHandler(
+        enabled = state?.isSearching ?: false,
+        onBack = {
+            store.dispatch(SelectFolderAction.SearchDismissed)
+        },
+    )
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current

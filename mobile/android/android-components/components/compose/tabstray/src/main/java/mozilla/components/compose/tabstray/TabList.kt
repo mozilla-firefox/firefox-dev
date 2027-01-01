@@ -36,10 +36,10 @@ fun TabList(
     val selectedTabId = store.observeAsComposableState { state -> state.selectedTabId }
     TabList(
         tabs.value,
-        modifier,
-        selectedTabId.value,
-        onTabSelected,
-        onTabClosed,
+        modifier = modifier,
+        selectedTabId = selectedTabId.value,
+        onTabSelected = onTabSelected,
+        onTabClosed = onTabClosed,
     )
 }
 
@@ -47,18 +47,18 @@ fun TabList(
  * Renders the given list of [tabs].
  *
  * @param tabs The list of tabs to render.
- * @param selectedTabId the currently selected tab ID.
- * @param modifier The modifier to apply to this layout.
- * @param onTabClosed Gets invoked when the user closes a tab.
  * @param onTabSelected Gets invoked when the user selects a tab.
+ * @param onTabClosed Gets invoked when the user closes a tab.
+ * @param modifier The modifier to apply to this layout.
+ * @param selectedTabId the currently selected tab ID.
  */
 @Composable
 fun TabList(
     tabs: List<TabSessionState>,
-    modifier: Modifier = Modifier,
-    selectedTabId: String? = null,
     onTabSelected: (TabSessionState) -> Unit,
     onTabClosed: (TabSessionState) -> Unit,
+    modifier: Modifier = Modifier,
+    selectedTabId: String? = null,
 ) {
     LazyColumn(modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
         items(tabs) { tab ->

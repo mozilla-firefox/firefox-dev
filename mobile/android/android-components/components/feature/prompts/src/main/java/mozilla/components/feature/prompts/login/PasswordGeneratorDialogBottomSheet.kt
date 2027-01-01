@@ -102,8 +102,8 @@ private fun StrongPasswordBottomSheetTitle(colors: PasswordGeneratorDialogColors
 
 @Composable
 private fun StrongPasswordBottomSheetDescription(
-    modifier: Modifier = Modifier,
     colors: PasswordGeneratorDialogColors,
+    modifier: Modifier = Modifier,
 ) {
     Text(
         modifier =
@@ -126,9 +126,9 @@ private fun StrongPasswordBottomSheetDescription(
 
 @Composable
 private fun StrongPasswordBottomSheetPasswordBox(
-    modifier: Modifier = Modifier,
     generatedPassword: String,
     colors: PasswordGeneratorDialogColors,
+    modifier: Modifier = Modifier,
 ) {
     Box(
         modifier =
@@ -182,9 +182,10 @@ private fun StrongPasswordBottomSheetButtons(
         FilledButton(
             text = stringResource(id = R.string.mozac_feature_prompts_suggest_strong_password_use_password),
             containerColor = colors.confirmButton,
-        ) {
-            onUsePassword()
-        }
+            onClick = {
+                onUsePassword()
+            },
+        )
     }
 }
 

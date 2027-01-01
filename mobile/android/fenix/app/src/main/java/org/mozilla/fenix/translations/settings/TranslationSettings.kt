@@ -85,12 +85,13 @@ fun TranslationSettings(
                     enabled = state.translationsEnabled,
                     maxLabelLines = Int.MAX_VALUE,
                     showSwitchAfter = true,
-                ) { checked ->
-                    item.onStateChange.invoke(
-                        item.type,
-                        checked,
-                    )
-                }
+                    onClick = { checked ->
+                        item.onStateChange.invoke(
+                            item.type,
+                            checked,
+                        )
+                    },
+                )
             }
 
             if (pageSettingsError != null) {

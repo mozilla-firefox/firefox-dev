@@ -41,11 +41,11 @@ import mozilla.components.ui.icons.R as iconsR
  *
  * @param icon A [Drawable] to use as icon for this button.
  * @param contentDescription A [String] to use as content description for this button.
+ * @param onInteraction Callback for handling [BrowserToolbarEvent]s on user interactions.
  * @param state The current [State] of the action button.
  * @param highlighted Whether or not to highlight this button.
  * @param onClick [BrowserToolbarInteraction] describing how to handle this button being clicked.
  * @param onLongClick Optional [BrowserToolbarInteraction] describing how to handle this button being long clicked.
- * @param onInteraction Callback for handling [BrowserToolbarEvent]s on user interactions.
  * @param testTag Optional test tag for this button.
  */
 @Composable
@@ -53,11 +53,11 @@ import mozilla.components.ui.icons.R as iconsR
 internal fun ActionButton(
     icon: Drawable,
     contentDescription: String,
+    onInteraction: (BrowserToolbarEvent) -> Unit,
     state: State = State.DEFAULT,
     highlighted: Boolean = false,
     onClick: BrowserToolbarInteraction? = null,
     onLongClick: BrowserToolbarInteraction? = null,
-    onInteraction: (BrowserToolbarEvent) -> Unit,
     testTag: String? = null,
 ) {
     val shouldReactToLongClicks =

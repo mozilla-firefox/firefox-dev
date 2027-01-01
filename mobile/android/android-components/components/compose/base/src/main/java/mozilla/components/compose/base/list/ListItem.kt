@@ -243,6 +243,7 @@ fun FaviconListItem(
  * [IconButton], [Icon], or Composable at the end.
  *
  * @param label The label in the list item.
+ * @param beforeIconPainter [Painter] used to display an [Icon] before the list item.
  * @param modifier [Modifier] to be applied to the layout.
  * @param labelModifier [Modifier] to be applied to the label.
  * @param colors [ListItemColors] to be applied to the list item.
@@ -256,7 +257,6 @@ fun FaviconListItem(
  * @param beforeIconTint [Color] used to tint the icon. Note: Color.Unspecified is used when you wish to preserve the
  *   original colors of the icon. This color should NOT be combined with ListItemColors because ListItemDefaults will
  *   not allow you to specify Color.Unspecified.
- * @param beforeIconPainter [Painter] used to display an [Icon] before the list item.
  * @param beforeIconDescription Content description of the icon.
  * @param isBeforeIconHighlighted Whether or not the item should be highlighted with a notification icon.
  * @param showDivider Whether or not to display a vertical divider line before the [IconButton] at the end.
@@ -273,6 +273,7 @@ fun FaviconListItem(
 @Composable
 fun IconListItem(
     label: String,
+    beforeIconPainter: Painter,
     modifier: Modifier = Modifier,
     labelModifier: Modifier = Modifier,
     colors: ListItemColors = ListItemDefaults.colors(),
@@ -284,7 +285,6 @@ fun IconListItem(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     beforeIconTint: Color = ListItemDefaults.colors().leadingContentColor,
-    beforeIconPainter: Painter,
     beforeIconDescription: String? = null,
     isBeforeIconHighlighted: Boolean = false,
     showDivider: Boolean = false,
@@ -421,25 +421,25 @@ private fun TrailingIcon(
  *
  * @param label The label in the list item.
  * @param selected [Boolean] That indicates whether the [RadioButton] is currently selected.
+ * @param onClick Called when the user clicks on the item.
  * @param modifier [Modifier] to be applied to the layout.
  * @param maxLabelLines An optional maximum number of lines for the label text to span.
  * @param description An optional description text below the label.
  * @param maxDescriptionLines An optional maximum number of lines for the description text to span.
  * @param enabled Controls the enabled state of the list item. When `false`, the list item will not be clickable.
  * @param showButtonAfter [Boolean] That indicates whether the [RadioButton] is after the [ListItem].
- * @param onClick Called when the user clicks on the item.
  */
 @Composable
 fun RadioButtonListItem(
     label: String,
     selected: Boolean,
+    onClick: (() -> Unit),
     modifier: Modifier = Modifier,
     maxLabelLines: Int = 1,
     description: String? = null,
     maxDescriptionLines: Int = 1,
     enabled: Boolean = true,
     showButtonAfter: Boolean = false,
-    onClick: (() -> Unit),
 ) {
     val radioButton: @Composable RowScope.() -> Unit = {
         RadioButton(
@@ -477,6 +477,7 @@ fun RadioButtonListItem(
  *
  * @param label The label in the list item.
  * @param checked [Boolean] That indicates whether the [Switch] is currently checked.
+ * @param onClick Called when the user clicks the [Switch].
  * @param modifier [Modifier] to be applied to the layout.
  * @param maxLabelLines An optional maximum number of lines for the label text to span.
  * @param description An optional description text below the label.
@@ -484,12 +485,12 @@ fun RadioButtonListItem(
  * @param enabled Controls the enabled state of the list item. When `false`, the list item will not be clickable.
  * @param showSwitchAfter [Boolean] That indicates whether the [Switch] is after the [ListItem].
  * @param belowListItemContent Optional composable rendered below the description text.
- * @param onClick Called when the user clicks the [Switch].
  */
 @Composable
 fun SwitchListItem(
     label: String,
     checked: Boolean,
+    onClick: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     maxLabelLines: Int = 1,
     description: String? = null,
@@ -497,7 +498,6 @@ fun SwitchListItem(
     enabled: Boolean = true,
     showSwitchAfter: Boolean = false,
     belowListItemContent: @Composable ColumnScope.() -> Unit = {},
-    onClick: (Boolean) -> Unit,
 ) {
     val switch: @Composable RowScope.() -> Unit = {
         Switch(
@@ -609,6 +609,7 @@ fun SelectableFaviconListItem(
  *
  * @param label The label in the list item.
  * @param isSelected The selected state of the item.
+ * @param beforeIconPainter [Painter] used to display an [Icon] before the list item.
  * @param modifier [Modifier] to be applied to the layout.
  * @param labelModifier [Modifier] to be applied to the label layout.
  * @param colors [ListItemColors] to be applied to the list item.
@@ -621,7 +622,6 @@ fun SelectableFaviconListItem(
  * @param beforeIconTint [Color] used to tint the icon. Note: Color.Unspecified is used when you wish to preserve the
  *   original colors of the icon. This color should NOT be combined with ListItemColors because ListItemDefaults will
  *   not allow you to specify Color.Unspecified.
- * @param beforeIconPainter [Painter] used to display an [Icon] before the list item.
  * @param beforeIconDescription Content description of the icon.
  * @param showDivider Whether or not to display a vertical divider line before the [IconButton] at the end.
  * @param afterIconTint [Color] used to tint the icon. Note: Color.Unspecified is used when you wish to preserve the
@@ -637,6 +637,7 @@ fun SelectableFaviconListItem(
 fun SelectableIconListItem(
     label: String,
     isSelected: Boolean,
+    beforeIconPainter: Painter,
     modifier: Modifier = Modifier,
     labelModifier: Modifier = modifier,
     colors: ListItemColors = ListItemDefaults.colors(),
@@ -647,7 +648,6 @@ fun SelectableIconListItem(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     beforeIconTint: Color = ListItemDefaults.colors().leadingContentColor,
-    beforeIconPainter: Painter,
     beforeIconDescription: String? = null,
     showDivider: Boolean = false,
     afterIconTint: Color = ListItemDefaults.colors().trailingContentColor,
@@ -731,11 +731,11 @@ private fun RowScope.SelectableListItemAfterIcon(
  * @param description The description text below the label.
  * @param icon The icon resource to be displayed at the beginning of the list item.
  * @param isSelected The selected state of the item.
+ * @param afterListItemAction Composable for adding UI to the end of the list item.
  * @param modifier [Modifier] to be applied to the composable.
  * @param descriptionTextColor [Color] to be applied to the description.
  * @param iconTint Tint to be applied to [icon].
  * @param labelOverflow How visual overflow should be handled for the label.
- * @param afterListItemAction Composable for adding UI to the end of the list item.
  * @param belowListItemContent Composable for adding UI to the bottom of the list item content.
  * @param showSelectableItemAfter [Boolean] That indicates whether the [Icon] is after the [ListItem].
  */
@@ -745,11 +745,11 @@ fun SelectableListItem(
     description: String,
     @DrawableRes icon: Int,
     isSelected: Boolean,
+    afterListItemAction: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
     descriptionTextColor: Color = ListItemDefaults.colors().supportingContentColor,
     iconTint: Color = ListItemDefaults.colors().leadingContentColor,
     labelOverflow: TextOverflow = TextOverflow.Ellipsis,
-    afterListItemAction: @Composable RowScope.() -> Unit,
     belowListItemContent: @Composable ColumnScope.() -> Unit = {},
     showSelectableItemAfter: Boolean = false,
 ) {

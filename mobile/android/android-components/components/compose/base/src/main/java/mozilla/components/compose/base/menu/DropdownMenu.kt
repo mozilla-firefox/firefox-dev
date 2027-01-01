@@ -72,23 +72,23 @@ private val MenuMaxWidth = 280.dp
  *
  * @param menuItems the list of [MenuItem]s to display in the menu.
  * @param expanded whether or not the menu is expanded.
+ * @param onDismissRequest Invoked when the user requests to dismiss the menu, such as by tapping outside the menu's
+ *   bounds.
  * @param modifier [Modifier] to be applied to the menu.
  * @param headerText optional [Text] to be displayed as a header at the top of the menu.
  * @param offset [DpOffset] from the original anchor position of the menu.
  * @param scrollState [ScrollState] used by the menu's content for vertical scrolling.
- * @param onDismissRequest Invoked when the user requests to dismiss the menu, such as by tapping outside the menu's
- *   bounds.
  *     @param focusCheckedItemFirst Whether screen readers start on the checked item instead of the first item.
  */
 @Composable
 fun DropdownMenu(
     menuItems: List<MenuItem>,
     expanded: Boolean,
+    onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     headerText: Text? = null,
     offset: DpOffset = DpOffset(0.dp, 0.dp),
     scrollState: ScrollState = rememberScrollState(),
-    onDismissRequest: () -> Unit,
     focusCheckedItemFirst: Boolean = true,
 ) {
     MaterialDropdownMenu(
@@ -138,18 +138,18 @@ fun DropdownMenu(
  *
  * @param menuItems the list of [MenuItem]s to display in the menu.
  * @param expanded whether or not the menu is expanded.
- * @param modifier [Modifier] to be applied to the menu.
- * @param scrollState [ScrollState] used by the menu's content for vertical scrolling.
  * @param onDismissRequest Invoked when the user requests to dismiss the menu, such as by tapping outside the menu's
  *   bounds.
+ * @param modifier [Modifier] to be applied to the menu.
+ * @param scrollState [ScrollState] used by the menu's content for vertical scrolling.
  */
 @Composable
 fun ExposedDropdownMenuBoxScope.AnchoredDropdownMenu(
     menuItems: List<MenuItem>,
     expanded: Boolean,
+    onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     scrollState: ScrollState = rememberScrollState(),
-    onDismissRequest: () -> Unit,
 ) {
     ExposedDropdownMenu(
         expanded = expanded,
@@ -365,8 +365,8 @@ private fun FlexibleDropdownMenuItem(
 @Composable
 private fun MenuItemText(
     text: Text,
-    supportingText: Text? = null,
     supportingTextColor: Color,
+    supportingText: Text? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
@@ -498,9 +498,10 @@ private fun DropdownMenuPreview(@PreviewParameter(PreviewThemeProvider::class) t
                     FilledButton(
                         text = text,
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        expanded = true
-                    }
+                        onClick = {
+                            expanded = true
+                        },
+                    )
                     DropdownMenu(
                         menuItems = it.menuItems,
                         expanded = expanded,

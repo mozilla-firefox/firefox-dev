@@ -137,8 +137,8 @@ private fun IconSizeHeader(size: Int) {
 private fun IconCategoryRow(
     title: String,
     @DrawableRes icons: List<Int>,
-    tint: Color = Color.Unspecified,
     onIconClick: (Int) -> Unit,
+    tint: Color = Color.Unspecified,
 ) {
     Row(
         modifier =

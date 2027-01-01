@@ -129,10 +129,13 @@ class BrowserToolbarComposable(
                     onDispose { toolbarController.stop() }
                 }
 
-                BackInvokedHandler(isSearching) {
-                    appStore.dispatch(SearchEnded)
-                    browserStore.dispatch(AwesomeBarAction.EngagementFinished(abandoned = true))
-                }
+                BackInvokedHandler(
+                    enabled = isSearching,
+                    onBack = {
+                        appStore.dispatch(SearchEnded)
+                        browserStore.dispatch(AwesomeBarAction.EngagementFinished(abandoned = true))
+                    },
+                )
 
                 FirefoxTheme {
                     val materialColors = MaterialTheme.colorScheme

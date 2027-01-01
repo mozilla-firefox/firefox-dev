@@ -233,19 +233,20 @@ private fun SnackbarHostPreview() {
                     FilledButton(
                         text = "Show snackbar",
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        scope.launch {
-                            snackbarHostState.displaySnackbar(
-                                visuals =
-                                    SnackbarVisuals(
-                                        message = "Snackbar",
-                                        subMessage = "SubMessage",
-                                        actionLabel = "click me",
-                                    ),
-                                onActionPerformed = { snackbarClicks++ },
-                            )
-                        }
-                    }
+                        onClick = {
+                            scope.launch {
+                                snackbarHostState.displaySnackbar(
+                                    visuals =
+                                        SnackbarVisuals(
+                                            message = "Snackbar",
+                                            subMessage = "SubMessage",
+                                            actionLabel = "click me",
+                                        ),
+                                    onActionPerformed = { snackbarClicks++ },
+                                )
+                            }
+                        },
+                    )
 
                     Spacer(modifier = Modifier.height(FirefoxTheme.layout.space.static200))
 

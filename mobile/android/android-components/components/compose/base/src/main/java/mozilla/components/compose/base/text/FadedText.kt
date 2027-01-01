@@ -38,18 +38,18 @@ import mozilla.components.compose.base.modifier.thenConditional
  * A [Text] Composable that will have a horizontal fade and truncate the string.
  *
  * @param text The [String] for the [Text].
+ * @param fadeLength The [Dp] length of how much of the view to fade.
  * @param modifier The [Modifier] for the [Text].
  * @param style The [TextStyle] for the [Text].
  * @param truncationDirection The [TruncationDirection] that represents which side the truncation and fade are on.
- * @param fadeLength The [Dp] length of how much of the view to fade.
  */
 @Composable
 fun FadedText(
     text: String,
+    fadeLength: Dp,
     modifier: Modifier = Modifier,
     style: TextStyle = TextStyle.Default,
     truncationDirection: TruncationDirection = TruncationDirection.START,
-    fadeLength: Dp,
 ) {
     Text(
         text = text,

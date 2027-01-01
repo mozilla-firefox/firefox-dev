@@ -148,9 +148,9 @@ object AcornTheme {
  */
 @Composable
 private fun ProvideAcornTokens(
-    windowSize: AcornWindowSize = AcornWindowSize.getWindowSize(),
     colors: AcornColors,
     gradients: AcornGradientScheme,
+    windowSize: AcornWindowSize = AcornWindowSize.getWindowSize(),
     content: @Composable () -> Unit,
 ) {
     val layout =

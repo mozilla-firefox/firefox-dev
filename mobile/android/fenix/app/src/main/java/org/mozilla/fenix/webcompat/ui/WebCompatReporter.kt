@@ -463,9 +463,10 @@ private fun ActionButtonsSection(
                         testTagsAsResourceId = true
                         testTag = BROKEN_SITE_REPORTER_SEND_BUTTON
                     },
-            ) {
-                onSendClick()
-            }
+                onClick = {
+                    onSendClick()
+                },
+            )
         }
     }
 }

@@ -34,6 +34,7 @@ import mozilla.components.support.base.log.logger.Logger
  * @param gravity [ToolbarGravity] for where the toolbar is being placed on the screen.
  * @param progressBarConfig [ProgressBarConfig] configuration for the progress bar. If `null` a progress bar will not be
  *   displayed.
+ * @param onInteraction Callback for handling [BrowserToolbarEvent]s on user interactions.
  * @param backgroundColor Color of the background.
  * @param outlineColor Color of the divider.
  * @param browserActionsColor Optional `onSurface` color override applied only to the browser actions (outside the URL
@@ -51,7 +52,6 @@ import mozilla.components.support.base.log.logger.Logger
  * @param browserActionsEnd List of browser [Action]s to be displayed at the end of the toolbar, outside of the URL
  *   bounding box. These should be actions relevant to the browser as a whole. See
  *   [MDN docs](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/browserAction).
- * @param onInteraction Callback for handling [BrowserToolbarEvent]s on user interactions.
  * @param showDivider Whether to show the divider on the edge of the toolbar facing the webpage.
  */
 @Composable
@@ -60,6 +60,7 @@ fun BrowserDisplayToolbar(
     pageOrigin: PageOrigin,
     gravity: ToolbarGravity,
     progressBarConfig: ProgressBarConfig?,
+    onInteraction: (BrowserToolbarEvent) -> Unit,
     backgroundColor: Color = MaterialTheme.colorScheme.surface,
     outlineColor: Color = DividerDefaults.color,
     browserActionsColor: Color? = null,
@@ -67,7 +68,6 @@ fun BrowserDisplayToolbar(
     pageActionsStart: List<Action> = emptyList(),
     pageActionsEnd: List<Action> = emptyList(),
     browserActionsEnd: List<Action> = emptyList(),
-    onInteraction: (BrowserToolbarEvent) -> Unit,
     useMinimalBottomToolbarWhenEnteringText: Boolean = false,
     showDivider: Boolean = true,
 ) {

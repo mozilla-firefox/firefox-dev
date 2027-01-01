@@ -132,9 +132,10 @@ private fun TabStripTabCounterButtonPreview() {
                 FilledButton(
                     text = "Toggle privacy badge",
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    privacyBadgeVisible = !privacyBadgeVisible
-                }
+                    onClick = {
+                        privacyBadgeVisible = !privacyBadgeVisible
+                    },
+                )
             }
         }
     }

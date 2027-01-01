@@ -256,9 +256,12 @@ private fun BookmarksList(store: BookmarksStore) {
         }
     }
 
-    BackInvokedHandler(state.isSearching) {
-        store.dispatch(SearchAction.SearchDismissed)
-    }
+    BackInvokedHandler(
+        enabled = state.isSearching,
+        onBack = {
+            store.dispatch(SearchAction.SearchDismissed)
+        },
+    )
 
     WarnDialog(store = store)
 
@@ -1474,7 +1477,7 @@ private fun ClearableTextField(
         modifier = modifier.onFocusChanged { isFocused = it.isFocused },
         trailingIcon = {
             if (isFocused && value.isNotEmpty()) {
-                CrossTextFieldButton { onValueChange("") }
+                CrossTextFieldButton(onTrailingIconClick = { onValueChange("") })
             }
         },
     )

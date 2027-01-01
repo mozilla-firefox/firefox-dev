@@ -72,14 +72,14 @@ data class PasswordGeneratorPromptColors(
  * The password generator prompt
  *
  * @param onGeneratedPasswordPromptClick A callback invoked when the user clicks on the prompt.
- * @param modifier The [Modifier] used for this view.
  * @param colors The [PasswordGeneratorPromptColors] used for this view.
+ * @param modifier The [Modifier] used for this view.
  */
 @Composable
 fun PasswordGeneratorPrompt(
     onGeneratedPasswordPromptClick: () -> Unit,
-    modifier: Modifier = Modifier,
     colors: PasswordGeneratorPromptColors,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =

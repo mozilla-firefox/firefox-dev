@@ -71,8 +71,8 @@ private fun OffDeviceSummarizationConsentContent(
 
 @Composable
 private fun OffDeviceSummarizationDescription(
-    modifier: Modifier = Modifier,
     onClickLearnMore: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val productName = LocalProductName.current.value
 
@@ -129,9 +129,9 @@ private fun AnnotatedBodyText(
 
 @Composable
 private fun OffDeviceSummarizationButtons(
-    modifier: Modifier = Modifier,
     onClickAllow: () -> Unit,
     onClickCancel: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         FilledButton(

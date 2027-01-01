@@ -43,14 +43,14 @@ private const val CURRENT_TAB_DETAILS_MIN_HEIGHT = 72
  * An awesome bar displaying suggestions from the list of provided [AwesomeBar.SuggestionProvider]s.
  *
  * @param text The text entered by the user and for which the AwesomeBar should show suggestions for.
- * @param currentTabData The current tab details to be displayed in the AwesomeBar.
- * @param colors The color scheme the AwesomeBar will use for the UI.
  * @param providers The list of suggestion providers to query whenever the [text] changes.
- * @param hiddenSuggestions The list of suggestions that should not be shown to users.
- * @param orientation Whether the AwesomeBar is oriented to the top or the bottom of the screen.
  * @param onSuggestionClicked Gets invoked whenever the user clicks on a suggestion in the AwesomeBar.
  * @param onAutoComplete Gets invoked when the user clicks on the "autocomplete" icon of a suggestion.
  * @param onRemoveClicked Gets invoked when the user clicks on the "remove" icon of a suggestion.
+ * @param currentTabData The current tab details to be displayed in the AwesomeBar.
+ * @param colors The color scheme the AwesomeBar will use for the UI.
+ * @param hiddenSuggestions The list of suggestions that should not be shown to users.
+ * @param orientation Whether the AwesomeBar is oriented to the top or the bottom of the screen.
  * @param onCurrentSiteDetailsInteraction Invoked when the user interacts with any of the shown buttons.
  * @param onVisibilityStateUpdated Gets invoked when the list of currently displayed suggestions changes.
  * @param onScroll Gets invoked at the beginning of the user performing a scroll gesture.
@@ -58,14 +58,14 @@ private const val CURRENT_TAB_DETAILS_MIN_HEIGHT = 72
 @Composable
 fun AwesomeBar(
     text: String,
-    currentTabData: CurrentTabData? = null,
-    colors: AwesomeBarColors = AwesomeBarDefaults.colors(),
     providers: List<AwesomeBar.SuggestionProvider>,
-    hiddenSuggestions: Set<GroupedSuggestion> = emptySet(),
-    orientation: AwesomeBarOrientation = AwesomeBarOrientation.TOP,
     onSuggestionClicked: (AwesomeBar.SuggestionItem) -> Unit,
     onAutoComplete: (AwesomeBar.Suggestion) -> Unit,
     onRemoveClicked: (GroupedSuggestion) -> Unit,
+    currentTabData: CurrentTabData? = null,
+    colors: AwesomeBarColors = AwesomeBarDefaults.colors(),
+    hiddenSuggestions: Set<GroupedSuggestion> = emptySet(),
+    orientation: AwesomeBarOrientation = AwesomeBarOrientation.TOP,
     onCurrentSiteDetailsInteraction: (CurrentTabDetailsInteractions) -> Unit = {},
     onVisibilityStateUpdated: (AwesomeBar.VisibilityState) -> Unit = {},
     onScroll: () -> Unit = {},
@@ -105,15 +105,15 @@ fun AwesomeBar(
  * An awesome bar displaying suggestions in groups from the list of provided [AwesomeBar.SuggestionProviderGroup]s.
  *
  * @param text The text entered by the user and for which the AwesomeBar should show suggestions for.
- * @param currentTabData The current tab details to be displayed in the AwesomeBar.
- * @param colors The color scheme the AwesomeBar will use for the UI.
  * @param groups The list of groups of suggestion providers to query whenever the [text] changes.
- * @param hiddenSuggestions The list of suggestions that should not be shown to users.
- * @param orientation Whether the AwesomeBar is oriented to the top or the bottom of the screen.
  * @param onSuggestionClicked Gets invoked whenever the user clicks on a suggestion in the AwesomeBar.
  * @param onAutoComplete Gets invoked when the user clicks on the "autocomplete" icon of a suggestion.
  * @param onRemoveClicked Gets invoked when the user clicks on the "remove" icon of a suggestion.
  * @param onCurrentSiteDetailsInteraction Invoked when the user interacts with any of the shown buttons.
+ * @param currentTabData The current tab details to be displayed in the AwesomeBar.
+ * @param colors The color scheme the AwesomeBar will use for the UI.
+ * @param hiddenSuggestions The list of suggestions that should not be shown to users.
+ * @param orientation Whether the AwesomeBar is oriented to the top or the bottom of the screen.
  * @param onVisibilityStateUpdated Gets invoked when the list of currently displayed suggestions changes.
  * @param onScroll Gets invoked at the beginning of the user performing a scroll gesture.
  */
@@ -121,15 +121,15 @@ fun AwesomeBar(
 @Suppress("LongMethod", "CognitiveComplexMethod")
 fun AwesomeBar(
     text: String,
-    currentTabData: CurrentTabData? = null,
-    colors: AwesomeBarColors = AwesomeBarDefaults.colors(),
     groups: List<AwesomeBar.SuggestionProviderGroup>,
-    hiddenSuggestions: Set<GroupedSuggestion> = emptySet(),
-    orientation: AwesomeBarOrientation = AwesomeBarOrientation.TOP,
     onSuggestionClicked: (AwesomeBar.SuggestionProviderGroup, AwesomeBar.SuggestionItem) -> Unit,
     onAutoComplete: (AwesomeBar.SuggestionProviderGroup, AwesomeBar.Suggestion) -> Unit,
     onRemoveClicked: (AwesomeBar.SuggestionProviderGroup, AwesomeBar.Suggestion) -> Unit,
     onCurrentSiteDetailsInteraction: (CurrentTabDetailsInteractions) -> Unit,
+    currentTabData: CurrentTabData? = null,
+    colors: AwesomeBarColors = AwesomeBarDefaults.colors(),
+    hiddenSuggestions: Set<GroupedSuggestion> = emptySet(),
+    orientation: AwesomeBarOrientation = AwesomeBarOrientation.TOP,
     onVisibilityStateUpdated: (AwesomeBar.VisibilityState) -> Unit = {},
     onScroll: () -> Unit = {},
     profiler: Profiler? = null,

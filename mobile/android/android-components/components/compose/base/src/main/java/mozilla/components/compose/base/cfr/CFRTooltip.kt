@@ -230,11 +230,11 @@ fun CFRScope.CFR(
 
 @Composable
 private fun CFRContentLayout(
-    modifier: Modifier = Modifier,
-    title: (@Composable () -> Unit)? = null,
     showDismissButton: Boolean,
     onDismiss: () -> Unit,
     colors: CfrColors,
+    modifier: Modifier = Modifier,
+    title: (@Composable () -> Unit)? = null,
     text: @Composable () -> Unit,
 ) {
     Row(modifier) {
@@ -635,11 +635,11 @@ private fun CFRWithTitlePreview(@PreviewParameter(PreviewThemeProvider::class) t
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun SampleButtonWithCFR(
+    buttonText: String,
     scope: CoroutineScope = rememberCoroutineScope(),
     state: CFRState = rememberCFRState(),
     direction: IndicatorDirection = IndicatorDirection.UP,
     showDismissButton: Boolean = true,
-    buttonText: String,
 ) {
     CFRTooltip(
         positionProvider = rememberCFRPositionProvider(direction),

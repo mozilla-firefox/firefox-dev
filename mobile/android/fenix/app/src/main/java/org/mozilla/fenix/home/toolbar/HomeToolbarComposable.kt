@@ -110,14 +110,17 @@ internal class HomeToolbarComposable(
         // the default color so they stay legible on the address bar background.
         val wallpaperTextColor = WallpaperTheme.onWallpaper.takeIf { !isPrivateMode }
 
-        BackInvokedHandler(isSearching) {
-            val sourceTabId = appStore.state.searchState.sourceTabId
-            if (sourceTabId != null) {
-                navController.navigate(R.id.browserFragment)
-            }
-            appStore.dispatch(SearchEnded)
-            browserStore.dispatch(AwesomeBarAction.EngagementFinished(abandoned = true))
-        }
+        BackInvokedHandler(
+            enabled = isSearching,
+            onBack = {
+                val sourceTabId = appStore.state.searchState.sourceTabId
+                if (sourceTabId != null) {
+                    navController.navigate(R.id.browserFragment)
+                }
+                appStore.dispatch(SearchEnded)
+                browserStore.dispatch(AwesomeBarAction.EngagementFinished(abandoned = true))
+            },
+        )
 
         FirefoxTheme {
             MaterialTheme(colorScheme = toolbarColors(isSearching = isSearchActive)) {

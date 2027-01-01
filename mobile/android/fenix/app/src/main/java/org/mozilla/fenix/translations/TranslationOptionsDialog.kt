@@ -154,12 +154,13 @@ private fun TranslationOptions(translationSwitchItem: TranslationSwitchItem) {
         maxLabelLines = Int.MAX_VALUE,
         enabled = translationSwitchItem.isEnabled,
         showSwitchAfter = true,
-    ) { checked ->
-        translationSwitchItem.onStateChange.invoke(
-            translationSwitchItem.type,
-            checked,
-        )
-    }
+        onClick = { checked ->
+            translationSwitchItem.onStateChange.invoke(
+                translationSwitchItem.type,
+                checked,
+            )
+        },
+    )
 
     if (translationSwitchItem.type.hasDivider) {
         HorizontalDivider(

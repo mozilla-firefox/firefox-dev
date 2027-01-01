@@ -64,14 +64,14 @@ internal const val WINDOW_FOCUS_TIMEOUT_MILLIS = 10_000L
  * animation starts once the window has focus, or after [WINDOW_FOCUS_TIMEOUT_MILLIS] without it.
  *
  * @param icon The main icon to display.
- * @param overlayIcon A smaller optional icon overlaid at the bottom-end of [icon].
  * @param text The label text shown initially beside the icon.
  * @param contentDescription Accessibility content description for the button.
+ * @param onClick Interaction dispatched when the button is tapped.
+ * @param onInteraction Callback for dispatching [BrowserToolbarEvent]s to the store.
+ * @param overlayIcon A smaller optional icon overlaid at the bottom-end of [icon].
  * @param delayMillis How long the pill stays expanded before collapsing, in milliseconds.
  * @param animated Whether to animate the expanding and collapsing or present in 'post-animation' state.
  * @param highlighted Whether a highlight badge should be drawn on top of [icon].
- * @param onClick Interaction dispatched when the button is tapped.
- * @param onInteraction Callback for dispatching [BrowserToolbarEvent]s to the store.
  * @param testTag Optional test tag for this button.
  * @param onAnimationShown Optional [BrowserToolbarEvent] dispatched via [onInteraction] once the label is fully
  *   visible.
@@ -82,14 +82,14 @@ internal const val WINDOW_FOCUS_TIMEOUT_MILLIS = 10_000L
 @Composable
 internal fun AnimatedPillButton(
     icon: Drawable,
-    overlayIcon: Drawable? = null,
     text: String,
     contentDescription: String,
+    onClick: BrowserToolbarInteraction,
+    onInteraction: (BrowserToolbarEvent) -> Unit,
+    overlayIcon: Drawable? = null,
     delayMillis: Long = ANIMATION_DELAY_MILLIS,
     animated: Boolean = true,
     highlighted: Boolean = false,
-    onClick: BrowserToolbarInteraction,
-    onInteraction: (BrowserToolbarEvent) -> Unit,
     testTag: String? = null,
     onAnimationShown: BrowserToolbarEvent? = null,
     onAnimationFinished: BrowserToolbarEvent? = null,
@@ -181,18 +181,18 @@ private fun Modifier.expandingWidth(expansion: () -> Float) = layout { measurabl
  *
  * @param painter The main icon.
  * @param overlayPainter The optional overlay icon layered at the bottom-end corner.
+ * @param overlayBackground Returns the solid fill drawn behind [overlayPainter] to occlude the base icon.
  * @param tint Tint applied to [painter].
  * @param overlayTint Tint applied to [overlayPainter].
- * @param overlayBackground Returns the solid fill drawn behind [overlayPainter] to occlude the base icon.
  * @param isHighlighted Whether to render a highlight badge.
  */
 @Composable
 private fun LayeredIcon(
     painter: Painter,
     overlayPainter: Painter?,
+    overlayBackground: () -> Color,
     tint: Color = MaterialTheme.colorScheme.onSurface,
     overlayTint: Color = MaterialTheme.colorScheme.tertiary,
-    overlayBackground: () -> Color,
     isHighlighted: Boolean = false,
 ) {
     Box {

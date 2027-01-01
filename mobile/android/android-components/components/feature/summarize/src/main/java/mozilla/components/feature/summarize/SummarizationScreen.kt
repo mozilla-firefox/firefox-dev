@@ -109,9 +109,9 @@ internal val LocalProductName = compositionLocalOf { ProductName("Firefox Debug"
 
 @Composable
 private fun SummarizationScreen(
-    modifier: Modifier = Modifier,
     store: SummarizationStore,
     errorCodeFor: (Throwable) -> Int,
+    modifier: Modifier = Modifier,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
 

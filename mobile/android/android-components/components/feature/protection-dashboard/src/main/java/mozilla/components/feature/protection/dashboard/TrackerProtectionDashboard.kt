@@ -56,9 +56,9 @@ import mozilla.components.feature.protection.dashboard.facts.emitTrackerCategory
 /**
  * Composable for the Tracker Protection Dashboard.
  *
- * @param modifier Modifier to be applied to the dashboard.
  * @param totalTrackersBlocked Total number of trackers blocked in the last 30 days.
  * @param sitesCount Number of sites the trackers were blocked on.
+ * @param modifier Modifier to be applied to the dashboard.
  * @param dataSavedMB Approximate data saved in megabytes, or null if not available.
  * @param trackersBlocked Breakdown of trackers blocked by their category, rendered in the order provided.
  * @param totalTrackersBlockedAllTime All-time total number of trackers blocked, shown below the header title when
@@ -69,9 +69,9 @@ import mozilla.components.feature.protection.dashboard.facts.emitTrackerCategory
  */
 @Composable
 fun TrackerProtectionDashboard(
-    modifier: Modifier = Modifier,
     totalTrackersBlocked: Int,
     sitesCount: Int,
+    modifier: Modifier = Modifier,
     dataSavedMB: Int? = null,
     trackersBlocked: List<TrackersBlockedCategory> = emptyList(),
     totalTrackersBlockedAllTime: Int = 0,

@@ -90,9 +90,10 @@ fun MicrosurveyRequestPrompt(
                     FilledButton(
                         text = stringResource(id = R.string.micro_survey_continue_button_label),
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        onStartSurveyClicked()
-                    }
+                        onClick = {
+                            onStartSurveyClicked()
+                        },
+                    )
                 }
             }
         }

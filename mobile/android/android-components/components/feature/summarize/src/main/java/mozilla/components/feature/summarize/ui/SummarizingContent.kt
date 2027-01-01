@@ -57,9 +57,9 @@ import mozilla.components.ui.icons.R as iconsR
  */
 @Composable
 internal fun SummarizingContent(
+    useGradientColors: Boolean,
     modifier: Modifier = Modifier,
     title: String = stringResource(R.string.mozac_feature_summarize_loading_title),
-    useGradientColors: Boolean,
 ) {
     val contentColor =
         if (!useGradientColors || isSystemInDarkTheme()) {

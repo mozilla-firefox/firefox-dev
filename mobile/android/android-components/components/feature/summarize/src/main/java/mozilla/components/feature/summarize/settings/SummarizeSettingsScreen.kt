@@ -152,8 +152,8 @@ private fun SwitchRow(
     label: String,
     description: String,
     checked: Boolean,
-    enabled: Boolean = true,
     onToggle: () -> Unit,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier =

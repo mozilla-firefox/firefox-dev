@@ -58,8 +58,8 @@ import kotlinx.coroutines.launch
  * @param ignoredItems Set of keys for items that cannot be dragged and that other items cannot be moved next to or
  *   dropped onto.
  * @param liveReorderEnabled Whether reordering should happen 'live' while a drag is active.
- * @param onLongPress Callback to be invoked when long pressing an item.
  * @param itemInteractionHandler Handler for item interactions.
+ * @param onLongPress Callback to be invoked when long pressing an item.
  * @param dragAndDropEnabled Whether the drag and drop feature is enabled for this list.
  * @param fixedItems Set of keys for items that cannot be dragged but that other items can be moved next to or dropped
  *   onto.
@@ -81,8 +81,8 @@ fun createListInteractionState(
     listState: LazyListState,
     ignoredItems: Set<Any>,
     liveReorderEnabled: Boolean,
-    onLongPress: (LazyListItemInfo) -> Unit = {},
     itemInteractionHandler: ItemInteractionHandler,
+    onLongPress: (LazyListItemInfo) -> Unit = {},
     dragAndDropEnabled: Boolean = true,
     fixedItems: Set<Any> = emptySet(),
     scrollZoneHeight: Dp? = null,

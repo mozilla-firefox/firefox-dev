@@ -58,9 +58,11 @@ fun StoriesScreen(
         )
     }
 
-    BackInvokedHandler {
-        onNavigationIconClick()
-    }
+    BackInvokedHandler(
+        onBack = {
+            onNavigationIconClick()
+        }
+    )
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 

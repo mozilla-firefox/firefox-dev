@@ -23,12 +23,12 @@ import mozilla.components.support.utils.ext.getActivityWindow
  * On lower Android versions this will default to the original [BackHandler] functionality which will still catch back
  * presses or gesture events but only when the keyboard is not open.
  *
- * @param enabled Whether this functionality should be active or not
  * @param onBack The action to invoke for back presses or back gestures.
+ * @param enabled Whether this functionality should be active or not
  * @see [BackHandler]
  */
 @Composable
-fun BackInvokedHandler(enabled: Boolean = true, onBack: () -> Unit) {
+fun BackInvokedHandler(onBack: () -> Unit, enabled: Boolean = true) {
     val currentOnBack by rememberUpdatedState(onBack)
     val currentEnabledState by rememberUpdatedState(enabled)
     val localView = LocalView.current

@@ -79,6 +79,7 @@ private fun ButtonContent(
  * Filled button.
  *
  * @param text The button text to be displayed.
+ * @param onClick Invoked when the user clicks on the button.
  * @param modifier [Modifier] to be applied to the layout.
  * @param enabled Controls the enabled state of the button. When false, this button will not be clickable.
  * @param contentColor The color to be used for the button's text and icon when enabled.
@@ -86,11 +87,11 @@ private fun ButtonContent(
  * @param icon Optional [Painter] used to display an [Icon] before the button text.
  * @param iconModifier [Modifier] to be applied to the icon.
  * @param iconTint Optional [Color] used to tint the icon. When `null` the icon is tinted using [contentColor].
- * @param onClick Invoked when the user clicks on the button.
  */
 @Composable
 fun FilledButton(
     text: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentColor: Color = ButtonDefaults.buttonColors().contentColor,
@@ -98,7 +99,6 @@ fun FilledButton(
     icon: Painter? = null,
     iconModifier: Modifier = Modifier,
     iconTint: Color = contentColor,
-    onClick: () -> Unit,
 ) {
     M3Button(
         onClick = onClick,
@@ -153,6 +153,7 @@ fun FilledButton(
  * Outlined button.
  *
  * @param text The button text to be displayed.
+ * @param onClick Invoked when the user clicks on the button.
  * @param modifier [Modifier] to be applied to the layout.
  * @param enabled Controls the enabled state of the button. When false, this button will not be clickable
  * @param contentColor The [Color] to be used for the button's text and icon when enabled.
@@ -160,11 +161,11 @@ fun FilledButton(
  * @param outlineColor The [Color] to be used for the button's outline when enabled.
  * @param icon Optional [Painter] used to display an [Icon] before the button text.
  * @param iconModifier [Modifier] to be applied to the icon.
- * @param onClick Invoked when the user clicks on the button.
  */
 @Composable
 fun OutlinedButton(
     text: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentColor: Color = MaterialTheme.colorScheme.primary,
@@ -172,7 +173,6 @@ fun OutlinedButton(
     outlineColor: Color = MaterialTheme.colorScheme.outline,
     icon: Painter? = null,
     iconModifier: Modifier = Modifier,
-    onClick: () -> Unit,
 ) {
     M3OutlinedButton(
         onClick = onClick,
@@ -194,24 +194,24 @@ fun OutlinedButton(
  * Destructive button.
  *
  * @param text The button text to be displayed.
+ * @param onClick Invoked when the user clicks on the button.
  * @param modifier [Modifier] to be applied to the layout.
  * @param enabled Controls the enabled state of the button. When false, this button will not be clickable
  * @param contentColor The color to be used for the button's text, icon, and border when enabled.
  * @param containerColor The background color of the button when enabled.
  * @param icon Optional [Painter] used to display an [Icon] before the button text.
  * @param iconModifier [Modifier] to be applied to the icon.
- * @param onClick Invoked when the user clicks on the button.
  */
 @Composable
 fun DestructiveButton(
     text: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentColor: Color = MaterialTheme.colorScheme.error,
     containerColor: Color = ButtonDefaults.outlinedButtonColors().containerColor,
     icon: Painter? = null,
     iconModifier: Modifier = Modifier,
-    onClick: () -> Unit,
 ) {
     M3OutlinedButton(
         onClick = onClick,

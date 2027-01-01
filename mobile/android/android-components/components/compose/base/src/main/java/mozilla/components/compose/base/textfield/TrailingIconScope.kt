@@ -36,8 +36,8 @@ class TrailingIconScope(rowScope: RowScope) : RowScope by rowScope {
     /** An eye [TextField] trailing icon. */
     @Composable
     fun EyeTextFieldButton(
-        contentDescription: Text? = Text.Resource(R.string.text_field_eye_trailing_icon_default_content_description),
         onTrailingIconClick: () -> Unit,
+        contentDescription: Text? = Text.Resource(R.string.text_field_eye_trailing_icon_default_content_description),
     ) =
         TrailingIconButton(
             iconId = iconsR.drawable.mozac_ic_eye_24,
@@ -48,8 +48,8 @@ class TrailingIconScope(rowScope: RowScope) : RowScope by rowScope {
     /** A cross [TextField] trailing icon. */
     @Composable
     fun CrossTextFieldButton(
-        contentDescription: Text? = Text.Resource(R.string.text_field_cross_trailing_icon_default_content_description),
         onTrailingIconClick: () -> Unit,
+        contentDescription: Text? = Text.Resource(R.string.text_field_cross_trailing_icon_default_content_description),
     ) =
         TrailingIconButton(
             iconId = iconsR.drawable.mozac_ic_cross_circle_fill_24,
@@ -88,7 +88,7 @@ private fun EyeTextFieldButtonPreview(@PreviewParameter(PreviewThemeProvider::cl
                 errorText = "",
                 modifier = Modifier.fillMaxWidth().padding(AcornTheme.layout.space.static100),
                 label = "Eye",
-                trailingIcon = { EyeTextFieldButton { isPasswordVisible = !isPasswordVisible } },
+                trailingIcon = { EyeTextFieldButton(onTrailingIconClick = { isPasswordVisible = !isPasswordVisible }) },
                 textObfuscationMode =
                     if (isPasswordVisible) {
                         TextObfuscationMode.Visible
@@ -116,7 +116,7 @@ private fun CrossTextFieldButtonPreview(@PreviewParameter(PreviewThemeProvider::
                 errorText = "",
                 modifier = Modifier.fillMaxWidth().padding(AcornTheme.layout.space.static100),
                 label = "Cross",
-                trailingIcon = { CrossTextFieldButton { textFieldInput = "" } },
+                trailingIcon = { CrossTextFieldButton(onTrailingIconClick = { textFieldInput = "" }) },
             )
         }
     }

@@ -30,19 +30,19 @@ import mozilla.components.compose.base.theme.Theme
  * Radio Button.
  *
  * @param selected [Boolean] indicating whether the radio button is selected or not.
+ * @param onClick Invoked when the radio button is clicked.
  * @param modifier [Modifier] to be applied to the radio button.
  * @param enabled [Boolean] that controls if radio button is selectable.
  * @param colors [RadioButtonColors] that will be used to resolve the color used for this radio button in different
  *   states.
- * @param onClick Invoked when the radio button is clicked.
  */
 @Composable
 fun RadioButton(
     selected: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: RadioButtonColors = RadioButtonDefaults.colors(),
-    onClick: () -> Unit,
 ) {
     M3RadioButton(
         selected = selected,

@@ -114,9 +114,10 @@ private fun GleanDebugLoggingSection(
         checked = logPingsToConsoleEnabled,
         modifier = Modifier.padding(horizontal = FirefoxTheme.layout.space.dynamic400),
         showSwitchAfter = true,
-    ) {
-        onLogPingsToConsoleToggled()
-    }
+        onClick = {
+            onLogPingsToConsoleToggled()
+        },
+    )
 }
 
 @Composable

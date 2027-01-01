@@ -96,19 +96,25 @@ private fun ListenToPageToolsContent(
                 Text(text = listenState.playbackState.describe())
                 Text(text = listenState.articleProgress.describe())
 
-                FilledButton(text = "Listen") {
-                    browserStore.state.selectedTab?.let {
-                        listenStore.dispatch(
-                            ListenAction.User.Session.ListenRequested(tabId = it.id, url = it.content.url)
-                        )
-                    }
-                }
+                FilledButton(
+                    text = "Listen",
+                    onClick = {
+                        browserStore.state.selectedTab?.let {
+                            listenStore.dispatch(
+                                ListenAction.User.Session.ListenRequested(tabId = it.id, url = it.content.url)
+                            )
+                        }
+                    },
+                )
 
-                FilledButton(text = "Cause extraction to fail for tab") {
-                    browserStore.state.selectedTab?.let { debugController.failExtractionFor(it.id) }
-                }
+                FilledButton(
+                    text = "Cause extraction to fail for tab",
+                    onClick = {
+                        browserStore.state.selectedTab?.let { debugController.failExtractionFor(it.id) }
+                    },
+                )
 
-                FilledButton(text = "Timeline log") { onChangeLogVisibility(true) }
+                FilledButton(text = "Timeline log", onClick = { onChangeLogVisibility(true) })
             }
         }
     }

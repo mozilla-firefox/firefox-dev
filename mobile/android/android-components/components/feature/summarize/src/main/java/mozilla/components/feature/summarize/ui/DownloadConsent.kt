@@ -45,10 +45,10 @@ internal fun DownloadConsent(
 
 @Composable
 private fun DownloadConsentContent(
-    modifier: Modifier = Modifier,
     onClickLearnMore: () -> Unit,
     onClickAllow: () -> Unit,
     onClickCancel: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
         DownloadConsentDescription(
@@ -68,8 +68,8 @@ private fun DownloadConsentContent(
 
 @Composable
 private fun DownloadConsentDescription(
-    modifier: Modifier = Modifier,
     onClickLearnMore: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val productName = LocalProductName.current.value
 
@@ -98,9 +98,9 @@ private fun DownloadConsentDescription(
 
 @Composable
 private fun DownloadConsentButtons(
-    modifier: Modifier = Modifier,
     onClickAllow: () -> Unit,
     onClickCancel: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         FilledButton(
