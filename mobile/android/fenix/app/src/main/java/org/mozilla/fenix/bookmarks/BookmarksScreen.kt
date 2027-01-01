@@ -569,10 +569,6 @@ private fun BookmarksSearchTopBar(
         modifier = Modifier.focusRequester(focusRequester).testTag(ADDRESSBAR_SEARCH_BOX),
         query = searchQuery,
         onQueryChange = { dispatcher.invoke(SearchAction.SearchQueryChanged(it)) },
-        onSearch = {
-            focusManager.clearFocus()
-            keyboardController?.hide()
-        },
         expanded = searchBarExpanded,
         onExpandedChange = onExpandedChange,
         placeholder = {

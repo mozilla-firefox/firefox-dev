@@ -42,6 +42,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -72,12 +74,13 @@ private val SearchBarMaxWidth = 720.dp
  * those to the [SearchBarState] and [TextFieldState] the underlying Material3 component requires.
  *
  * @param state the state of the search bar.
- * @param modifier optional [Modifier] for customizing the layout or behavior of the search bar.
  * @param query the query text to sync into the input field.
  * @param onQueryChange invoked when the query text changes.
- * @param onSearch invoked when the user submits the current query.
  * @param expanded whether the search bar is currently expanded and showing search results.
  * @param onExpandedChange invoked when the expanded state changes.
+ * @param modifier optional [Modifier] for customizing the layout or behavior of the search bar.
+ * @param onSearch invoked when the user submits the current query after the search bar clears its focus and hides the
+ *   keyboard.
  * @param enabled whether the search bar is interactive.
  * @param placeholder optional placeholder composable shown when the query is empty.
  * @param leadingIcon optional composable displayed at the start of the input field.
@@ -96,12 +99,12 @@ private val SearchBarMaxWidth = 720.dp
 @Composable
 fun TopSearchBar(
     state: SearchBarState,
-    modifier: Modifier = Modifier,
     query: String,
     onQueryChange: (String) -> Unit,
-    onSearch: (String) -> Unit,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    onSearch: (String) -> Unit = {},
     enabled: Boolean = true,
     placeholder: @Composable (() -> Unit)? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
@@ -114,6 +117,8 @@ fun TopSearchBar(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val textFieldState = rememberSyncedTextFieldState(query, onQueryChange)
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     ExpansionSyncEffect(expanded, onExpandedChange, state)
 
     Surface(
@@ -136,7 +141,11 @@ fun TopSearchBar(
             SearchBarInputField(
                 textFieldState = textFieldState,
                 searchBarState = state,
-                onSearch = onSearch,
+                onSearch = { submittedQuery ->
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                    onSearch(submittedQuery)
+                },
                 enabled = enabled,
                 placeholder = placeholder,
                 leadingIcon = leadingIcon,
@@ -273,7 +282,6 @@ private fun TopSearchBarPreview() {
                     modifier = Modifier,
                     query = query,
                     onQueryChange = { query = it },
-                    onSearch = {},
                     expanded = expanded,
                     onExpandedChange = { expanded = it },
                     placeholder = { Text("Search...") },

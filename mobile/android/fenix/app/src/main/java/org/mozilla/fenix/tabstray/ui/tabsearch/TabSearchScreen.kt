@@ -105,11 +105,7 @@ fun TabSearchScreen(
                     Modifier.focusRequester(focusRequester).padding(horizontal = FirefoxTheme.layout.space.static100),
                 query = state.query,
                 onQueryChange = { onAction(TabSearchAction.SearchQueryChanged(it)) },
-                onSearch = { submitted ->
-                    onAction(TabSearchAction.SearchQueryChanged(submitted))
-                    focusManager.clearFocus()
-                    keyboardController?.hide()
-                },
+                onSearch = { onAction(TabSearchAction.SearchQueryChanged(it)) },
                 expanded = expanded,
                 onExpandedChange = { expanded = it },
                 placeholder = {

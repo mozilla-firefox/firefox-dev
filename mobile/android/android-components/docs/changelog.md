@@ -35,6 +35,7 @@ permalink: /changelog/
 * **compose-awesomebar**
   * 🆕 `AwesomeBar` shows a `ShortcutsSuggestion` as a carousel of shortcuts. [Bug 2104343](https://bugzilla.mozilla.org/show_bug.cgi?id=2104343)
 * **compose-base**
+  * ⚠️ **Behavior change**: `TopSearchBar` now clears its focus and hides the keyboard when the user submits a search, before it calls `onSearch`, which is now optional. Its `modifier` and `onSearch` parameters moved after the required ones, so use named arguments. [Bug 2112994](https://bugzilla.mozilla.org/show_bug.cgi?id=2112994)
   * 🆕 Added `TopAppBar`, a top app bar with an up navigation button, a single line heading title, trailing actions, window insets that default to none and a multi-select mode that shows a selection title in the primary colors, and `TopAppBarIconButton` for its actions. [Bug 2104766](https://bugzilla.mozilla.org/show_bug.cgi?id=2104766)
   * 🆕 Added an `AcornTheme` overload that takes a `Theme` and applies its colors, color scheme and gradients. [Bug 2101359](https://bugzilla.mozilla.org/show_bug.cgi?id=2101359)
   * ⚠️ **Behavior change**: `StatusBadge(status: String, ...)` no longer uppercases `status`. Pass a string that is already cased for display. [Bug 2092187](https://bugzilla.mozilla.org/show_bug.cgi?id=2092187)

@@ -13,10 +13,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +40,7 @@ class TopSearchBarTest {
     private val reported = mutableListOf<Boolean>()
     private var query by mutableStateOf("")
     private val reportedQueries = mutableListOf<String>()
+    private val submittedQueries = mutableListOf<String>()
     private lateinit var state: SearchBarState
     private lateinit var scope: CoroutineScope
     private var inputSessionRequested = false
@@ -59,7 +63,7 @@ class TopSearchBarTest {
                         reportedQueries.add(it)
                         query = it
                     },
-                    onSearch = {},
+                    onSearch = { submittedQueries.add(it) },
                     expanded = expanded,
                     onExpandedChange = {
                         reported.add(it)
@@ -129,6 +133,19 @@ class TopSearchBarTest {
 
         assertEquals(listOf("abc", ""), reportedQueries)
         assertEquals("", inputText())
+    }
+
+    @Test
+    fun `GIVEN the field is focused WHEN the user submits the query THEN the field clears the focus and the query is submitted`() {
+        setContent(initiallyExpanded = true)
+        inputField().performTextInput("abc")
+        inputField().assertIsFocused()
+
+        inputField().performImeAction()
+
+        inputField().assertIsNotFocused()
+        assertEquals("abc", inputText())
+        assertEquals(listOf("abc"), submittedQueries)
     }
 
     @Test

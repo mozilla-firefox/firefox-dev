@@ -26,8 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -128,8 +126,6 @@ internal fun LocaleSettingsScreen(
 private fun LocaleSearchBar(query: String, interactor: LocaleSettingsViewInteractor) {
     var expanded by remember { mutableStateOf(true) }
     val focusRequester = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
@@ -138,10 +134,6 @@ private fun LocaleSearchBar(query: String, interactor: LocaleSettingsViewInterac
         modifier = Modifier.focusRequester(focusRequester),
         query = query,
         onQueryChange = interactor::onSearchQueryTyped,
-        onSearch = {
-            focusManager.clearFocus()
-            keyboardController?.hide()
-        },
         expanded = expanded,
         onExpandedChange = { expanded = it },
         placeholder = { Text(stringResource(R.string.locale_search_hint)) },
