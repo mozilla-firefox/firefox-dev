@@ -169,7 +169,9 @@ bool VRSession::SubmitFrame(
     DMABufSurface* surface = (DMABufSurface*) aLayer.textureHandle;
     surface->CreateTextures(mGLContext);
 
-    bool result = SubmitFrame(aLayer, (VRLayerTextureHandle) surface->GetTexture());
+    bool result =
+        SubmitFrame(aLayer, reinterpret_cast<VRLayerTextureHandle>(
+                                static_cast<uintptr_t>(surface->GetTexture())));
 
     surface->ReleaseTextures();
     surface->ReleaseSurface();
