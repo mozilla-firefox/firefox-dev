@@ -64,7 +64,7 @@ internal fun PrivateTabsPage(
         }
 
         state.isLocked -> {
-            UnlockPrivateTabsTrayScreen { onUnlockPbmClick() }
+            UnlockPrivateTabsTrayScreen(onUnlockClicked = { onUnlockPbmClick() })
         }
 
         else -> {

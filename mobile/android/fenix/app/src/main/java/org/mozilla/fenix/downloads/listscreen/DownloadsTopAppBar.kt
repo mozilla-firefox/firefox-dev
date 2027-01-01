@@ -26,17 +26,17 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * A TopAppBar for the Downloads screen. It has slots for a title, an optional navigation icon and actions.
  *
  * @param backgroundColor - The background color for the TopAppBar.
- * @param modifier - The [Modifier] to be applied to this composable.
  * @param navigationIcon - The optional navigation icon displayed at the start of the TopAppBar.
  * @param title - The title to be displayed in the center of the TopAppBar.
+ * @param modifier - The [Modifier] to be applied to this composable.
  * @param actions - The actions displayed at the end of the TopAppBar.
  */
 @Composable
 internal fun DownloadsTopAppBar(
     backgroundColor: Color,
-    modifier: Modifier = Modifier,
     navigationIcon: @Composable () -> Unit,
     title: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     actions: @Composable () -> Unit,
 ) {
     TopAppBar(

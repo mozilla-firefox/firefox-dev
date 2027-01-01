@@ -28,17 +28,17 @@ import org.mozilla.fenix.theme.FirefoxTheme
 /**
  * List of expandable collections.
  *
- * @param modifier for the UI.
  * @param collections List of [TabCollection] to display.
- * @param expandedCollections List of ids corresponding to [TabCollection]s which are currently expanded.
  * @param interactor Interactor for interactions with the UI.
+ * @param modifier for the UI.
+ * @param expandedCollections List of ids corresponding to [TabCollection]s which are currently expanded.
  */
 @Composable
 fun Collections(
-    modifier: Modifier = Modifier,
     collections: List<TabCollection>,
-    expandedCollections: Set<Long> = emptySet(),
     interactor: CollectionInteractor,
+    modifier: Modifier = Modifier,
+    expandedCollections: Set<Long> = emptySet(),
 ) {
     Column(modifier = modifier) {
         for (collection in collections) {

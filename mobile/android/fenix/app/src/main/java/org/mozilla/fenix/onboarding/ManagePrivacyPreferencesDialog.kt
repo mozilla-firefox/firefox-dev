@@ -192,11 +192,11 @@ private fun PositiveButton(onDismissRequest: () -> Unit) {
 private fun SwitchWithLabel(
     label: String,
     checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit),
     modifier: Modifier = Modifier,
     description: String? = null,
     enabled: Boolean = true,
     labelStyle: TextStyle = FirefoxTheme.typography.body1,
-    onCheckedChange: ((Boolean) -> Unit),
 ) {
     val onCheckedChangeWithHaptic = hapticOnCheckedChange(onCheckedChange)
 

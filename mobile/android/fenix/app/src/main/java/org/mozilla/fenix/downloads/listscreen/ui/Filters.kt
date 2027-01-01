@@ -31,15 +31,15 @@ import org.mozilla.fenix.theme.FirefoxTheme
  *
  * @param selectedContentTypeFilter The content type filter that is currently selected.
  * @param contentTypeFilters The content type filters to be displayed.
- * @param modifier Modifier to be applied to the row layout.
  * @param onContentTypeSelected Invoked when a filter is clicked.
+ * @param modifier Modifier to be applied to the row layout.
  */
 @Composable
 internal fun Filters(
     selectedContentTypeFilter: FileItem.ContentTypeFilter,
     contentTypeFilters: List<FileItem.ContentTypeFilter>,
-    modifier: Modifier = Modifier,
     onContentTypeSelected: (FileItem.ContentTypeFilter) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
     LazyRow(

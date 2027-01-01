@@ -23,16 +23,16 @@ import org.mozilla.fenix.theme.FirefoxTheme
 /**
  * A scaffold for a menu UI that implements the basic layout structure with [header] and [content].
  *
+ * @param header The Composable header block to render.
  * @param modifier [Modifier] to be applied to the layout.
  * @param scrollState The [ScrollState] used for vertical scrolling.
- * @param header The Composable header block to render.
  * @param content The Composable content block to render.
  */
 @Composable
 internal fun MenuScaffold(
+    header: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
     scrollState: ScrollState = rememberScrollState(),
-    header: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier) {

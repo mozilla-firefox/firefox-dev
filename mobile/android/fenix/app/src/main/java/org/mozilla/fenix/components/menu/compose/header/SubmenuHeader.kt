@@ -42,8 +42,8 @@ import org.mozilla.fenix.theme.FirefoxTheme
 internal fun SubmenuHeader(
     title: String,
     url: String,
-    backButtonContentDescription: String? = null,
     onClick: () -> Unit,
+    backButtonContentDescription: String? = null,
 ) {
     Row(
         modifier =

@@ -32,15 +32,15 @@ import org.mozilla.fenix.settings.logins.ui.BiometricAuthenticationDialog
  * A composable that wraps content requiring biometric or device credential authentication. It observes the
  * authentication state from the provided [store] and displays the appropriate UI.
  *
- * @param store The [SecureScreenStore] that manages the state for this screen.
  * @param title The title to be displayed on the authentication prompt.
+ * @param store The [SecureScreenStore] that manages the state for this screen.
  * @param onExit A callback invoked when the user indicates to exit the secure screen.
  * @param content The composable content to display after successful authentication.
  */
 @Composable
 fun SecureScreen(
-    store: SecureScreenStore = provideStore(),
     title: String,
+    store: SecureScreenStore = provideStore(),
     onExit: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {

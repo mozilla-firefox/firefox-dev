@@ -63,25 +63,25 @@ private const val THUMBNAIL_SIZE = 108
  * A recent synced tab card.
  *
  * @param tab The [RecentSyncedTab] to display.
+ * @param onRecentSyncedTabClick Invoked when the user clicks on the recent synced tab.
+ * @param onSeeAllSyncedTabsButtonClick Invoked when user clicks on the "See all" button in the synced tab card.
+ * @param onRemoveSyncedTab Invoked when user clicks on the "Remove" dropdown menu option.
  * @param backgroundColor The background [Color] of the item.
  * @param buttonBackgroundColor The background [Color] of the item's button.
  * @param buttonTextColor The [Color] of the button's text.
  * @param isPerDeviceSyncCopyEnabled Whether the button uses the per-device Sync copy.
- * @param onRecentSyncedTabClick Invoked when the user clicks on the recent synced tab.
- * @param onSeeAllSyncedTabsButtonClick Invoked when user clicks on the "See all" button in the synced tab card.
- * @param onRemoveSyncedTab Invoked when user clicks on the "Remove" dropdown menu option.
  */
 @Suppress("LongMethod", "CognitiveComplexMethod")
 @Composable
 fun RecentSyncedTab(
     tab: RecentSyncedTab?,
+    onRecentSyncedTabClick: (RecentSyncedTab) -> Unit,
+    onSeeAllSyncedTabsButtonClick: () -> Unit,
+    onRemoveSyncedTab: (RecentSyncedTab) -> Unit,
     backgroundColor: Color = WallpaperTheme.cardBackgroundColor,
     buttonBackgroundColor: Color = ButtonDefaults.buttonColors().containerColor,
     buttonTextColor: Color = ButtonDefaults.buttonColors().contentColor,
     isPerDeviceSyncCopyEnabled: Boolean = false,
-    onRecentSyncedTabClick: (RecentSyncedTab) -> Unit,
-    onSeeAllSyncedTabsButtonClick: () -> Unit,
-    onRemoveSyncedTab: (RecentSyncedTab) -> Unit,
 ) {
     var isDropdownExpanded by remember { mutableStateOf(false) }
 

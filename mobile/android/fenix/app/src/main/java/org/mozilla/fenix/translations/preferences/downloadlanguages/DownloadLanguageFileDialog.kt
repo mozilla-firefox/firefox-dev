@@ -44,22 +44,22 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * @param downloadLanguageDialogType Whether the download language file item is of type all languages,single file
  *   translation request or default.
  * @param fileSizeFormatter [FileSizeFormatter] used to format the size of the file item.
- * @param fileSize Language file size in bytes that should be displayed in the dialogue title.
  * @param isCheckBoxEnabled Whether saving mode checkbox is checked or unchecked.
  * @param onSavingModeStateChange Invoked when the user clicks on the checkbox of the saving mode state.
  * @param onConfirmDownload Invoked when the user click on the "Download" dialog button.
  * @param onCancel Invoked when the user clicks on the "Cancel" dialog button.
+ * @param fileSize Language file size in bytes that should be displayed in the dialogue title.
  */
 @Composable
 @Suppress("LongMethod")
 fun DownloadLanguageFileDialog(
     downloadLanguageDialogType: DownloadLanguageFileDialogType,
     fileSizeFormatter: FileSizeFormatter,
-    fileSize: Long? = null,
     isCheckBoxEnabled: Boolean,
     onSavingModeStateChange: (Boolean) -> Unit,
     onConfirmDownload: () -> Unit,
     onCancel: () -> Unit,
+    fileSize: Long? = null,
 ) {
     Dialog(onDismissRequest = {}) {
         Column(

@@ -50,19 +50,19 @@ import org.mozilla.fenix.theme.FirefoxTheme
  *
  * @param translationOptionsList A list of [TranslationSwitchItem]s to display.
  * @param showGlobalSettings Whether to show to global settings entry point or not.
- * @param pageSettingsError Could not load page settings error.
  * @param onBackClicked Invoked when the user clicks on the back button.
  * @param onTranslationSettingsClicked Invoked when the user clicks on the "Translation Settings" button.
  * @param aboutTranslationClicked Invoked when the user clicks on the "About Translation" button.
+ * @param pageSettingsError Could not load page settings error.
  */
 @Composable
 fun TranslationOptionsDialog(
     translationOptionsList: List<TranslationSwitchItem>,
     showGlobalSettings: Boolean,
-    pageSettingsError: TranslationError? = null,
     onBackClicked: () -> Unit,
     onTranslationSettingsClicked: () -> Unit,
     aboutTranslationClicked: () -> Unit,
+    pageSettingsError: TranslationError? = null,
 ) {
     TranslationOptionsDialogHeader(onBackClicked)
 

@@ -57,7 +57,6 @@ private val EmptyPageWidth = 170.dp
  * @param dragProcessingState The lifecycle state of tab-group drag handling
  * @param itemInteractionHandler Handles tab interactions, such as moves and drag and drop.
  * @param enteringGroupId The id of a group entering composition, if any. Can be null.
- * @param trackersBlockedCount The number of trackers blocked in the last 30 days to display in the footer card.
  * @param focusEnabled Whether the focus indicator is enabled.
  * @param onTabClose Invoked when the user closes a tab, with the [TabCloseType] of the interaction.
  * @param onItemClick Invoked when the user clicks on a tab.
@@ -83,9 +82,10 @@ private val EmptyPageWidth = 170.dp
  * @param onUngroupTabGroupClick Invoked when the user clicks to ungroup a tab group.
  * @param onTabGroupOnboardingDismiss Invoked when the user dismisses the tab group onboarding card.
  * @param onTabGroupOnboardingShown Invoked when the tab group onboarding card is shown to the user.
+ * @param onEnteringGroupAnimationPlayed Invoked when the group entrance animation is played.
+ * @param trackersBlockedCount The number of trackers blocked in the last 30 days to display in the footer card.
  * @param onPrivacyReportTapped Invoked when the trackers blocked pill is tapped.
  * @param onPrivacyReportRemoved Invoked when the user removes the trackers blocked pill.
- * @param onEnteringGroupAnimationPlayed Invoked when the group entrance animation is played.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -98,7 +98,6 @@ internal fun NormalTabsPage(
     dragProcessingState: DragProcessingState,
     itemInteractionHandler: ItemInteractionHandler,
     enteringGroupId: String?,
-    trackersBlockedCount: Int? = null,
     focusEnabled: Boolean,
     onTabClose: OnTabClose,
     onItemClick: (TabsTrayItem) -> Unit,
@@ -122,9 +121,10 @@ internal fun NormalTabsPage(
     onUngroupTabGroupClick: (TabsTrayItem.TabGroup) -> Unit,
     onTabGroupOnboardingDismiss: () -> Unit,
     onTabGroupOnboardingShown: () -> Unit,
+    onEnteringGroupAnimationPlayed: () -> Unit,
+    trackersBlockedCount: Int? = null,
     onPrivacyReportTapped: (() -> Unit)? = null,
     onPrivacyReportRemoved: (() -> Unit)? = null,
-    onEnteringGroupAnimationPlayed: () -> Unit,
 ) {
     if (normalTabsState.items.isNotEmpty() || inactiveTabsState.tabs.isNotEmpty()) {
         var showAutoCloseDialog by remember { mutableStateOf(shouldShowInactiveTabsAutoCloseDialog) }

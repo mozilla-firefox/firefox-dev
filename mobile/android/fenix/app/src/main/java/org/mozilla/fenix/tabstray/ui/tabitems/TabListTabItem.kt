@@ -59,26 +59,26 @@ internal val TabListItemHeight: Dp
  * List item used to display a tab that supports clicks, long clicks, multiselection, and media controls.
  *
  * @param tab The given tab to render as list item.
+ * @param onTabClose Invoked when a gesture is performed to close a tab. The [TabsTrayItem.Tab] and [TabCloseType] are
+ *   returned with the callback.
+ * @param onClick Invoked when the item is clicked.
  * @param modifier [Modifier] to be applied to the tab list item content.
  * @param interactionState: [ItemInteractionState] holding hovered and dragged status.
  * @param selectionState: The tab item's [TabsTrayItemSelectionState]
  * @param shouldClickListen Whether the item should stop listening to click events.
  * @param swipingEnabled Whether the item is swipeable.
- * @param onTabClose Invoked when a gesture is performed to close a tab. The [TabsTrayItem.Tab] and [TabCloseType] are
- *   returned with the callback.
- * @param onClick Invoked when the item is clicked.
  * @param onLongClick Invoked when the item is long clicked.
  */
 @Composable
 fun TabListTabItem(
     tab: TabsTrayItem.Tab,
+    onTabClose: OnTabClose,
+    onClick: (TabsTrayItem) -> Unit,
     modifier: Modifier = Modifier,
     interactionState: ItemInteractionState = ItemInteractionState(),
     selectionState: TabsTrayItemSelectionState = TabsTrayItemSelectionState(),
     shouldClickListen: Boolean = true,
     swipingEnabled: Boolean = true,
-    onTabClose: OnTabClose,
-    onClick: (TabsTrayItem) -> Unit,
     onLongClick: ((TabsTrayItem) -> Unit)? = null,
 ) {
     val swipeToDismissBoxState = rememberSwipeToDismissBoxState(id = tab.id)
@@ -120,9 +120,9 @@ private fun TabContent(
     interactionState: ItemInteractionState,
     selectionState: TabsTrayItemSelectionState,
     shouldClickListen: Boolean,
-    modifier: Modifier = Modifier,
     onTabClose: OnTabClose,
     onClick: (TabsTrayItem) -> Unit,
+    modifier: Modifier = Modifier,
     onLongClick: ((TabsTrayItem) -> Unit)? = null,
 ) {
     val contentBackgroundColor =

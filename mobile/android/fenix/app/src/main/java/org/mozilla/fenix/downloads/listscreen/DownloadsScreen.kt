@@ -437,7 +437,6 @@ private fun DownloadsContent(
     mode: Mode,
     listState: LazyListState,
     onDeleteClick: (FileItem, Boolean) -> Unit,
-    modifier: Modifier = Modifier,
     onClick: (FileItem) -> Unit,
     onSelectionChange: (FileItem, Boolean) -> Unit,
     onPauseClick: (id: String) -> Unit,
@@ -446,6 +445,7 @@ private fun DownloadsContent(
     onShareUrlClick: (FileItem) -> Unit,
     onShareFileClick: (FileItem) -> Unit,
     onRenameFileClick: (FileItem) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
 

@@ -31,15 +31,15 @@ import org.mozilla.fenix.theme.FirefoxTheme
 /**
  * An eye trailing icon for a [SecureTextField] that contains a password.
  *
+ * @param onTrailingIconClick invoked when pressing the eye icon
  * @param isPasswordVisible true when the password is revealed.
  * @param contentDescription the content description.
- * @param onTrailingIconClick invoked when pressing the eye icon
  */
 @Composable
 fun EyePasswordIconButton(
+    onTrailingIconClick: () -> Unit,
     isPasswordVisible: Boolean = false,
     contentDescription: Text? = null,
-    onTrailingIconClick: () -> Unit,
 ) {
     IconButton(
         onClick = onTrailingIconClick,

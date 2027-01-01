@@ -254,26 +254,26 @@ val gridItemAspectRatio: Float
 /**
  * Renders the three dot button and its menu items for [TabsTrayItem.TabGroup] views.
  *
- * @param modifier: The Modifier parameter
- * @param includeCloseOption: Whether to include the "Close" dropdown item in the menu item list.
- * @param includeUngroupOption: Whether this surface wants the "Ungroup" dropdown item. The item is only shown when
- *   [TabManagementFeatureHelper.ungroupTabGroupEnabled] is also true.
  * @param onDeleteTabGroupClick Invoked when the user clicks on delete tab group.
  * @param onEditTabGroupClick Invoked when the user clicks to edit the selected tab group.
  * @param onCloseTabGroupClick Invoked when the user clicks to close the tab group.
  * @param onShareTabGroupClick Invoked when the user clicks to share the tab group.
  * @param onUngroupTabGroupClick Invoked when the user clicks to ungroup the tab group.
+ * @param modifier: The Modifier parameter
+ * @param includeCloseOption: Whether to include the "Close" dropdown item in the menu item list.
+ * @param includeUngroupOption: Whether this surface wants the "Ungroup" dropdown item. The item is only shown when
+ *   [TabManagementFeatureHelper.ungroupTabGroupEnabled] is also true.
  */
 @Composable
 fun TabGroupMenuButton(
-    modifier: Modifier = Modifier,
-    includeCloseOption: Boolean = false,
-    includeUngroupOption: Boolean = false,
     onDeleteTabGroupClick: () -> Unit,
     onEditTabGroupClick: () -> Unit,
     onCloseTabGroupClick: () -> Unit,
     onShareTabGroupClick: () -> Unit,
     onUngroupTabGroupClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    includeCloseOption: Boolean = false,
+    includeUngroupOption: Boolean = false,
 ) {
     var showDropdownMenu by remember { mutableStateOf(false) }
     IconButton(
@@ -311,14 +311,14 @@ fun TabGroupMenuButton(
  * The trailing dismiss/close button in the list presentation of tab tray items.
  *
  * @param contentDescription Accessibility label describing the dismiss action.
- * @param modifier The [Modifier] applied to the button.
  * @param onClick Invoked when the dismiss button is clicked.
+ * @param modifier The [Modifier] applied to the button.
  */
 @Composable
 fun ListItemDismissButton(
     contentDescription: String,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     IconButton(
         onClick = onClick,
@@ -335,13 +335,13 @@ fun ListItemDismissButton(
 
 @Composable
 private fun generateTabGroupMenuItems(
-    includeCloseOption: Boolean = false,
-    includeUngroupOption: Boolean = false,
     editTabGroup: () -> Unit,
     closeTabGroup: () -> Unit,
     shareTabGroup: () -> Unit,
     deleteTabGroup: () -> Unit,
     ungroupTabGroup: () -> Unit,
+    includeCloseOption: Boolean = false,
+    includeUngroupOption: Boolean = false,
 ): List<MenuItem> {
     val editItem =
         MenuItem.IconItem(

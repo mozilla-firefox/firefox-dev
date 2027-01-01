@@ -219,16 +219,16 @@ private fun buildDataChoicesItems(state: DataChoicesState): List<DataChoicesSect
  * Composable section for configuring crash reporting preferences.
  *
  * @param learnMoreText The text to display for the "Learn More" link.
- * @param selectedOption The currently selected crash reporting option.
  * @param onOptionSelected Callback invoked when the user selects a different crash report option.
  * @param onLearnMoreClicked Callback invoked when the "Learn More" link is clicked.
+ * @param selectedOption The currently selected crash reporting option.
  */
 @Composable
 private fun CrashReportsSection(
     learnMoreText: String,
-    selectedOption: CrashReportOption = CrashReportOption.Ask,
     onOptionSelected: (CrashReportOption) -> Unit,
     onLearnMoreClicked: () -> Unit,
+    selectedOption: CrashReportOption = CrashReportOption.Ask,
 ) {
     Column {
         SettingsSectionHeader(
@@ -323,18 +323,18 @@ private fun TogglePreferenceSection(
 /**
  * Composable section that displays the user's participation status in studies or experiments.
  *
+ * @param onClick Callback invoked when the section is clicked (if enabled).
  * @param studiesEnabled Whether the user is currently enrolled in studies. Affects the summary text shown in the
  *   section.
  * @param sectionEnabled Whether the section is interactive. If false, the section is visually disabled and does not
  *   respond to clicks.
- * @param onClick Callback invoked when the section is clicked (if enabled).
  */
 @Composable
 @Suppress("CognitiveComplexMethod")
 private fun StudiesSection(
+    onClick: () -> Unit,
     studiesEnabled: Boolean = true,
     sectionEnabled: Boolean = true,
-    onClick: () -> Unit,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(FirefoxTheme.layout.space.static200),

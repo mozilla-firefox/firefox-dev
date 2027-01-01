@@ -70,9 +70,9 @@ import org.mozilla.fenix.translations.DownloadInProgressIndicator
  * @param downloadLanguageItemPreferences List of [DownloadLanguageItemPreference]s that needs to be displayed.
  * @param learnMoreUrl The learn more link for translations website.
  * @param fileSizeFormatter [FileSizeFormatter] used to format the size of the file item.
- * @param downloadLanguagesError If a translation error occurs.
  * @param onLearnMoreClicked Invoked when the user clicks on the "Learn More" button.
  * @param onItemClick Invoked when the user clicks on the language item.
+ * @param downloadLanguagesError If a translation error occurs.
  */
 @Suppress("LongMethod", "CyclomaticComplexMethod", "CognitiveComplexMethod")
 @Composable
@@ -80,9 +80,9 @@ fun DownloadLanguagesPreference(
     downloadLanguageItemPreferences: List<DownloadLanguageItemPreference>,
     learnMoreUrl: String,
     fileSizeFormatter: FileSizeFormatter,
-    downloadLanguagesError: TranslationError? = null,
     onLearnMoreClicked: () -> Unit,
     onItemClick: (DownloadLanguageItemPreference) -> Unit,
+    downloadLanguagesError: TranslationError? = null,
 ) {
     val downloadedItems = downloadLanguageItemPreferences.filter {
         (it.languageModel.status == ModelState.DOWNLOADED || it.languageModel.status == ModelState.ERROR_DELETION) &&
@@ -374,8 +374,8 @@ private fun DownloadLanguagesHeaderPreference(
 private fun downloadLanguageItemContentDescriptionPreference(
     item: DownloadLanguageItemPreference,
     fileSizeFormatter: FileSizeFormatter,
-    label: String? = null,
     itemDescription: String,
+    label: String? = null,
 ): String {
     val contentDescription: String
 
@@ -449,20 +449,20 @@ private fun IconDownloadLanguageItemPreference(item: DownloadLanguageItemPrefere
  * List item used to display a label with description text (right next to the label) and an [IconButton] at the end.
  *
  * @param label The label in the list item.
- * @param modifier [Modifier] to be applied to the layout.
  * @param description An description text right next the label.
+ * @param onClick Called when the user clicks on the item.
+ * @param modifier [Modifier] to be applied to the layout.
  * @param enabled Controls the enabled state. When false, onClick, and this modifier will appear disabled for
  *   accessibility services.
- * @param onClick Called when the user clicks on the item.
  * @param icon Composable for adding Icon UI.
  */
 @Composable
 private fun TextListItemInlineDescription(
     label: String,
-    modifier: Modifier = Modifier,
     description: String,
-    enabled: Boolean = true,
     onClick: (() -> Unit),
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     icon: @Composable RowScope.() -> Unit = {},
 ) {
     Row(

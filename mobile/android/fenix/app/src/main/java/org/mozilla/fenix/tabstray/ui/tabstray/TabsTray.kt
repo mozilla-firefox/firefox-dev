@@ -65,7 +65,6 @@ import org.mozilla.fenix.theme.FirefoxTheme
  *
  * @param state The current snapshot of [TabsTrayState].
  * @param snackbarHostState [SnackbarHostState] of this component to read and show [Snackbar]s accordingly.
- * @param modifier The [Modifier] used to style the container of the Tabs Tray UI.
  * @param onAction Invoked to pass upwards a [TabsTrayAction] in response to a UI event.
  * @param onTabPageClick Invoked when the user clicks on the Normal, Private, or Synced tabs page button.
  * @param onTabClose Invoked when the user closes a tab, with the [TabCloseType] of the interaction.
@@ -108,6 +107,7 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * @param onSyncedTabsFabClicked Invoked when the fab is clicked in [Page.SyncedTabs].
  * @param onUnlockPbmClick Invoked when user clicks on the Unlock button.
  * @param onShareTabGroupClick Invoked when the user clicks to share a tab group.
+ * @param modifier The [Modifier] used to style the container of the Tabs Tray UI.
  * @param trackersBlockedCount The number of trackers blocked in the last 30 days to display in the footer card.
  * @param onPrivacyReportTapped Invoked when the trackers blocked pill is tapped.
  * @param onPrivacyReportRemoved Invoked when the user removes the trackers blocked pill.
@@ -117,7 +117,6 @@ import org.mozilla.fenix.theme.FirefoxTheme
 fun TabsTray(
     state: TabsTrayState,
     snackbarHostState: SnackbarHostState,
-    modifier: Modifier = Modifier,
     onAction: (TabsTrayAction) -> Unit,
     onTabPageClick: (Page) -> Unit,
     onTabClose: OnTabClose,
@@ -157,6 +156,7 @@ fun TabsTray(
     onSyncedTabsFabClicked: () -> Unit,
     onUnlockPbmClick: () -> Unit,
     onShareTabGroupClick: (TabsTrayItem.TabGroup) -> Unit,
+    modifier: Modifier = Modifier,
     trackersBlockedCount: Int? = null,
     onPrivacyReportTapped: (() -> Unit)? = null,
     onPrivacyReportRemoved: (() -> Unit)? = null,

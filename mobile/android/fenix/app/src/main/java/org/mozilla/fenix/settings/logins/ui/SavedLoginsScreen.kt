@@ -271,8 +271,8 @@ private fun LoginsList(
 
 @Composable
 private fun AddPasswordItem(
-    modifier: Modifier = Modifier,
     onAddPasswordClicked: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     IconListItem(
         label = stringResource(R.string.preferences_logins_add_login_2),

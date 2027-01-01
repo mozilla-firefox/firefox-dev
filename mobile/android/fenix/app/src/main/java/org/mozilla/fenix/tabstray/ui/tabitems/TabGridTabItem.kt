@@ -145,11 +145,11 @@ fun TabGridTabItem(
  *
  * @param tab: The [TabSessionState] data
  * @param thumbnailSize: The thumbnail's size in px
- * @param modifier: The Modifier param
- * @param selectionState: The tab's selection state - active, multi-selection, etc.
  * @param clickHandler: The tab's click handler,
  * @param onTabClose: Invoked when the close button is tapped, with [TabCloseType.TAP].
  * @param interactionState The tab item's interaction state (hover, drag, etc)
+ * @param modifier: The Modifier param
+ * @param selectionState: The tab's selection state - active, multi-selection, etc.
  * @param itemInfo: Optional CollectionItemInfo? for a11y to read this item in a collection.
  * @param accessibilityActions Accessibility actions offered on the item, such as reordering it.
  */
@@ -157,6 +157,9 @@ fun TabGridTabItem(
 private fun TabContent(
     tab: TabsTrayItem.Tab,
     thumbnailSize: Int,
+    clickHandler: TabsTrayItemClickHandler,
+    onTabClose: OnTabClose,
+    interactionState: ItemInteractionState,
     modifier: Modifier = Modifier,
     selectionState: TabsTrayItemSelectionState =
         TabsTrayItemSelectionState(
@@ -164,9 +167,6 @@ private fun TabContent(
             isFocused = false,
             isSelected = false,
         ),
-    clickHandler: TabsTrayItemClickHandler,
-    onTabClose: OnTabClose,
-    interactionState: ItemInteractionState,
     itemInfo: CollectionItemInfo? = null,
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
 ) {

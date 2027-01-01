@@ -42,8 +42,8 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * @param size The size of the button.
  * @param menuItems The list of [MenuItem] to display in the dropdown menu.
  * @param privacyBadgeVisible Whether to show the privacy badge.
- * @param modifier The [modifier] applied to the composable.
  * @param onClick Invoked when the user clicks the button.
+ * @param modifier The [modifier] applied to the composable.
  */
 @Composable
 fun TabStripTabCounterButton(
@@ -51,8 +51,8 @@ fun TabStripTabCounterButton(
     size: Dp,
     menuItems: List<MenuItem>,
     privacyBadgeVisible: Boolean,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 

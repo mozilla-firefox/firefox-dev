@@ -174,9 +174,9 @@ class ProfilerStartDialogFragment : AppCompatDialogFragment() {
 
     @Composable
     private fun ErrorCard(
+        onDismiss: () -> Unit,
         @StringRes messageResId: Int? = null,
         message: String? = null,
-        onDismiss: () -> Unit,
     ) {
         val actualMessage = message ?: (messageResId?.let { stringResource(id = it) } ?: "An error occurred")
         ProfilerErrorDialog(

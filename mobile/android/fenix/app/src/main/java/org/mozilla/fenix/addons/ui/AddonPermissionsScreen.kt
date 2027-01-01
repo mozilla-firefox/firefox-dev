@@ -344,9 +344,9 @@ private fun OptionalPermissionSwitch(
     modifier: Modifier,
     localizedPermission: Addon.LocalizedPermission,
     type: OptionalPermissionType,
-    isEnabled: Boolean = true,
     addOptionalPermission: (AddonPermissionsUpdateRequest) -> Unit,
     removeOptionalPermission: (AddonPermissionsUpdateRequest) -> Unit,
+    isEnabled: Boolean = true,
 ) {
     SwitchListItem(
         label = localizedPermission.localizedName,

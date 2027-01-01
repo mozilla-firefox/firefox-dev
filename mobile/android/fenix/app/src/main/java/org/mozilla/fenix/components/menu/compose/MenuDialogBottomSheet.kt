@@ -27,19 +27,19 @@ import mozilla.components.compose.base.BottomSheetHandle
 /**
  * The menu dialog bottom sheet.
  *
- * @param modifier [Modifier] to be applied to [BottomSheetHandle].
  * @param onRequestDismiss Invoked when accessibility services or UI automation requests dismissal of the bottom sheet.
  * @param menuHandleState Configuration of the handle to use for the menu layout.
  * @param snackbarHostState The [SnackbarHostState] to display snackbars in.
+ * @param modifier [Modifier] to be applied to [BottomSheetHandle].
  * @param cornerShape The shape of the bottom sheet's top corners.
  * @param content The children composable to be laid out.
  */
 @Composable
 fun MenuDialogBottomSheet(
-    modifier: Modifier = Modifier,
     onRequestDismiss: () -> Unit,
     menuHandleState: MenuHandleState,
     snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
     cornerShape: Shape =
         MaterialTheme.shapes.large.copy(
             bottomStart = CornerSize(0.dp),
@@ -78,9 +78,9 @@ fun MenuDialogBottomSheet(
 
 @Composable
 private fun MenuBottomSheetHandle(
-    modifier: Modifier = Modifier,
     onRequestDismiss: () -> Unit,
     contentDescription: String,
+    modifier: Modifier = Modifier,
     isMenuDragBarDark: Boolean = false,
     cornerShape: Shape =
         MaterialTheme.shapes.large.copy(

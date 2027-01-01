@@ -36,16 +36,16 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * current input field.
  *
  * @param shouldUseBottomToolbar Indicates whether the toolbar is at the bottom of the screen.
+ * @param onClick Callback invoked when the suggestion bar is clicked.
  * @param modifier [Modifier] to be applied to this suggestion bar.
  * @param backgroundColor Background color for the suggestion bar.
- * @param onClick Callback invoked when the suggestion bar is clicked.
  */
 @Composable
 fun ClipboardSuggestionBar(
     shouldUseBottomToolbar: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     backgroundColor: Color = MaterialTheme.colorScheme.surface,
-    onClick: () -> Unit,
 ) {
     Surface(
         color = backgroundColor,

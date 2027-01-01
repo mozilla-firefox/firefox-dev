@@ -23,21 +23,21 @@ import org.mozilla.fenix.theme.FirefoxTheme
 /**
  * Download Languages Delete Dialog.
  *
- * @param language Language name that should be displayed in the dialogue title.
  * @param isAllLanguagesItemType Whether the download language file item is of type all languages.
  * @param fileSizeFormatter [FileSizeFormatter] used to format the size of the file item.
- * @param fileSize Language file size in bytes that should be displayed in the dialogue title.
  * @param onConfirmDelete Invoked when the user clicks on the "Delete" dialog button.
  * @param onCancel Invoked when the user clicks on the "Cancel" dialog button.
+ * @param language Language name that should be displayed in the dialogue title.
+ * @param fileSize Language file size in bytes that should be displayed in the dialogue title.
  */
 @Composable
 fun DeleteLanguageFileDialog(
-    language: String? = null,
     isAllLanguagesItemType: Boolean,
     fileSizeFormatter: FileSizeFormatter,
-    fileSize: Long? = null,
     onConfirmDelete: () -> Unit,
     onCancel: () -> Unit,
+    language: String? = null,
+    fileSize: Long? = null,
 ) {
     AlertDialog(
         onDismissRequest = {},

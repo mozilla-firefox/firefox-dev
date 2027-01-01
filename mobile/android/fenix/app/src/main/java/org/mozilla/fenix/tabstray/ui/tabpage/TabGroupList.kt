@@ -36,22 +36,22 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * Top-level UI for displaying a list of tab groups.
  *
  * @param groups The list of tab groups to display.
- * @param modifier: The Modifier applied to the tab group list.
- * @param topPadding The padding applied above the first tab group.
  * @param onTabGroupClick Invoked when the user clicks on a tab group.
  * @param onEditTabGroupClick Invoked when the user clicks to edit the tab group.
  * @param onShareTabGroupClick Invoked when the user clicks to share the tab group.
  * @param onDeleteTabGroupClick Invoked when the user clicks on delete tab group.
+ * @param modifier: The Modifier applied to the tab group list.
+ * @param topPadding The padding applied above the first tab group.
  */
 @Composable
 fun TabGroupList(
     groups: List<TabsTrayItem.TabGroup>,
-    modifier: Modifier = Modifier,
-    topPadding: Dp = FirefoxTheme.layout.space.dynamic200,
     onTabGroupClick: (TabsTrayItem.TabGroup) -> Unit,
     onEditTabGroupClick: (TabsTrayItem.TabGroup) -> Unit,
     onShareTabGroupClick: (TabsTrayItem.TabGroup) -> Unit,
     onDeleteTabGroupClick: (TabsTrayItem.TabGroup) -> Unit,
+    modifier: Modifier = Modifier,
+    topPadding: Dp = FirefoxTheme.layout.space.dynamic200,
 ) {
     Box(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),

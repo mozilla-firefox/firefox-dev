@@ -79,8 +79,8 @@ import org.mozilla.fenix.theme.FirefoxTheme
 /** Top-level composable for the "Select folder" screen */
 @Composable
 internal fun SelectFolderScreen(
-    modifier: Modifier = Modifier,
     store: BookmarksStore,
+    modifier: Modifier = Modifier,
 ) {
     val showNewFolderButton by remember {
         store.stateFlow.map { store.state.showNewFolderButton }
@@ -211,9 +211,9 @@ private fun SelectFolderSearchTopBar(store: BookmarksStore) {
 private fun FolderListItem(
     folder: SelectFolderItem,
     isSelected: Boolean,
-    showPadding: Boolean = true,
     onClick: () -> Unit,
     onChevronClick: () -> Unit,
+    showPadding: Boolean = true,
 ) {
     if (folder.isDesktopRoot) {
         Box(modifier = Modifier.padding(start = folder.startPadding)) {

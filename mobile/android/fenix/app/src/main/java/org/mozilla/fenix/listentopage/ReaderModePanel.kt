@@ -24,17 +24,17 @@ import org.mozilla.fenix.theme.FirefoxTheme
 /**
  * The floating panel shown over an article in reader mode.
  *
- * @param modifier The [Modifier] to be applied to this panel.
  * @param isListeningEnabled Whether to show the button that reads the article out loud.
  * @param onListenClicked Invoked when the user asks to listen to the article.
  * @param onCustomizeReaderViewClicked Invoked when the user asks for the reader view appearance controls.
+ * @param modifier The [Modifier] to be applied to this panel.
  */
 @Composable
 fun ReaderModePanel(
-    modifier: Modifier = Modifier,
     isListeningEnabled: Boolean,
     onListenClicked: () -> Unit,
     onCustomizeReaderViewClicked: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val panelDescription = stringResource(id = R.string.reader_mode_panel_content_description_2)
     val buttonCount = if (isListeningEnabled) 2 else 1

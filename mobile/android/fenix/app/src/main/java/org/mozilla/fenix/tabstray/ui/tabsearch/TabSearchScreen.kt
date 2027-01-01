@@ -168,15 +168,15 @@ fun TabSearchScreen(
  *
  * @param searchResults List of search results.
  * @param query The current search query the user has entered.
- * @param modifier The [Modifier] to be applied.
  * @param onSearchResultClicked Invoked when a search result item is clicked.
+ * @param modifier The [Modifier] to be applied.
  */
 @Composable
 private fun TabSearchResults(
     searchResults: List<TabsTrayItem>,
     query: String,
-    modifier: Modifier = Modifier,
     onSearchResultClicked: (TabsTrayItem) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
 

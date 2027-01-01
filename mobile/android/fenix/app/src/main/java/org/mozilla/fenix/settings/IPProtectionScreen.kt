@@ -109,14 +109,14 @@ private const val MESSAGE_TITLE_KEY_GPI_LIMIT = "gpi_data_limit_gb"
  * @param onVpnToggle Called when the VPN switch is toggled.
  * @param onLearnMoreClick Called when any "Learn more" link is tapped.
  * @param onGetStartedClick Called when the "Get started" button is tapped.
- * @param showDebugAction Whether to show the debug menu action in the toolbar.
- * @param onDebugActionClick Called when the debug menu action is tapped.
  * @param onNavigateBack Called when the back navigation icon is tapped.
  * @param onLocationClicked Called when the VPN location row is tapped.
+ * @param messageController Handles the interactions with the [message].
+ * @param showDebugAction Whether to show the debug menu action in the toolbar.
+ * @param onDebugActionClick Called when the debug menu action is tapped.
  * @param isLocationSelectionEnabled Whether the location row is interactive. When `false`, the row is displayed without
  *   a click affordance.
  * @param message The Nimbus message selected for the VPN surface, or null.
- * @param messageController Handles the interactions with the [message].
  */
 @Suppress("LongParameterList")
 @Composable
@@ -127,13 +127,13 @@ fun IPProtectionScreen(
     onVpnToggle: (Boolean) -> Unit,
     onLearnMoreClick: () -> Unit,
     onGetStartedClick: () -> Unit,
-    showDebugAction: Boolean = false,
-    onDebugActionClick: () -> Unit = {},
     onNavigateBack: () -> Unit,
     onLocationClicked: () -> Unit,
+    messageController: MessageController,
+    showDebugAction: Boolean = false,
+    onDebugActionClick: () -> Unit = {},
     isLocationSelectionEnabled: Boolean = false,
     message: TypedMessage<*, SettingsVpnCardContent>? = null,
-    messageController: MessageController,
 ) {
     val screenTitle = stringResource(R.string.ip_protection_settings_title)
     val status = state.ipProtectionStatus
@@ -272,8 +272,8 @@ private fun DataLimitSection(
     isDataLimitReached: Boolean,
     quota: UsageQuota.Metered,
     onLearnMoreClick: () -> Unit,
-    message: TypedMessage<*, SettingsVpnCardContent>? = null,
     messageController: MessageController,
+    message: TypedMessage<*, SettingsVpnCardContent>? = null,
 ) {
     Column(
         modifier =

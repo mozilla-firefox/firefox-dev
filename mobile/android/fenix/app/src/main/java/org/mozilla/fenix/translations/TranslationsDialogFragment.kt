@@ -342,9 +342,9 @@ class TranslationsDialogFragment : BottomSheetDialogFragment() {
         learnMoreUrl: String,
         showGlobalSettings: Boolean,
         isTranslated: Boolean,
-        initialFrom: Language? = null,
         onBackClicked: () -> Unit,
         onTranslate: () -> Unit,
+        initialFrom: Language? = null,
     ) {
         val pageSettingsState =
             browserStore

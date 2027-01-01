@@ -92,9 +92,9 @@ class ModifierTest {
 
     @Composable
     private fun ModifierOnShownContent(
+        onVisible: () -> Unit,
         indexToValidate: Int = ON_SHOWN_INDEX,
         settleTime: Int = ON_SHOWN_SETTLE_TIME_MS,
-        onVisible: () -> Unit,
     ) {
         LazyColumn(modifier = Modifier.testTag(ON_SHOWN_ROOT_TAG)) {
             items(ON_SHOWN_NODE_COUNT) { index ->

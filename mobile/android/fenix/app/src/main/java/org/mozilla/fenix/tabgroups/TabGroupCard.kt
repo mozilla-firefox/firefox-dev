@@ -87,13 +87,13 @@ const val BOTTOM_END_THUMBNAIL_INDEX = 3
  * @param group: The data of the [TabsTrayItem.TabGroup].
  * @param selectionState: The tab selection state.
  * @param clickHandler: Handler for all click-handling inputs (long click, click, etc)
- * @param modifier: The Modifier
  * @param interactionState The tab item's interaction state (hover, drag, etc)
  * @param onEditTabGroupClick Invoked when the user clicks to edit the tab group.
  * @param onCloseTabGroupClick Invoked when the user clicks to close the tab group.
  * @param onShareTabGroupClick Invoked when the user clicks to share the tab group.
  * @param onDeleteTabGroupClick Invoked when the user clicks on delete tab group.
  * @param onUngroupTabGroupClick Invoked when the user clicks to ungroup the tab group.
+ * @param modifier: The Modifier
  * @param itemInfo: Optional CollectionItemInfo? for reading this item in a list.
  * @param accessibilityActions Accessibility actions offered on the item, such as reordering it.
  */
@@ -103,13 +103,13 @@ fun TabGroupCard(
     group: TabsTrayItem.TabGroup,
     selectionState: TabsTrayItemSelectionState,
     clickHandler: TabsTrayItemClickHandler,
-    modifier: Modifier = Modifier,
     interactionState: ItemInteractionState,
     onEditTabGroupClick: () -> Unit,
     onCloseTabGroupClick: () -> Unit,
     onShareTabGroupClick: (TabsTrayItem.TabGroup) -> Unit,
     onDeleteTabGroupClick: (TabsTrayItem.TabGroup) -> Unit,
     onUngroupTabGroupClick: () -> Unit,
+    modifier: Modifier = Modifier,
     itemInfo: CollectionItemInfo? = null,
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
 ) {

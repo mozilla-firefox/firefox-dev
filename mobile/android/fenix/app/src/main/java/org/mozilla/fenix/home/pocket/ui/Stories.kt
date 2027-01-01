@@ -162,18 +162,18 @@ fun ContentRecommendationStory(
  * @param stories The list of [PocketStory]s to be displayed.
  * @param contentPadding Dimension for padding the content after it has been clipped. This space will be used for
  *   shadows and also content rendering when the list is scrolled.
- * @param backgroundColor The background [Color] of each story.
  * @param onStoryShown Callback for when a certain story is visible to the user.
  * @param onStoryClicked Callback for when the user taps on a recommended story.
+ * @param backgroundColor The background [Color] of each story.
  */
 @Suppress("CyclomaticComplexMethod", "LongMethod", "CognitiveComplexMethod")
 @Composable
 fun Stories(
     @PreviewParameter(StoryProvider::class) stories: List<PocketStory>,
     contentPadding: Dp,
-    backgroundColor: Color = WallpaperTheme.cardBackgroundColor,
     onStoryShown: (PocketStory, Triple<Int, Int, Int>) -> Unit,
     onStoryClicked: (PocketStory, Triple<Int, Int, Int>) -> Unit,
+    backgroundColor: Color = WallpaperTheme.cardBackgroundColor,
 ) {
     Row(
         modifier =

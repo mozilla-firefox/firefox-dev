@@ -66,13 +66,13 @@ internal fun TranslationsDialog(
     translationsDialogState: TranslationsDialogState,
     learnMoreUrl: String,
     showPageSettings: Boolean,
-    showFirstTime: Boolean = false,
     onSettingClicked: () -> Unit,
     onLearnMoreClicked: () -> Unit,
     onPositiveButtonClicked: () -> Unit,
     onNegativeButtonClicked: () -> Unit,
     onFromSelected: (Language) -> Unit,
     onToSelected: (Language) -> Unit,
+    showFirstTime: Boolean = false,
 ) {
     TranslationsDialogBottomSheet(
         translationsDialogState = translationsDialogState,
@@ -92,14 +92,14 @@ internal fun TranslationsDialog(
 internal fun TranslationsOptionsDialog(
     context: Context,
     showGlobalSettings: Boolean,
-    translationPageSettings: TranslationPageSettings? = null,
-    translationPageSettingsError: TranslationError? = null,
-    offerTranslation: Boolean? = null,
-    initialFrom: Language? = null,
     onStateChange: (TranslationSettingsOption, Boolean) -> Unit,
     onBackClicked: () -> Unit,
     onTranslationSettingsClicked: () -> Unit,
     aboutTranslationClicked: () -> Unit,
+    translationPageSettings: TranslationPageSettings? = null,
+    translationPageSettingsError: TranslationError? = null,
+    offerTranslation: Boolean? = null,
+    initialFrom: Language? = null,
 ) {
     TranslationOptionsDialog(
         showGlobalSettings = showGlobalSettings,
@@ -120,11 +120,11 @@ internal fun TranslationsOptionsDialog(
 
 @Composable
 private fun getTranslationSwitchItemList(
+    context: Context,
+    onStateChange: (TranslationSettingsOption, Boolean) -> Unit,
     translationPageSettings: TranslationPageSettings? = null,
     offerTranslation: Boolean? = null,
     initialFrom: Language? = null,
-    context: Context,
-    onStateChange: (TranslationSettingsOption, Boolean) -> Unit,
 ): List<TranslationSwitchItem> {
     val translationSwitchItemList = mutableListOf<TranslationSwitchItem>()
 

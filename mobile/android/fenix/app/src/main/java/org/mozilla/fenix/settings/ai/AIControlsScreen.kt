@@ -67,16 +67,16 @@ private const val HEADER_ITEM_COUNT = 2
 
 @Composable
 internal fun AIControlsScreen(
-    registeredFeatures: List<AIControllableFeature> = emptyList(),
     showDialog: Boolean,
     isBlocked: Boolean,
-    itemToScrollTo: String? = null,
     onDialogDismiss: () -> Unit,
     onDialogConfirm: () -> Unit,
     onToggle: (Boolean) -> Unit,
-    onFeatureToggle: (AIControllableFeature, Boolean) -> Unit = { _, _ -> },
     onFeatureNavLinkClick: (AIFeatureMetadataDestination, String) -> Unit,
     onBannerLearnMoreClick: () -> Unit,
+    registeredFeatures: List<AIControllableFeature> = emptyList(),
+    itemToScrollTo: String? = null,
+    onFeatureToggle: (AIControllableFeature, Boolean) -> Unit = { _, _ -> },
 ) {
     Surface {
         if (showDialog) {

@@ -50,7 +50,6 @@ private val sheetMaxWidth = 450.dp
 /**
  * The terms of service prompt.
  *
- * @param showDragHandle If the user should see and be able to use a drag handle to dismiss the prompt.
  * @param termsOfUsePromptContent Configurable data that define the prompt title and "learn more" content.
  * @param onDismiss The callback to invoke when the prompt is dismissed.
  * @param onDismissRequest The callback to invoke when the user clicks outside of the bottom sheet, after sheet animates
@@ -59,11 +58,11 @@ private val sheetMaxWidth = 450.dp
  * @param onRemindMeLaterClicked The callback to invoke when the user clicks "Remind me later".
  * @param onTermsOfUseClicked The callback to invoke when the user clicks on the terms of use link.
  * @param onPrivacyNoticeClicked The callback to invoke when the user clicks on the privacy notice link.
+ * @param showDragHandle If the user should see and be able to use a drag handle to dismiss the prompt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TermsOfUseBottomSheet(
-    showDragHandle: Boolean = true,
     termsOfUsePromptContent: TermsOfUsePromptContent,
     onDismiss: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -71,6 +70,7 @@ fun TermsOfUseBottomSheet(
     onRemindMeLaterClicked: () -> Unit,
     onTermsOfUseClicked: () -> Unit,
     onPrivacyNoticeClicked: () -> Unit,
+    showDragHandle: Boolean = true,
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
 

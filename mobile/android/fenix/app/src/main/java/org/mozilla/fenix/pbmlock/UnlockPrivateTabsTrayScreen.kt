@@ -30,13 +30,13 @@ private const val FILL_WIDTH_DEFAULT = 1.0f
 /**
  * UI for displaying the Unlock Private Tabs Page in the Tabs Tray.
  *
- * @param modifier The modifier to be applied to the layout.
  * @param onUnlockClicked Invoked when the user taps the unlock button.
+ * @param modifier The modifier to be applied to the layout.
  */
 @Composable
 internal fun UnlockPrivateTabsTrayScreen(
-    modifier: Modifier = Modifier,
     onUnlockClicked: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val fillWidthFraction =
         if (LocalContext.current.isLargeWindow()) {

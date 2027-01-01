@@ -48,10 +48,10 @@ import org.mozilla.fenix.translations.TranslationSwitchItem
  * Translation Settings Fragment.
  *
  * @param state The state of the translations settings screen.
- * @param pageSettingsError Could not load page settings error.
  * @param onAutomaticTranslationClicked Invoked when the user clicks on the "Automatic Translation" button.
  * @param onNeverTranslationClicked Invoked when the user clicks on the "Never Translation" button.
  * @param onDownloadLanguageClicked Invoked when the user clicks on the "Download Language" button.
+ * @param pageSettingsError Could not load page settings error.
  * @param onFeatureControlToggled Invoked when the user toggles the translations feature on or off.
  * @param onNavigateToUrl Invoked when the user performs an action requiring navigating to a web page.
  */
@@ -59,10 +59,10 @@ import org.mozilla.fenix.translations.TranslationSwitchItem
 @Composable
 fun TranslationSettings(
     state: TranslationsSettingsState,
-    pageSettingsError: TranslationError? = null,
     onAutomaticTranslationClicked: () -> Unit,
     onNeverTranslationClicked: () -> Unit,
     onDownloadLanguageClicked: () -> Unit,
+    pageSettingsError: TranslationError? = null,
     onFeatureControlToggled: (enabled: Boolean) -> Unit = {},
     onNavigateToUrl: (url: String) -> Unit = {},
 ) {
@@ -159,9 +159,9 @@ fun TranslationSettings(
 
 @Composable
 private fun TranslationsControlSwitchItem(
-    enabled: Boolean = false,
     onFeatureControlToggled: (enabled: Boolean) -> Unit,
     onNavigateToUrl: (url: String) -> Unit,
+    enabled: Boolean = false,
 ) {
     SwitchListItem(
         label = stringResource(R.string.translation_settings_control_title),

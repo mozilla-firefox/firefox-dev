@@ -74,15 +74,15 @@ internal fun SyncedTabsPage(
 /**
  * UI for the Synced Tabs Page when the user is not signed-in.
  *
- * @param modifier The [Modifier] to be applied to the layout.
  * @param isPerDeviceSyncCopyEnabled Whether the signed-out page uses the per-device Sync copy.
  * @param onSignInClick Invoked when an unauthenticated user clicks to sign-in.
+ * @param modifier The [Modifier] to be applied to the layout.
  */
 @Composable
 private fun UnauthenticatedSyncedTabsPage(
-    modifier: Modifier = Modifier,
     isPerDeviceSyncCopyEnabled: Boolean,
     onSignInClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     EmptyTabPage(modifier = modifier.testTag(TabsTrayTestTag.UNAUTHENTICATED_SYNCED_TABS_PAGE)) {
         Column(

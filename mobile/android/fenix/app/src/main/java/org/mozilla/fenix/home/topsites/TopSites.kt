@@ -131,7 +131,6 @@ internal fun TopSites(
  * A list of top sites.
  *
  * @param topSites List of [TopSite] to display.
- * @param topSiteColors The color set defined by [TopSiteColors] used to style a top site.
  * @param onTopSiteClick Invoked when the user clicks on a top site.
  * @param onTopSiteLongClick Invoked when the user long clicks on a top site.
  * @param onTopSiteImpression Invoked when the user sees a provided top site.
@@ -142,6 +141,7 @@ internal fun TopSites(
  * @param onSponsorPrivacyClicked Invoked when the user clicks on the "Our sponsors & your privacy" menu item.
  * @param onTopSitesItemBound Invoked during the composition of a top site item.
  * @param onAddShortcutClicked Invoked when the user clicks on the "Add shortcut" tile.
+ * @param topSiteColors The color set defined by [TopSiteColors] used to style a top site.
  * @param onExpandToggleClick Invoked when the user clicks on the expand/collapse control.
  * @param isExpanded Whether every top site is shown rather than only the first [TOP_SITES_COLLAPSED_ROWS] rows.
  */
@@ -149,7 +149,6 @@ internal fun TopSites(
 @Suppress("LongParameterList")
 fun TopSites(
     topSites: List<TopSite>,
-    topSiteColors: TopSiteColors = TopSiteColors.colors(),
     onTopSiteClick: (TopSite) -> Unit,
     onTopSiteLongClick: (TopSite) -> Unit,
     onTopSiteImpression: (TopSite.Provided, Int) -> Unit,
@@ -160,6 +159,7 @@ fun TopSites(
     onSponsorPrivacyClicked: () -> Unit,
     onTopSitesItemBound: () -> Unit,
     onAddShortcutClicked: () -> Unit,
+    topSiteColors: TopSiteColors = TopSiteColors.colors(),
     onExpandToggleClick: () -> Unit = {},
     isExpanded: Boolean = false,
 ) {

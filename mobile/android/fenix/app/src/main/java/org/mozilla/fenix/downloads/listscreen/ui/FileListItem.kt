@@ -63,9 +63,6 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * @param isSelected The selected state of the item.
  * @param areAfterListItemIconsVisible Whether the menu icon is visible on the download item.
  * @param swipingEnabled Whether swipe-to-dismiss is enabled.
- * @param modifier Modifier to be applied to the [SelectableListItem].
- * @param onClick Invoked when the item is clicked.
- * @param onLongClick Invoked when the item is long clicked.
  * @param onPauseClick Invoked when pause is clicked.
  * @param onResumeClick Invoked when resume is clicked.
  * @param onRetryClick Invoked when retry is clicked.
@@ -74,6 +71,9 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * @param onShareUrlClick Invoked when share URL is clicked.
  * @param onShareFileClick Invoked when share file is clicked.
  * @param onRenameFileClick Invoked when rename file is clicked.
+ * @param modifier Modifier to be applied to the [SelectableListItem].
+ * @param onClick Invoked when the item is clicked.
+ * @param onLongClick Invoked when the item is long clicked.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -82,9 +82,6 @@ internal fun FileListItem(
     isSelected: Boolean,
     areAfterListItemIconsVisible: Boolean,
     swipingEnabled: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    onLongClick: (() -> Unit)? = null,
     onPauseClick: (id: String) -> Unit,
     onResumeClick: (id: String) -> Unit,
     onRetryClick: (id: String) -> Unit,
@@ -92,6 +89,9 @@ internal fun FileListItem(
     onShareUrlClick: (FileItem) -> Unit,
     onShareFileClick: (FileItem) -> Unit,
     onRenameFileClick: (FileItem) -> Unit,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val swipeToDismissBoxState = rememberSwipeToDismissBoxState(id = fileItem.id)
     val currentFileItem by rememberUpdatedState(fileItem)
@@ -137,8 +137,6 @@ private fun FileListItemMainContent(
     isSelected: Boolean,
     areAfterListItemIconsVisible: Boolean,
     swipeToDismissBoxState: SwipeToDismissBoxState,
-    onClick: (() -> Unit)? = null,
-    onLongClick: (() -> Unit)? = null,
     onPauseClick: (id: String) -> Unit,
     onResumeClick: (id: String) -> Unit,
     onRetryClick: (id: String) -> Unit,
@@ -146,6 +144,8 @@ private fun FileListItemMainContent(
     onShareUrlClick: (FileItem) -> Unit,
     onShareFileClick: (FileItem) -> Unit,
     onRenameFileClick: (FileItem) -> Unit,
+    onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val isFailed = fileItem.status == FileItem.Status.Failed
     val colorScheme = MaterialTheme.colorScheme

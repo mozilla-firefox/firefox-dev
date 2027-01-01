@@ -24,8 +24,8 @@ import org.mozilla.fenix.settings.doh.root.DohSettingsScreen
 @Suppress("LongMethod")
 internal fun DohSettingsNavHost(
     buildStore: (NavHostController) -> DohSettingsStore,
-    startDestination: String = DohSettingsDestinations.ROOT,
     onUpdateToolbar: (Int) -> Unit,
+    startDestination: String = DohSettingsDestinations.ROOT,
 ) {
     val navController = rememberNavController()
     val store = buildStore(navController)

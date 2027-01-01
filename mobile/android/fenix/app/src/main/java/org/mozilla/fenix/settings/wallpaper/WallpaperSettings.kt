@@ -176,9 +176,10 @@ private fun WallpaperGroupHeading(
                     linkTextDecoration = TextDecoration.Underline,
                     clickableStartIndex = linkStartIndex,
                     clickableEndIndex = linkEndIndex,
-                ) {
-                    onLearnMoreClick(collection.learnMoreUrl, collection.name)
-                }
+                    onClick = {
+                        onLearnMoreClick(collection.learnMoreUrl, collection.name)
+                    },
+                )
             }
         }
     }
@@ -228,9 +229,9 @@ fun WallpaperThumbnails(
  * @param loadWallpaperResource Callback to handle loading a wallpaper bitmap at the size it is drawn at.
  * @param isSelected Whether the wallpaper is currently selected.
  * @param isLoading Whether the wallpaper is currently downloading.
+ * @param onSelect Action to take when a new wallpaper is selected.
  * @param aspectRatio The ratio of width to height of the thumbnail.
  * @param loadingOpacity Opacity of the currently downloading wallpaper.
- * @param onSelect Action to take when a new wallpaper is selected.
  */
 @Composable
 @Suppress("CognitiveComplexMethod")
@@ -239,9 +240,9 @@ private fun WallpaperThumbnailItem(
     loadWallpaperResource: suspend (Wallpaper, Size) -> Bitmap?,
     isSelected: Boolean,
     isLoading: Boolean,
+    onSelect: (Wallpaper) -> Unit,
     aspectRatio: Float = WALLPAPER_THUMBNAIL_ASPECT_RATIO,
     loadingOpacity: Float = 0.5f,
-    onSelect: (Wallpaper) -> Unit,
 ) {
     val thumbnailWidth = FirefoxTheme.layout.size.static1000
     val density = LocalDensity.current

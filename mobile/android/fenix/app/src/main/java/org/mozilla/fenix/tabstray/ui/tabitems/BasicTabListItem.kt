@@ -30,10 +30,10 @@ private val FaviconShape = RoundedCornerShape(2.dp)
  *
  * @param title The title of the tab.
  * @param url The url of the tab.
+ * @param onClick Invoked when the user clicks on the tab.
  * @param modifier [Modifier] to be applied to the layout.
  * @param faviconShape The shape used to clip the favicon. Defaults to a slightly rounded rectangle.
  * @param faviconPainter Optional painter to use when fetching a new favicon is unnecessary.
- * @param onClick Invoked when the user clicks on the tab.
  * @param showCloseButton Whether or not to show the close button.
  * @param onCloseButtonClick Invoked when the user clicks on the close button.
  */
@@ -41,10 +41,10 @@ private val FaviconShape = RoundedCornerShape(2.dp)
 internal fun BasicTabListItem(
     title: String,
     url: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     faviconShape: Shape = FaviconShape,
     faviconPainter: Painter? = null,
-    onClick: () -> Unit,
     showCloseButton: Boolean = false,
     onCloseButtonClick: (() -> Unit)? = null,
 ) {

@@ -153,11 +153,11 @@ fun CreditCardEditorScreen(store: CreditCardEditorStore) {
 
 @Composable
 private fun EditorTopBar(
-    modifier: Modifier = Modifier,
     inEditMode: Boolean,
     onDeleteActionClicked: () -> Unit,
     onSaveActionClicked: () -> Unit,
     onBackClicked: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     TopAppBar(
         modifier = modifier,
@@ -418,8 +418,8 @@ private fun ExpirationDateDropdown(
     label: String,
     selectedIndex: Int,
     items: List<String>,
-    modifier: Modifier = Modifier,
     onItemSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Dropdown(
         modifier = modifier,
@@ -440,11 +440,11 @@ private fun ExpirationDateDropdown(
 
 @Composable
 private fun TextInput(
-    modifier: Modifier = Modifier,
     label: String,
     value: String,
     isError: Boolean,
     errorText: String,
+    modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onValueChange: (String) -> Unit = {},
 ) {

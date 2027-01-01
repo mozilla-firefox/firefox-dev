@@ -53,8 +53,8 @@ import org.mozilla.fenix.theme.FirefoxTheme
 /** Top-level composable for the "Add folder" screen */
 @Composable
 internal fun AddFolderScreen(
-    modifier: Modifier = Modifier,
     store: BookmarksStore,
+    modifier: Modifier = Modifier,
 ) {
     val state by remember {
         store.stateFlow.map { it.bookmarksAddFolderState }

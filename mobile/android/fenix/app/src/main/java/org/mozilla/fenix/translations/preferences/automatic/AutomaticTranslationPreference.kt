@@ -34,14 +34,14 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * Automatic Translate preference screen.
  *
  * @param automaticTranslationListPreferences List of [AutomaticTranslationItemPreference]s to display.
- * @param hasLanguageError If a translation error occurs.
  * @param onItemClick Invoked when the user clicks on the a item from the list.
+ * @param hasLanguageError If a translation error occurs.
  */
 @Composable
 fun AutomaticTranslationPreference(
     automaticTranslationListPreferences: List<AutomaticTranslationItemPreference>,
-    hasLanguageError: Boolean = false,
     onItemClick: (AutomaticTranslationItemPreference) -> Unit,
+    hasLanguageError: Boolean = false,
 ) {
     Surface {
         LazyColumn {

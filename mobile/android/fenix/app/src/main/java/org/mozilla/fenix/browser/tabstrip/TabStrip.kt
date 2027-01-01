@@ -110,33 +110,33 @@ private val tabStripListContentStartPadding: Dp
 /**
  * Top level composable for the tabs strip.
  *
- * @param isSelectDisabled Whether or not the tabs can be shown as selected.
- * @param showTabCounterButton Show the tab counter button in the tabs strip when true.
- * @param tabStripColors The colors to use for the tabs strip.
- * @param browserStore The [BrowserStore] instance used to observe tabs state.
- * @param appStore The [AppStore] instance used to observe browsing mode.
- * @param tabsUseCases The [TabsUseCases] instance to perform tab actions.
  * @param hideWhenKeyboardShown Whether or not to hide the tabs strip when the keyboard is shown.
  * @param onAddTabClick Invoked when the add tab button is clicked.
  * @param onCloseTabClick Invoked when a tab other than the last remaining open tab is closed.
  * @param onLastTabClose Invoked when the last remaining open tab is closed.
  * @param onSelectedTabClick Invoked when a tab is selected.
  * @param onTabCounterClick Invoked when tab counter is clicked.
+ * @param isSelectDisabled Whether or not the tabs can be shown as selected.
+ * @param showTabCounterButton Show the tab counter button in the tabs strip when true.
+ * @param tabStripColors The colors to use for the tabs strip.
+ * @param browserStore The [BrowserStore] instance used to observe tabs state.
+ * @param appStore The [AppStore] instance used to observe browsing mode.
+ * @param tabsUseCases The [TabsUseCases] instance to perform tab actions.
  */
 @Composable
 fun TabStrip(
-    isSelectDisabled: Boolean = false,
-    showTabCounterButton: Boolean = true,
-    tabStripColors: TabStripColors = TabStripColors.default(),
-    browserStore: BrowserStore = components.core.store,
-    appStore: AppStore = components.appStore,
-    tabsUseCases: TabsUseCases = components.useCases.tabsUseCases,
     hideWhenKeyboardShown: Boolean,
     onAddTabClick: () -> Unit,
     onCloseTabClick: (isPrivate: Boolean) -> Unit,
     onLastTabClose: (isPrivate: Boolean) -> Unit,
     onSelectedTabClick: (url: String) -> Unit,
     onTabCounterClick: () -> Unit,
+    isSelectDisabled: Boolean = false,
+    showTabCounterButton: Boolean = true,
+    tabStripColors: TabStripColors = TabStripColors.default(),
+    browserStore: BrowserStore = components.core.store,
+    appStore: AppStore = components.appStore,
+    tabsUseCases: TabsUseCases = components.useCases.tabsUseCases,
 ) {
     val isPossiblyPrivateMode by remember {
         appStore.stateFlow.map { it.mode.isPrivate }
@@ -247,12 +247,12 @@ private fun createMoveTabHandler(
 private fun TabStripContent(
     state: TabStripState,
     colors: TabStripColors,
-    showTabCounterButton: Boolean = true,
     onAddTabClick: () -> Unit,
     onCloseTabClick: (id: String, isPrivate: Boolean) -> Unit,
     onSelectedTabClick: (tabId: String, url: String) -> Unit,
     onMove: (tabId: String, targetId: String, placeAfter: Boolean) -> Unit,
     onTabCounterClick: () -> Unit,
+    showTabCounterButton: Boolean = true,
 ) {
     Row(
         modifier =
@@ -303,10 +303,10 @@ private fun TabStripContent(
 private fun TabsList(
     state: TabStripState,
     colors: TabStripColors,
-    modifier: Modifier = Modifier,
     onCloseTabClick: (id: String, isPrivate: Boolean) -> Unit,
     onSelectedTabClick: (tabId: String, url: String) -> Unit,
     onMove: (tabId: String, targetId: String, placeAfter: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier) {
         val listState = rememberLazyListState()
@@ -408,10 +408,10 @@ private fun BoxWithConstraintsScope.calculateTabWidth(tabCount: Int): Dp {
 @Suppress("LongMethod", "CognitiveComplexMethod")
 private fun TabItem(
     state: TabStripItem,
-    modifier: Modifier = Modifier,
     colors: TabStripColors,
     onCloseTabClick: (id: String, isPrivate: Boolean) -> Unit,
     onSelectedTabClick: (id: String, url: String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val backgroundColor = colors.tabItemBackgroundColors.get(state.isSelected)
     val closeTabLabel = stringResource(R.string.close_tab)

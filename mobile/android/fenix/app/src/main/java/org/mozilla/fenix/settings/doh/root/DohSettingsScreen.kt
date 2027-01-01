@@ -149,14 +149,14 @@ private fun DohSummary(onLearnMoreClicked: (String) -> Unit) {
 /** Protection level composable - used for all levels of protection */
 @Composable
 private fun DohProtectionLevel(
-    modifier: Modifier = Modifier,
     selected: Boolean,
     label: String,
     summary: String,
     showInfoIcon: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     provider: @Composable (() -> Unit)? = null,
     onInfoClick: () -> Unit = {},
-    onClick: () -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -202,13 +202,13 @@ private fun DohProtectionLevel(
 @Suppress("LongMethod")
 private fun DohSelection(
     state: DohSettingsState,
-    onDohOptionSelected: (ProtectionLevel, Provider?) -> Unit = { _: ProtectionLevel, _: Provider? -> },
     onCustomClicked: () -> Unit,
     onCustomCancelClicked: () -> Unit,
     onCustomAddClicked: (Provider.Custom, String) -> Unit,
     onDefaultInfoClicked: () -> Unit,
     onIncreasedInfoClicked: () -> Unit,
     onMaxInfoClicked: () -> Unit,
+    onDohOptionSelected: (ProtectionLevel, Provider?) -> Unit = { _: ProtectionLevel, _: Provider? -> },
 ) {
     state.allProtectionLevels.forEach { protectionLevel ->
         when (protectionLevel) {
@@ -351,9 +351,9 @@ private fun ProviderSummary(
 @Composable
 private fun ProviderDropdown(
     selectedProviderOption: Provider,
-    onProviderSelected: (Provider) -> Unit = {},
     providers: List<Provider>,
     onCustomClicked: () -> Unit,
+    onProviderSelected: (Provider) -> Unit = {},
 ) {
     val customText = stringResource(R.string.preference_doh_provider_custom)
     val defaultText = stringResource(R.string.preference_doh_provider_default)

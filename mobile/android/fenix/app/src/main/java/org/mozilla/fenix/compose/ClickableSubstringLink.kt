@@ -21,25 +21,25 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * [Text] containing a substring styled as an URL informing when this is clicked.
  *
  * @param text Full text that will be displayed.
+ * @param clickableStartIndex [text] index at which the URL substring starts.
+ * @param clickableEndIndex [text] index at which the URL substring ends.
+ * @param onClick Callback to be invoked only when the URL substring is clicked.
  * @param textStyle The [TextStyle] to apply to the text.
  * @param textColor [Color] of the normal text. The URL substring will have a default URL style applied.
  * @param linkTextColor [Color] of the link text.
  * @param linkTextDecoration The decorations to paint on the link text (e.g., an underline).
- * @param clickableStartIndex [text] index at which the URL substring starts.
- * @param clickableEndIndex [text] index at which the URL substring ends.
- * @param onClick Callback to be invoked only when the URL substring is clicked.
  */
 @Deprecated("Use LinkText instead", ReplaceWith("LinkText", "mozilla.components.compose.base.LinkText"))
 @Composable
 fun ClickableSubstringLink(
     text: String,
+    clickableStartIndex: Int,
+    clickableEndIndex: Int,
+    onClick: () -> Unit,
     textStyle: TextStyle = FirefoxTheme.typography.caption,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     linkTextColor: Color = MaterialTheme.colorScheme.tertiary,
     linkTextDecoration: TextDecoration? = null,
-    clickableStartIndex: Int,
-    clickableEndIndex: Int,
-    onClick: () -> Unit,
 ) {
     val annotatedText = buildAnnotatedString {
         append(text)
@@ -98,7 +98,8 @@ private fun ClickableSubstringTextPreview() {
                 linkTextDecoration = TextDecoration.Underline,
                 clickableStartIndex = text.indexOf("link"),
                 clickableEndIndex = text.length,
-            ) {}
+                onClick = {},
+            )
         }
     }
 }

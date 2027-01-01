@@ -24,13 +24,13 @@ import org.mozilla.fenix.theme.FirefoxTheme
 /**
  * List of Nimbus Experiments.
  *
- * @param experiments List of [NimbusExperimentItem] that are going to be displayed.
  * @param onExperimentClick Invoked when the user clicks on an [AvailableExperiment].
+ * @param experiments List of [NimbusExperimentItem] that are going to be displayed.
  */
 @Composable
 fun NimbusExperiments(
-    experiments: List<NimbusExperimentItem> = listOf(),
     onExperimentClick: (AvailableExperiment) -> Unit,
+    experiments: List<NimbusExperimentItem> = listOf(),
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(experiments) { item ->

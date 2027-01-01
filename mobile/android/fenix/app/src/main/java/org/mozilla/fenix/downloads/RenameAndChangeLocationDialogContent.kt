@@ -189,9 +189,9 @@ internal fun enableConfirmButton(fileName: String): Boolean {
 
 @Composable
 private fun DirectorySelectionItem(
-    modifier: Modifier = Modifier,
     friendlyPath: String,
     onDirectorySelect: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         IconListItem(
@@ -206,9 +206,9 @@ private fun DirectorySelectionItem(
 
 @Composable
 private fun DialogActionButtons(
-    modifier: Modifier = Modifier,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
     isConfirmEnabled: Boolean = true,
 ) {
     Row(

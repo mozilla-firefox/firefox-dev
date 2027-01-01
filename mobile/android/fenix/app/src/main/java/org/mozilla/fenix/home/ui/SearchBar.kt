@@ -35,13 +35,13 @@ private val IconBoxSize = 48.dp
 /**
  * Search bar.
  *
- * @param modifier [Modifier] for the content.
  * @param onClick Invoked when the user clicks on the search bar text.
+ * @param modifier [Modifier] for the content.
  */
 @Composable
 internal fun SearchBar(
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =

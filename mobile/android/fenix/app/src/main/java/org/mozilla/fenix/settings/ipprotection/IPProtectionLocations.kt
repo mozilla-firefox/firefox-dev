@@ -203,9 +203,9 @@ private fun LocationsEmptyState() {
 private fun LocationOption(
     label: String,
     isSelected: Boolean,
+    onClick: () -> Unit,
     description: String? = null,
     enabled: Boolean = true,
-    onClick: () -> Unit,
 ) {
     MenuTextItem(
         label = label,

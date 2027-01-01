@@ -223,9 +223,9 @@ internal fun MenuBadgeItem(
     description: String,
     badgeText: String,
     checked: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    onClick: () -> Unit,
 ) {
     val state: MenuItemState =
         if (checked) {

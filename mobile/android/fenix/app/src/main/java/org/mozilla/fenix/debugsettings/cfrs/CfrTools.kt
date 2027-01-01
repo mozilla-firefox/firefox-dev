@@ -141,16 +141,16 @@ private fun ResetCfrTool(cfrToolsStore: CfrToolsStore) {
  * @param title The title of the CFR.
  * @param description The description of the CFR.
  * @param checked Whether the CFR has already been triggered and shown to the user.
- * @param enabled Whether the CFR toggle is enabled.
  * @param onCfrToggle Invoked when the user clicks to toggle the visibility of a CFR.
+ * @param enabled Whether the CFR toggle is enabled.
  */
 @Composable
 private fun CfrToggle(
     title: String,
     description: String,
     checked: Boolean,
-    enabled: Boolean = true,
     onCfrToggle: () -> Unit,
+    enabled: Boolean = true,
 ) {
     SwitchListItem(
         label = title,

@@ -27,14 +27,14 @@ private const val SCROLL_INDICATOR_ALPHA = 0.8f
  * A slim, dynamic scroll indicator that provides visual feedback during scrolling.
  *
  * @param scrollState The [ScrollState] of the scrollable container to synchronize with.
- * @param modifier [Modifier] to be applied to the layout.
  * @param enabled When true, the scrollbar is rendered (e.g., on small devices to hint at more content).
+ * @param modifier [Modifier] to be applied to the layout.
  */
 @Composable
 fun ScrollIndicator(
     scrollState: ScrollState,
-    modifier: Modifier = Modifier,
     enabled: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     if (enabled && scrollState.maxValue > 0) {
         BoxWithConstraints(

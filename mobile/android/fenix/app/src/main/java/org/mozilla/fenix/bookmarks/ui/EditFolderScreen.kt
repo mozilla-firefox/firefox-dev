@@ -54,8 +54,8 @@ import org.mozilla.fenix.theme.FirefoxTheme
 /** Top-level composable for the "Edit folder" screen */
 @Composable
 internal fun EditFolderScreen(
-    modifier: Modifier = Modifier,
     store: BookmarksStore,
+    modifier: Modifier = Modifier,
 ) {
     val state by store.stateFlow.collectAsState()
     val editState = state.bookmarksEditFolderState ?: return

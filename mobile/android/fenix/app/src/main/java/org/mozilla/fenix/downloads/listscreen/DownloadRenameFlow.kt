@@ -109,22 +109,22 @@ fun DownloadRenameFlow(
  * rename.
  *
  * @param originalFileName The original download file name to be renamed.
- * @param error The [RenameFileError] shown if there is a renaming error.
  * @param fileNameState The [TextFieldValue] for the dialog text field.
  * @param onFileNameChange Callback invoked when the file name is changed.
  * @param onConfirmSave Callback invoked when the user confirms the rename.
  * @param onCancel Callback invoked when the user cancels.
  * @param onCannotRenameDismiss Callback invoked when the user dismisses Cannot Rename failure.
+ * @param error The [RenameFileError] shown if there is a renaming error.
  */
 @Composable
 fun DownloadRenameDialog(
     originalFileName: String,
-    error: RenameFileError? = null,
     fileNameState: TextFieldValue,
     onFileNameChange: (TextFieldValue) -> Unit,
     onConfirmSave: (String) -> Unit,
     onCancel: () -> Unit,
     onCannotRenameDismiss: () -> Unit,
+    error: RenameFileError? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
 

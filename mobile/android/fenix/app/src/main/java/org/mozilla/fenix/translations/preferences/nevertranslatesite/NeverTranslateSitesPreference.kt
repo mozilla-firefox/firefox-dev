@@ -37,15 +37,15 @@ import org.mozilla.fenix.theme.FirefoxTheme
 /**
  * Never Translate Site preference screen.
  *
- * @param neverTranslateSitesListPreferences List of site urls to display.
  * @param hasNeverTranslateSitesError If a never translate sites error occurs.
  * @param onItemClick Invoked when the user clicks on the a item from the list.
+ * @param neverTranslateSitesListPreferences List of site urls to display.
  */
 @Composable
 fun NeverTranslateSitesPreference(
-    neverTranslateSitesListPreferences: List<String>? = null,
     hasNeverTranslateSitesError: Boolean,
     onItemClick: (String) -> Unit,
+    neverTranslateSitesListPreferences: List<String>? = null,
 ) {
     Surface {
         LazyColumn {
@@ -129,7 +129,8 @@ private fun NeverTranslateSitePreferencePreview(@PreviewParameter(PreviewThemePr
         NeverTranslateSitesPreference(
             neverTranslateSitesListPreferences = getNeverTranslateSitesList(),
             hasNeverTranslateSitesError = false,
-        ) {}
+            onItemClick = {},
+        )
     }
 }
 
@@ -140,6 +141,7 @@ private fun NeverTranslateSitePreferenceErrorPreview(@PreviewParameter(PreviewTh
         NeverTranslateSitesPreference(
             neverTranslateSitesListPreferences = getNeverTranslateSitesList(),
             hasNeverTranslateSitesError = true,
-        ) {}
+            onItemClick = {},
+        )
     }
 }

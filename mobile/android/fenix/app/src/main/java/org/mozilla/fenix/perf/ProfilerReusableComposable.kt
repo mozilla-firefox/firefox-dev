@@ -59,15 +59,15 @@ private fun ProfilerDialogueCard(content: @Composable () -> Unit) {
  *
  * @param text The main text to be displayed.
  * @param subText The subtext to be displayed.
- * @param selected [Boolean] that indicates whether the radio button is currently selected.
  * @param onClick Invoked when the radio button is clicked.
+ * @param selected [Boolean] that indicates whether the radio button is currently selected.
  */
 @Composable
 fun ProfilerLabeledRadioButton(
     text: String,
     subText: String,
-    selected: Boolean = false,
     onClick: () -> Unit,
+    selected: Boolean = false,
 ) {
     RadioButtonListItem(
         label = text,

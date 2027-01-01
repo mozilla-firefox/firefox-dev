@@ -64,7 +64,6 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * Floating Toolbar for the Tab Manager.
  *
  * @param state The current snapshot of [TabsTrayState].
- * @param modifier The [Modifier] to be applied to this FAB.
  * @param onAction Invoked to pass upwards a [TabsTrayAction] in response to a UI event.
  * @param onOpenNewNormalTabClicked Invoked when the fab is clicked in [Page.NormalTabs].
  * @param onOpenNewPrivateTabClicked Invoked when the fab is clicked in [Page.PrivateTabs].
@@ -73,12 +72,12 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * @param onRecentlyClosedClick Invoked when the user clicks on the recently closed banner menu item.
  * @param onAccountSettingsClick Invoked when the user clicks on the account settings banner menu item.
  * @param onDeleteAllTabsClick Invoked when the user clicks on the close all tabs banner menu item.
+ * @param modifier The [Modifier] to be applied to this FAB.
  */
 @Suppress("LongParameterList")
 @Composable
 internal fun TabManagerFloatingToolbar(
     state: TabsTrayState,
-    modifier: Modifier = Modifier,
     onAction: (TabsTrayAction) -> Unit,
     onOpenNewNormalTabClicked: () -> Unit,
     onOpenNewPrivateTabClicked: () -> Unit,
@@ -87,6 +86,7 @@ internal fun TabManagerFloatingToolbar(
     onRecentlyClosedClick: () -> Unit,
     onAccountSettingsClick: () -> Unit,
     onDeleteAllTabsClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
         visible = state.isFloatingToolbarVisible,

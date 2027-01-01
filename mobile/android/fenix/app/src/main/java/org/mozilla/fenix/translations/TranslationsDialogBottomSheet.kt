@@ -56,13 +56,13 @@ import org.mozilla.fenix.theme.FirefoxTheme
  * @param translationsDialogState The current state of the Translations bottom sheet dialog.
  * @param learnMoreUrl The learn more link for translations website.
  * @param showPageSettings Whether the entry point to page settings should be shown or not.
- * @param showFirstTimeFlow Whether translations first flow should be shown.
  * @param onSettingClicked Invoked when the user clicks on the settings button.
  * @param onLearnMoreClicked Invoked when the user clicks on the "Learn More" button.
  * @param onPositiveButtonClicked Invoked when the user clicks on the positive button.
  * @param onNegativeButtonClicked Invoked when the user clicks on the negative button.
  * @param onFromDropdownSelected Invoked when the user selects an item on the from dropdown.
  * @param onToDropdownSelected Invoked when the user selects an item on the to dropdown.
+ * @param showFirstTimeFlow Whether translations first flow should be shown.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -70,13 +70,13 @@ fun TranslationsDialogBottomSheet(
     translationsDialogState: TranslationsDialogState,
     learnMoreUrl: String,
     showPageSettings: Boolean,
-    showFirstTimeFlow: Boolean = false,
     onSettingClicked: () -> Unit,
     onLearnMoreClicked: () -> Unit,
     onPositiveButtonClicked: () -> Unit,
     onNegativeButtonClicked: () -> Unit,
     onFromDropdownSelected: (Language) -> Unit,
     onToDropdownSelected: (Language) -> Unit,
+    showFirstTimeFlow: Boolean = false,
 ) {
     Column(modifier = Modifier.padding(FirefoxTheme.layout.space.static200)) {
         TranslationsDialogHeader(
@@ -283,13 +283,13 @@ private fun DialogContentAnErrorOccurred(
 
 @Composable
 private fun TranslationsDialogContent(
+    onFromDropdownSelected: (Language) -> Unit,
+    onToDropdownSelected: (Language) -> Unit,
     translateFromLanguages: List<Language>? = null,
     translateToLanguages: List<Language>? = null,
     initialFrom: Language? = null,
     initialTo: Language? = null,
     translationError: TranslationError? = null,
-    onFromDropdownSelected: (Language) -> Unit,
-    onToDropdownSelected: (Language) -> Unit,
 ) {
     when (LocalConfiguration.current.orientation) {
         Configuration.ORIENTATION_LANDSCAPE -> {
@@ -320,13 +320,13 @@ private fun TranslationsDialogContent(
 
 @Composable
 private fun TranslationsDialogContentInPortraitMode(
+    onFromDropdownSelected: (Language) -> Unit,
+    onToDropdownSelected: (Language) -> Unit,
     translateFromLanguages: List<Language>? = null,
     translateToLanguages: List<Language>? = null,
     initialFrom: Language? = null,
     initialTo: Language? = null,
     translationError: TranslationError? = null,
-    onFromDropdownSelected: (Language) -> Unit,
-    onToDropdownSelected: (Language) -> Unit,
 ) {
     Column {
         // The LanguageNotSupportedError has a slightly different presentation on this screen.
@@ -377,13 +377,13 @@ private fun TranslationsDialogContentInPortraitMode(
 
 @Composable
 private fun TranslationsDialogContentInLandscapeMode(
+    onFromDropdownSelected: (Language) -> Unit,
+    onToDropdownSelected: (Language) -> Unit,
     translateFromLanguages: List<Language>? = null,
     translateToLanguages: List<Language>? = null,
     initialFrom: Language? = null,
     initialTo: Language? = null,
     translationError: TranslationError? = null,
-    onFromDropdownSelected: (Language) -> Unit,
-    onToDropdownSelected: (Language) -> Unit,
 ) {
     Column {
         Row {
@@ -568,9 +568,9 @@ private fun getContextMenuItems(
 private fun TranslationsDialogActionButtons(
     positiveButtonText: String,
     negativeButtonText: String,
-    positiveButtonType: PositiveButtonType? = null,
     onPositiveButtonClicked: () -> Unit,
     onNegativeButtonClicked: () -> Unit,
+    positiveButtonType: PositiveButtonType? = null,
 ) {
     Column {
         when (positiveButtonType) {
