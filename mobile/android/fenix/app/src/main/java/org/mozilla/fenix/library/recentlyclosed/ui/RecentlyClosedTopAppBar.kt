@@ -4,24 +4,17 @@
 
 package org.mozilla.fenix.library.recentlyclosed.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import mozilla.components.compose.base.menu.DropdownMenu
-import mozilla.components.compose.base.menu.MenuItem
-import mozilla.components.compose.base.text.Text as MenuText
 import mozilla.components.compose.base.theme.ThemedValue
 import mozilla.components.compose.base.theme.ThemedValueProvider
 import mozilla.components.compose.base.topappbar.TopAppBar
 import mozilla.components.compose.base.topappbar.TopAppBarIconButton
 import mozilla.components.ui.icons.R as iconsR
 import org.mozilla.fenix.R
+import org.mozilla.fenix.library.ui.LibraryMultiSelectMenu
 import org.mozilla.fenix.theme.FirefoxTheme
 
 /**
@@ -60,7 +53,7 @@ internal fun RecentlyClosedTopAppBar(
                     onClick = onShare,
                 )
 
-                MultiSelectMenu(
+                LibraryMultiSelectMenu(
                     onOpenInNewTab = onOpenInNewTab,
                     onOpenInPrivateTab = onOpenInPrivateTab,
                     onDelete = onDelete,
@@ -74,44 +67,6 @@ internal fun RecentlyClosedTopAppBar(
             }
         },
     )
-}
-
-@Composable
-private fun MultiSelectMenu(
-    onOpenInNewTab: () -> Unit,
-    onOpenInPrivateTab: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    Box {
-        var showMenu by remember { mutableStateOf(false) }
-
-        TopAppBarIconButton(
-            iconRes = iconsR.drawable.mozac_ic_more_vertical_round_24,
-            contentDescription = stringResource(R.string.content_description_menu),
-            onClick = { showMenu = true },
-        )
-
-        DropdownMenu(
-            expanded = showMenu,
-            menuItems =
-                listOf(
-                    MenuItem.TextItem(
-                        text = MenuText.Resource(R.string.bookmark_menu_open_in_new_tab_button),
-                        onClick = onOpenInNewTab,
-                    ),
-                    MenuItem.TextItem(
-                        text = MenuText.Resource(R.string.bookmark_menu_open_in_private_tab_button),
-                        onClick = onOpenInPrivateTab,
-                    ),
-                    MenuItem.TextItem(
-                        text = MenuText.Resource(R.string.bookmark_menu_delete_button),
-                        level = MenuItem.FixedItem.Level.Critical,
-                        onClick = onDelete,
-                    ),
-                ),
-            onDismissRequest = { showMenu = false },
-        )
-    }
 }
 
 private class RecentlyClosedTopAppBarPreviewParameterProvider :
