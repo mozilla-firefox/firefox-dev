@@ -41,7 +41,6 @@ import org.mozilla.fenix.addons.showSnackBar
 import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
-import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
 import org.mozilla.fenix.ext.setTextColor
@@ -49,13 +48,13 @@ import org.mozilla.fenix.ext.showToolbar
 import org.mozilla.fenix.library.LibraryPageFragment
 import org.mozilla.fenix.library.history.History
 import org.mozilla.fenix.library.historymetadata.controller.DefaultHistoryMetadataGroupController
+import org.mozilla.fenix.library.historymetadata.controller.HistoryMetadataGroupController
 import org.mozilla.fenix.library.historymetadata.interactor.DefaultHistoryMetadataGroupInteractor
 import org.mozilla.fenix.library.historymetadata.interactor.HistoryMetadataGroupInteractor
 import org.mozilla.fenix.library.historymetadata.ui.HistoryMetadataGroupScreen
 import org.mozilla.fenix.library.historymetadata.view.HistoryMetadataGroupView
 import org.mozilla.fenix.pbmlock.registerForVerification
 import org.mozilla.fenix.pbmlock.verifyUser
-import org.mozilla.fenix.tabstray.redux.state.Page
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.utils.allowUndo
 
@@ -65,6 +64,7 @@ class HistoryMetadataGroupFragment :
     LibraryPageFragment<History.Metadata>(), UserInteractionHandler, MenuProvider, SystemInsetsPaddedFragment {
 
     private lateinit var historyMetadataGroupStore: HistoryMetadataGroupFragmentStore
+    private lateinit var controller: HistoryMetadataGroupController
     private lateinit var interactor: HistoryMetadataGroupInteractor
 
     private var _historyMetadataGroupView: HistoryMetadataGroupView? = null
@@ -73,10 +73,10 @@ class HistoryMetadataGroupFragment :
 
     private val args by navArgs<HistoryMetadataGroupFragmentArgs>()
     private var verificationResultLauncher: ActivityResultLauncher<Intent> =
-        registerForVerification(onVerified = ::openHistoryInPrivate)
+        registerForVerification(onVerified = ::onPrivateAccessVerified)
 
     override val selectedItems: Set<History.Metadata>
-        get() = historyMetadataGroupStore.state.items.filter { it.selected }.toSet()
+        get() = historyMetadataGroupStore.state.selectedItems
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -95,26 +95,27 @@ class HistoryMetadataGroupFragment :
                 }
                 .value
 
-        interactor =
-            DefaultHistoryMetadataGroupInteractor(
-                controller =
-                    DefaultHistoryMetadataGroupController(
-                        historyStorage = requireComponents.core.historyStorage,
-                        browserStore = requireComponents.core.store,
-                        appStore = requireComponents.appStore,
-                        store = historyMetadataGroupStore,
-                        selectOrAddUseCase = requireComponents.useCases.tabsUseCases.selectOrAddTab,
-                        fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
-                        navController = findNavController(),
-                        settings = requireComponents.settings,
-                        shareUseCases = requireComponents.useCases.shareUseCases,
-                        scope = CoroutineScope(Dispatchers.IO),
-                        searchTerm = args.title,
-                        deleteSnackbar = ::deleteSnackbar,
-                        promptDeleteAll = ::promptDeleteAll,
-                        allDeletedSnackbar = ::allDeletedSnackbar,
-                    )
+        controller =
+            DefaultHistoryMetadataGroupController(
+                historyStorage = requireComponents.core.historyStorage,
+                browserStore = requireComponents.core.store,
+                appStore = requireComponents.appStore,
+                store = historyMetadataGroupStore,
+                browsingModeManager = (requireActivity() as HomeActivity).browsingModeManager,
+                addTabUseCase = requireComponents.useCases.tabsUseCases.addTab,
+                selectOrAddUseCase = requireComponents.useCases.tabsUseCases.selectOrAddTab,
+                fenixBrowserUseCases = requireComponents.useCases.fenixBrowserUseCases,
+                navController = findNavController(),
+                settings = requireComponents.settings,
+                shareUseCases = requireComponents.useCases.shareUseCases,
+                scope = CoroutineScope(Dispatchers.IO),
+                searchTerm = args.title,
+                requestPrivateAccess = ::requestPrivateAccess,
+                deleteSnackbar = ::deleteSnackbar,
+                promptDeleteAll = ::promptDeleteAll,
+                allDeletedSnackbar = ::allDeletedSnackbar,
             )
+        interactor = DefaultHistoryMetadataGroupInteractor(controller)
 
         val composeView = content {
             FirefoxTheme {
@@ -183,15 +184,11 @@ class HistoryMetadataGroupFragment :
                 true
             }
             R.id.open_history_in_new_tabs_multi_select -> {
-                openItemsInNewTab { selectedItem ->
-                    selectedItem.url
-                }
-
-                showTabTray()
+                interactor.onOpenInNewTabs(BrowsingMode.Normal)
                 true
             }
             R.id.open_history_in_private_tabs_multi_select -> {
-                handleOpenHistoryInPrivateTabsMultiSelectMenuItem()
+                interactor.onOpenInNewTabs(BrowsingMode.Private)
                 true
             }
             R.id.history_delete -> {
@@ -203,30 +200,12 @@ class HistoryMetadataGroupFragment :
         }
     }
 
-    private fun handleOpenHistoryInPrivateTabsMultiSelectMenuItem() {
-        if (requireComponents.appStore.state.isPrivateScreenLocked) {
-            verifyUser(
-                fallbackVerification = verificationResultLauncher,
-                onVerified = {
-                    openHistoryInPrivate()
-                },
-            )
-        } else {
-            openHistoryInPrivate()
-        }
+    private fun requestPrivateAccess() {
+        verifyUser(fallbackVerification = verificationResultLauncher, onVerified = ::onPrivateAccessVerified)
     }
 
-    private fun openHistoryInPrivate() {
-        openItemsInNewTab(private = true) { selectedItem ->
-            selectedItem.url
-        }
-
-        (activity as HomeActivity).apply {
-            browsingModeManager.mode = BrowsingMode.Private
-            supportActionBar?.hide()
-        }
-
-        showTabTray(openInPrivate = true)
+    private fun onPrivateAccessVerified() {
+        controller.handlePrivateAccessVerified()
     }
 
     private fun deleteSnackbar(
@@ -270,21 +249,6 @@ class HistoryMetadataGroupFragment :
                 getString(R.string.delete_history_group_snackbar),
             )
         }
-    }
-
-    private fun showTabTray(openInPrivate: Boolean = false) {
-        findNavController()
-            .nav(
-                R.id.historyMetadataGroupFragment,
-                HistoryMetadataGroupFragmentDirections.actionGlobalTabManagementFragment(
-                    page =
-                        if (openInPrivate) {
-                            Page.PrivateTabs
-                        } else {
-                            Page.NormalTabs
-                        }
-                ),
-            )
     }
 
     private fun getSnackBarMessage(historyItems: Set<History.Metadata>): String {

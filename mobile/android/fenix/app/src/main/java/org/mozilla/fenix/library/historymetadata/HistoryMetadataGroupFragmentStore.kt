@@ -54,7 +54,11 @@ sealed class HistoryMetadataGroupFragmentAction : Action {
 data class HistoryMetadataGroupFragmentState(
     val items: List<History.Metadata>,
     val pendingDeletionItems: Set<PendingDeletionHistory>,
-) : State
+) : State {
+    /** The [items] that are selected in multi-select mode. */
+    val selectedItems: Set<History.Metadata>
+        get() = items.filter { it.selected }.toSet()
+}
 
 /**
  * Reduces the history metadata state from the current state with the provided [action] to be performed.

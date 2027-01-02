@@ -6,6 +6,7 @@ package org.mozilla.fenix.library.historymetadata.controller
 
 import android.content.Context
 import androidx.navigation.NavController
+import io.mockk.Called
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -17,6 +18,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import mozilla.components.browser.state.action.BrowserAction
 import mozilla.components.browser.state.action.HistoryMetadataAction
+import mozilla.components.browser.state.engine.EngineMiddleware
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.storage.sync.PlacesHistoryStorage
@@ -36,17 +38,24 @@ import org.junit.runner.RunWith
 import org.mozilla.fenix.GleanMetrics.History as GleanHistory
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
+import org.mozilla.fenix.browser.browsingmode.fakes.FakeBrowsingModeManager
 import org.mozilla.fenix.components.AppStore
+import org.mozilla.fenix.components.appstate.AppState
 import org.mozilla.fenix.components.share.ShareSheetChooserAction
 import org.mozilla.fenix.components.share.ShareSource
 import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.components.usecases.ShareUseCases
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.directionsEq
 import org.mozilla.fenix.helpers.FenixGleanTestRule
 import org.mozilla.fenix.library.history.History
 import org.mozilla.fenix.library.history.HistoryItemTimeGroup
 import org.mozilla.fenix.library.historymetadata.HistoryMetadataGroupFragmentAction
+import org.mozilla.fenix.library.historymetadata.HistoryMetadataGroupFragmentDirections
+import org.mozilla.fenix.library.historymetadata.HistoryMetadataGroupFragmentState
 import org.mozilla.fenix.library.historymetadata.HistoryMetadataGroupFragmentStore
+import org.mozilla.fenix.tabstray.redux.state.Page
 import org.mozilla.fenix.utils.Settings
 import org.robolectric.RobolectricTestRunner
 
@@ -59,7 +68,15 @@ class HistoryMetadataGroupControllerTest {
     private val store: HistoryMetadataGroupFragmentStore = mockk(relaxed = true)
     private val captureActionsMiddleware = CaptureActionsMiddleware<BrowserState, BrowserAction>()
 
-    private val browserStore = BrowserStore(middleware = listOf(captureActionsMiddleware))
+    private val browserStore =
+        BrowserStore(
+            middleware =
+                listOf(captureActionsMiddleware) +
+                    EngineMiddleware.create(engine = mockk(relaxed = true), scope = TestScope())
+        )
+    private val tabsUseCases = TabsUseCases(browserStore)
+    private val browsingModeManager = FakeBrowsingModeManager(BrowsingMode.Normal)
+    private var requestPrivateAccessCount = 0
     private val selectOrAddUseCase: TabsUseCases.SelectOrAddUseCase = mockk(relaxed = true)
     private val fenixBrowserUseCases: FenixBrowserUseCases = mockk(relaxed = true)
     private val navController: NavController = mockk(relaxed = true)
@@ -104,6 +121,7 @@ class HistoryMetadataGroupControllerTest {
         every { context.components.core.store } returns browserStore
         every { context.components.core.historyStorage } returns historyStorage
         every { store.state.items } returns getMetadataItemsList()
+        every { navController.currentDestination?.id } returns R.id.historyMetadataGroupFragment
     }
 
     @Test
@@ -178,6 +196,72 @@ class HistoryMetadataGroupControllerTest {
         }
 
         assertFalse(controller.handleBackPressed(emptySet()))
+    }
+
+    @Test
+    fun `GIVEN private mode WHEN items are opened in new tabs in normal mode THEN switch to normal mode and show the normal tabs tray`() {
+        browsingModeManager.mode = BrowsingMode.Private
+
+        createController(store = createStoreWithAllSelected()).handleOpenInNewTabs(BrowsingMode.Normal)
+
+        assertOpenedTabs(private = false)
+        assertFalse(browsingModeManager.mode.isPrivate)
+        verifyTabsTrayShown(Page.NormalTabs)
+        assertEquals(0, requestPrivateAccessCount)
+    }
+
+    @Test
+    fun `GIVEN private browsing is unlocked WHEN items are opened in private tabs THEN open them in private mode and show the private tabs tray`() {
+        createController(store = createStoreWithAllSelected()).handleOpenInNewTabs(BrowsingMode.Private)
+
+        assertOpenedTabs(private = true)
+        assertTrue(browsingModeManager.mode.isPrivate)
+        verifyTabsTrayShown(Page.PrivateTabs)
+        assertEquals(0, requestPrivateAccessCount)
+    }
+
+    @Test
+    fun `GIVEN private browsing is locked WHEN items are opened in private tabs THEN request private access instead of opening them`() {
+        createController(store = createStoreWithAllSelected(), isPrivateScreenLocked = true)
+            .handleOpenInNewTabs(BrowsingMode.Private)
+
+        assertEquals(1, requestPrivateAccessCount)
+        assertTrue(browserStore.state.tabs.isEmpty())
+        assertFalse(browsingModeManager.mode.isPrivate)
+        verify { navController wasNot Called }
+    }
+
+    @Test
+    fun `GIVEN private browsing is locked WHEN items are opened in new tabs THEN open them without requesting private access`() {
+        createController(store = createStoreWithAllSelected(), isPrivateScreenLocked = true)
+            .handleOpenInNewTabs(BrowsingMode.Normal)
+
+        assertEquals(0, requestPrivateAccessCount)
+        assertOpenedTabs(private = false)
+    }
+
+    @Test
+    fun `GIVEN items are selected WHEN private access is verified THEN open only the selected items in private mode and show the private tabs tray`() {
+        val store = createStore(mozillaHistoryMetadataItem.copy(selected = true), firefoxHistoryMetadataItem)
+
+        createController(store = store).handlePrivateAccessVerified()
+
+        val tab = browserStore.state.tabs.single()
+        assertEquals(mozillaHistoryMetadataItem.url, tab.content.url)
+        assertTrue(tab.content.private)
+        assertTrue(browsingModeManager.mode.isPrivate)
+        verifyTabsTrayShown(Page.PrivateTabs)
+    }
+
+    @Test
+    fun `GIVEN no items are selected WHEN private access is verified THEN stay on the screen in the current mode`() {
+        val store = createStore(mozillaHistoryMetadataItem, firefoxHistoryMetadataItem)
+
+        createController(store = store).handlePrivateAccessVerified()
+
+        assertTrue(browserStore.state.tabs.isEmpty())
+        assertFalse(browsingModeManager.mode.isPrivate)
+        verify { navController wasNot Called }
     }
 
     @Test
@@ -360,7 +444,33 @@ class HistoryMetadataGroupControllerTest {
             assertNull(GleanHistory.searchTermGroupRemoveAll.testGetValue()!!.single().extra)
         }
 
+    private fun assertOpenedTabs(private: Boolean) {
+        assertEquals(
+            getMetadataItemsList().map { it.url to private },
+            browserStore.state.tabs.map { it.content.url to it.content.private },
+        )
+    }
+
+    private fun verifyTabsTrayShown(page: Page) {
+        verify(exactly = 1) {
+            navController.navigate(
+                directionsEq(HistoryMetadataGroupFragmentDirections.actionGlobalTabManagementFragment(page = page)),
+                null,
+            )
+        }
+    }
+
+    private fun createStore(vararg items: History.Metadata) =
+        HistoryMetadataGroupFragmentStore(
+            HistoryMetadataGroupFragmentState(items = items.toList(), pendingDeletionItems = emptySet())
+        )
+
+    private fun createStoreWithAllSelected() =
+        createStore(*getMetadataItemsList().map { it.copy(selected = true) }.toTypedArray())
+
     private fun createController(
+        store: HistoryMetadataGroupFragmentStore = this.store,
+        isPrivateScreenLocked: Boolean = false,
         deleteSnackbar:
             (
                 items: Set<History.Metadata>,
@@ -378,8 +488,15 @@ class HistoryMetadataGroupControllerTest {
         return DefaultHistoryMetadataGroupController(
             historyStorage = historyStorage,
             browserStore = browserStore,
-            appStore = appStore,
+            appStore =
+                if (isPrivateScreenLocked) {
+                    AppStore(AppState(isPrivateScreenLocked = true))
+                } else {
+                    appStore
+                },
             store = store,
+            browsingModeManager = browsingModeManager,
+            addTabUseCase = tabsUseCases.addTab,
             selectOrAddUseCase = selectOrAddUseCase,
             fenixBrowserUseCases = fenixBrowserUseCases,
             navController = navController,
@@ -387,6 +504,7 @@ class HistoryMetadataGroupControllerTest {
             shareUseCases = shareUseCases,
             scope = TestScope(testDispatcher),
             searchTerm = searchTerm,
+            requestPrivateAccess = { requestPrivateAccessCount++ },
             deleteSnackbar = deleteSnackbar,
             promptDeleteAll = promptDeleteAll,
             allDeletedSnackbar = allDeletedSnackbar,

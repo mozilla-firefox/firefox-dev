@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.library.historymetadata.interactor
 
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.library.history.History
 import org.mozilla.fenix.library.historymetadata.controller.HistoryMetadataGroupController
 import org.mozilla.fenix.selection.SelectionInteractor
@@ -38,6 +39,14 @@ interface HistoryMetadataGroupInteractor : SelectionInteractor<History.Metadata>
      * @param items The set of [History]s to share.
      */
     fun onShareMenuItem(items: Set<History.Metadata>)
+
+    /**
+     * Opens the selected history items in new tabs. Called when a user clicks on the "Open in new tab" or "Open in
+     * private tab" menu item.
+     *
+     * @param mode The [BrowsingMode] to open the selected items in.
+     */
+    fun onOpenInNewTabs(mode: BrowsingMode)
 }
 
 /** The default implementation of [HistoryMetadataGroupInteractor]. */
@@ -74,5 +83,9 @@ class DefaultHistoryMetadataGroupInteractor(private val controller: HistoryMetad
 
     override fun onShareMenuItem(items: Set<History.Metadata>) {
         controller.handleShare(items)
+    }
+
+    override fun onOpenInNewTabs(mode: BrowsingMode) {
+        controller.handleOpenInNewTabs(mode)
     }
 }

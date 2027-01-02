@@ -17,6 +17,8 @@ import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.telemetry.glean.private.NoExtras
 import org.mozilla.fenix.GleanMetrics.History as GleanHistory
 import org.mozilla.fenix.R
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
+import org.mozilla.fenix.browser.browsingmode.BrowsingModeManager
 import org.mozilla.fenix.components.AppStore
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.components.share.ShareSheetChooserAction
@@ -24,12 +26,14 @@ import org.mozilla.fenix.components.share.ShareSource
 import org.mozilla.fenix.components.usecases.FenixBrowserUseCases
 import org.mozilla.fenix.components.usecases.ShareUseCases
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.nav
 import org.mozilla.fenix.library.history.History
 import org.mozilla.fenix.library.history.toPendingDeletionHistory
 import org.mozilla.fenix.library.historymetadata.HistoryMetadataGroupFragment.DeleteAllConfirmationDialogFragment
 import org.mozilla.fenix.library.historymetadata.HistoryMetadataGroupFragmentAction
 import org.mozilla.fenix.library.historymetadata.HistoryMetadataGroupFragmentDirections
 import org.mozilla.fenix.library.historymetadata.HistoryMetadataGroupFragmentStore
+import org.mozilla.fenix.tabstray.redux.state.Page
 import org.mozilla.fenix.utils.Settings
 
 /**
@@ -66,6 +70,17 @@ interface HistoryMetadataGroupController {
     fun handleBackPressed(items: Set<History.Metadata>): Boolean
 
     /**
+     * Opens the selected history items in new tabs and shows the tabs tray. Requests the user to authenticate first if
+     * [mode] is private and private browsing is locked.
+     *
+     * @param mode The [BrowsingMode] to open the selected items in.
+     */
+    fun handleOpenInNewTabs(mode: BrowsingMode)
+
+    /** Opens the selected history items in private tabs after the user has unlocked private browsing. */
+    fun handlePrivateAccessVerified()
+
+    /**
      * Opens the share sheet for a set of history [items].
      *
      * @param items The set of [History]s to share.
@@ -89,6 +104,8 @@ class DefaultHistoryMetadataGroupController(
     private val browserStore: BrowserStore,
     private val appStore: AppStore,
     private val store: HistoryMetadataGroupFragmentStore,
+    private val browsingModeManager: BrowsingModeManager,
+    private val addTabUseCase: TabsUseCases.AddNewTabUseCase,
     private val selectOrAddUseCase: TabsUseCases.SelectOrAddUseCase,
     private val fenixBrowserUseCases: FenixBrowserUseCases,
     private val navController: NavController,
@@ -96,6 +113,7 @@ class DefaultHistoryMetadataGroupController(
     private val shareUseCases: ShareUseCases,
     private val scope: CoroutineScope,
     private val searchTerm: String,
+    private val requestPrivateAccess: () -> Unit,
     private val deleteSnackbar:
         (
             items: Set<History.Metadata>,
@@ -136,6 +154,38 @@ class DefaultHistoryMetadataGroupController(
         } else {
             false
         }
+    }
+
+    override fun handleOpenInNewTabs(mode: BrowsingMode) {
+        if (mode.isPrivate && appStore.state.isPrivateScreenLocked) {
+            requestPrivateAccess()
+        } else {
+            openSelectedItems(mode)
+        }
+    }
+
+    override fun handlePrivateAccessVerified() {
+        openSelectedItems(BrowsingMode.Private)
+    }
+
+    private fun openSelectedItems(mode: BrowsingMode) {
+        val selectedItems = store.state.selectedItems
+        if (selectedItems.isEmpty()) {
+            return
+        }
+
+        selectedItems.forEach { addTabUseCase.invoke(it.url, private = mode.isPrivate) }
+        browsingModeManager.mode = mode
+        navController.nav(
+            R.id.historyMetadataGroupFragment,
+            HistoryMetadataGroupFragmentDirections.actionGlobalTabManagementFragment(
+                page =
+                    when (mode) {
+                        BrowsingMode.Normal -> Page.NormalTabs
+                        BrowsingMode.Private -> Page.PrivateTabs
+                    }
+            ),
+        )
     }
 
     override fun handleShare(items: Set<History.Metadata>) {

@@ -4,6 +4,7 @@
 
 package org.mozilla.fenix.library.historymetadata.fakes
 
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.library.history.History
 import org.mozilla.fenix.library.historymetadata.interactor.HistoryMetadataGroupInteractor
 
@@ -37,4 +38,6 @@ internal class FakeHistoryMetadataGroupInteractor : HistoryMetadataGroupInteract
     override fun onDeleteAllConfirmed() = Unit
 
     override fun onShareMenuItem(items: Set<History.Metadata>) = Unit
+
+    override fun onOpenInNewTabs(mode: BrowsingMode) = Unit
 }
