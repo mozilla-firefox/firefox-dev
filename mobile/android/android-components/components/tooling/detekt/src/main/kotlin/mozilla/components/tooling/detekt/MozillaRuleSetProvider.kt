@@ -8,6 +8,7 @@ import io.gitlab.arturbosch.detekt.api.Config
 import io.gitlab.arturbosch.detekt.api.RuleSet
 import io.gitlab.arturbosch.detekt.api.RuleSetProvider
 import mozilla.components.tooling.detekt.compose.ComposableParameterOrderRule
+import mozilla.components.tooling.detekt.compose.ComposePreviewVisibilityRule
 import mozilla.components.tooling.detekt.naming.ClassAcronymCasingRule
 
 /** Set of custom Mozilla rules to be loaded in detekt utility. */
@@ -22,6 +23,7 @@ class MozillaRuleSetProvider : RuleSetProvider {
                 ProjectLicenseRule(config),
                 ClassAcronymCasingRule(config),
                 ComposableParameterOrderRule(config),
+                ComposePreviewVisibilityRule(config),
             ),
         )
 }

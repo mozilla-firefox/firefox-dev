@@ -819,6 +819,8 @@ mozilla-rules:
     excludes: ['**/test/**', '**/androidTest/**']
   ComposableParameterOrder:
     active: true
+  ComposePreviewVisibility:
+    active: true
 
 mozilla-detekt-rules:
   active: true

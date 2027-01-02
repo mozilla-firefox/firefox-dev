@@ -812,6 +812,8 @@ mozilla-rules:
     excludes: ['**/test/**', '**/androidTest/**']
   ComposableParameterOrder:
     active: true
+  ComposePreviewVisibility:
+    active: true
 
 acorn-detekt-rules:
   active: true

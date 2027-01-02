@@ -13,6 +13,14 @@
     <ID>ClassAcronymCasing:HitResult.kt$HitResult$UNKNOWN : HitResult</ID>
     <ID>ClassAcronymCasing:HitResult.kt$HitResult$VIDEO : HitResult</ID>
     <ID>ComposableParameterOrder:SearchBar.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun TopSearchBar( state: SearchBarState, modifier: Modifier = Modifier, query: String, onQueryChange: (String) -&gt; Unit, onSearch: (String) -&gt; Unit, expanded: Boolean, onExpandedChange: (Boolean) -&gt; Unit, enabled: Boolean = true, placeholder: @Composable (() -&gt; Unit)? = null, leadingIcon: @Composable (() -&gt; Unit)? = null, trailingIcon: (@Composable () -&gt; Unit)? = null, shape: Shape = SearchBarDefaults.inputFieldShape, colors: SearchBarColors = SearchBarDefaults.colors(), tonalElevation: Dp = SearchBarDefaults.TonalElevation, shadowElevation: Dp = SearchBarDefaults.ShadowElevation, windowInsets: WindowInsets = SearchBarDefaults.windowInsets, interactionSource: MutableInteractionSource? = null, )</ID>
+    <ID>ComposePreviewVisibility:FadedText.kt$@Preview(showBackground = true) @Composable fun EndFadedTextPreview()</ID>
+    <ID>ComposePreviewVisibility:FadedText.kt$@Preview(showBackground = true) @Composable fun RTLEndFadedTextPreview()</ID>
+    <ID>ComposePreviewVisibility:FadedText.kt$@Preview(showBackground = true) @Composable fun RTLStartFadedTextPreview()</ID>
+    <ID>ComposePreviewVisibility:FadedText.kt$@Preview(showBackground = true) @Composable fun ShortEndFadedTextPreview()</ID>
+    <ID>ComposePreviewVisibility:FadedText.kt$@Preview(showBackground = true) @Composable fun ShortRTLEndFadedTextPreview()</ID>
+    <ID>ComposePreviewVisibility:FadedText.kt$@Preview(showBackground = true) @Composable fun ShortRTLStartFadedTextPreview()</ID>
+    <ID>ComposePreviewVisibility:FadedText.kt$@Preview(showBackground = true) @Composable fun ShortStartFadedTextPreview()</ID>
+    <ID>ComposePreviewVisibility:FadedText.kt$@Preview(showBackground = true) @Composable fun StartFadedTextPreview()</ID>
     <ID>ForbiddenSuppress:AbstractFetchDownloadService.kt$AbstractFetchDownloadService.&lt;no name provided&gt;$@Suppress("LongMethod")</ID>
     <ID>ForbiddenSuppress:AcornColorGrid.kt$@Suppress("LongMethod", "MagicNumber")</ID>
     <ID>ForbiddenSuppress:AcornColorGrid.kt$@Suppress("LongParameterList", "LongMethod", "MagicNumber")</ID>
