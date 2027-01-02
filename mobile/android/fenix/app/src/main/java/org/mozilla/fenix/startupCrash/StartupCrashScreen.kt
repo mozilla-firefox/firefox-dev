@@ -182,7 +182,7 @@ internal class UiStateProvider : PreviewParameterProvider<UiState> {
 
 @Composable
 @FlexibleWindowLightDarkPreview
-internal fun StartupCrashScreenPreview(@PreviewParameter(UiStateProvider::class) uiState: UiState) {
+private fun StartupCrashScreenPreview(@PreviewParameter(UiStateProvider::class) uiState: UiState) {
     val store = remember {
         StartupCrashStore(
             initialState = StartupCrashState(uiState),

@@ -150,7 +150,7 @@ private const val TEXT_LENGTH = 320
 /** Preview of a short[FadedText] with start truncation and fade. */
 @Preview(showBackground = true)
 @Composable
-fun ShortStartFadedTextPreview() {
+private fun ShortStartFadedTextPreview() {
     FadedText(
         text = "127.0.0.1",
         modifier = Modifier.width(TEXT_LENGTH.dp),
@@ -163,7 +163,7 @@ fun ShortStartFadedTextPreview() {
 /** Preview of [FadedText] with start truncation and fade. */
 @Preview(showBackground = true)
 @Composable
-fun StartFadedTextPreview() {
+private fun StartFadedTextPreview() {
     FadedText(
         text = "https://data.stackexchange.com/stackoverflow/query/58883/test-long-url",
         modifier = Modifier.width(TEXT_LENGTH.dp),
@@ -176,7 +176,7 @@ fun StartFadedTextPreview() {
 /** Preview of a short [FadedText] with end truncation and fade */
 @Preview(showBackground = true)
 @Composable
-fun ShortEndFadedTextPreview() {
+private fun ShortEndFadedTextPreview() {
     FadedText(
         text = "127.0.0.1",
         modifier = Modifier.width(TEXT_LENGTH.dp),
@@ -189,7 +189,7 @@ fun ShortEndFadedTextPreview() {
 /** Preview of [FadedText] with end truncation and fade */
 @Preview(showBackground = true)
 @Composable
-fun EndFadedTextPreview() {
+private fun EndFadedTextPreview() {
     FadedText(
         text = "https://data.stackexchange.com/stackoverflow/query/58883/test-long-url/",
         modifier = Modifier.width(TEXT_LENGTH.dp),
@@ -202,7 +202,7 @@ fun EndFadedTextPreview() {
 /** Preview of a short [FadedText] with start truncation and fade and RTL language */
 @Preview(showBackground = true)
 @Composable
-fun ShortRTLStartFadedTextPreview() {
+private fun ShortRTLStartFadedTextPreview() {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         FadedText(
             text = "127.0.0.1",
@@ -217,7 +217,7 @@ fun ShortRTLStartFadedTextPreview() {
 /** Preview of [FadedText] with start truncation and fade and RTL language */
 @Preview(showBackground = true)
 @Composable
-fun RTLStartFadedTextPreview() {
+private fun RTLStartFadedTextPreview() {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         FadedText(
             text = "https://data.stackexchange.com/stackoverflow/query/58883/test-long-url/",
@@ -232,7 +232,7 @@ fun RTLStartFadedTextPreview() {
 /** Preview of a short [FadedText] with end truncation and fade and RTL language */
 @Preview(showBackground = true)
 @Composable
-fun ShortRTLEndFadedTextPreview() {
+private fun ShortRTLEndFadedTextPreview() {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         FadedText(
             text = "127.0.0.1",
@@ -247,7 +247,7 @@ fun ShortRTLEndFadedTextPreview() {
 /** Preview of [FadedText] with end truncation and fade and RTL language */
 @Preview(showBackground = true)
 @Composable
-fun RTLEndFadedTextPreview() {
+private fun RTLEndFadedTextPreview() {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         FadedText(
             text = "https://data.stackexchange.com/stackoverflow/query/58883/test-long-url/",

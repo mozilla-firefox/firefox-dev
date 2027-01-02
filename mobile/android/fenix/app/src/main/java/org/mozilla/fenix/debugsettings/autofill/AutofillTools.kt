@@ -79,7 +79,7 @@ internal fun AutofillTools(
 
 @FlexibleWindowLightDarkPreview
 @Composable
-internal fun AutofillToolsPreview() {
+private fun AutofillToolsPreview() {
     FirefoxTheme {
         AutofillTools(
             debugDrawerStore = DebugDrawerStore(),
