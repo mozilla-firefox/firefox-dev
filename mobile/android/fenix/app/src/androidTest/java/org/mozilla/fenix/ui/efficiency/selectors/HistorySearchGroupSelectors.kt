@@ -8,17 +8,18 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.helpers.DataGenerationHelper.getStringResource
 import org.mozilla.fenix.library.historymetadata.ui.HISTORY_METADATA_GROUP_ITEM_TEST_TAG
 import org.mozilla.fenix.library.historymetadata.ui.HISTORY_METADATA_GROUP_LIST_TEST_TAG
+import org.mozilla.fenix.library.historymetadata.ui.HISTORY_METADATA_GROUP_SCREEN_TEST_TAG
 import org.mozilla.fenix.ui.efficiency.helpers.PageReadinessProfiles
 import org.mozilla.fenix.ui.efficiency.helpers.Selector
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorContainer
 import org.mozilla.fenix.ui.efficiency.helpers.SelectorStrategy
 
 object HistorySearchGroupSelectors : SelectorContainer {
-    val NAVIGATION_TOOLBAR =
+    val SCREEN =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_RES_ID,
-            value = "navigationToolbar",
-            description = "Library navigation toolbar",
+            strategy = SelectorStrategy.COMPOSE_BY_TAG,
+            value = HISTORY_METADATA_GROUP_SCREEN_TEST_TAG,
+            description = "Search group screen",
             readiness = PageReadinessProfiles.IDENTITY_ANCHOR,
         )
 
@@ -35,7 +36,7 @@ object HistorySearchGroupSelectors : SelectorContainer {
     @Suppress("ktlint:standard:function-naming", "FunctionName")
     fun TOOLBAR_TITLE(searchTerm: String = "") =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT,
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
             value = searchTerm,
             description = "'$searchTerm' search group toolbar title",
         )
@@ -63,12 +64,9 @@ object HistorySearchGroupSelectors : SelectorContainer {
             description = "Delete button for '$url'",
         )
 
-    // The multi-selection toolbar's overflow button. Espresso's openActionBarOverflowOrOptionsMenu, which the
-    // legacy robot uses, finds no matching view here; going through a selector also means a failure produces
-    // a screen dump instead of a bare NoMatchingViewException.
     val MULTI_SELECT_OVERFLOW_BUTTON =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_DESCRIPTION_CONTAINS,
+            strategy = SelectorStrategy.COMPOSE_BY_CONTENT_DESCRIPTION,
             value = getStringResource(R.string.content_description_menu),
             description = "Multi-select toolbar overflow button",
         )
@@ -77,8 +75,8 @@ object HistorySearchGroupSelectors : SelectorContainer {
     // delete crosses do not have — they carry "Delete" as a content description only.
     val MULTI_SELECT_DELETE_MENU_ITEM =
         Selector(
-            strategy = SelectorStrategy.UIAUTOMATOR_WITH_TEXT,
-            value = getStringResource(R.string.history_delete_item),
+            strategy = SelectorStrategy.COMPOSE_BY_TEXT,
+            value = getStringResource(R.string.bookmark_menu_delete_button),
             description = "Multi-select overflow Delete menu item",
         )
 }

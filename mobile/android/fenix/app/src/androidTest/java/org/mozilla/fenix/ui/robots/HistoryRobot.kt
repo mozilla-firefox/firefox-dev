@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -184,6 +185,12 @@ class HistoryRobot(private val composeTestRule: ComposeTestRule) {
         Log.i(TAG, "clickDeleteAllHistoryButton: Clicked delete all history button")
     }
 
+    fun clickDeleteSearchGroupButton() {
+        Log.i(TAG, "clickDeleteSearchGroupButton: Trying to click the delete history button of the search group")
+        composeTestRule.onNodeWithContentDescription(getStringResource(R.string.history_delete_all)).performClick()
+        Log.i(TAG, "clickDeleteSearchGroupButton: Clicked the delete history button of the search group")
+    }
+
     fun selectEverythingOption() {
         Log.i(TAG, "selectEverythingOption: Trying to click \"Everything\" dialog option")
         deleteHistoryEverythingOption().click()
@@ -236,13 +243,15 @@ class HistoryRobot(private val composeTestRule: ComposeTestRule) {
             return HomeScreenRobot.Transition(composeTestRule)
         }
 
-        fun goBack(interact: BrowserRobot.() -> Unit): BrowserRobot.Transition {
-            Log.i(TAG, "goBack: Trying to click go back menu button")
-            onView(withContentDescription("Navigate up")).click()
-            Log.i(TAG, "goBack: Clicked go back menu button")
+        fun goBack(interact: HomeScreenRobot.() -> Unit): HomeScreenRobot.Transition {
+            Log.i(TAG, "goBack: Trying to click the navigate up button of the search group")
+            composeTestRule
+                .onNodeWithContentDescription(getStringResource(R.string.action_bar_up_description))
+                .performClick()
+            Log.i(TAG, "goBack: Clicked the navigate up button of the search group")
 
-            BrowserRobot(composeTestRule).interact()
-            return BrowserRobot.Transition(composeTestRule)
+            HomeScreenRobot(composeTestRule).interact()
+            return HomeScreenRobot.Transition(composeTestRule)
         }
 
         fun openWebsite(url: Uri, interact: BrowserRobot.() -> Unit): BrowserRobot.Transition {

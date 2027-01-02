@@ -24,6 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.R
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.library.history.History
 import org.mozilla.fenix.library.history.HistoryItemTimeGroup
 import org.mozilla.fenix.library.history.PendingDeletionHistory
@@ -41,20 +42,118 @@ class HistoryMetadataGroupScreenTest {
     private val interactor = FakeHistoryMetadataGroupInteractor()
 
     @Test
-    fun `GIVEN no history items WHEN the history search group screen is displayed THEN the empty message is shown`() {
+    fun `GIVEN no history items WHEN the history search group screen is displayed THEN the empty message and the toolbar are shown`() {
         setContent(items = emptyList())
 
         composeTestRule.onNodeWithText(testContext.getString(R.string.history_empty_message)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(SEARCH_TERM).assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.action_bar_up_description))
+            .assertIsDisplayed()
         composeTestRule.onNodeWithTag(HISTORY_METADATA_GROUP_LIST_TEST_TAG).assertDoesNotExist()
     }
 
     @Test
-    fun `GIVEN history items WHEN the history search group screen is displayed THEN the list is shown`() {
+    fun `GIVEN history items WHEN the history search group screen is displayed THEN the list and the toolbar are shown`() {
         setContent(items = listOf(mozilla, mdn))
 
         composeTestRule.onNodeWithTag(HISTORY_METADATA_GROUP_LIST_TEST_TAG).assertIsDisplayed()
         composeTestRule.onNodeWithText("Mozilla").assertIsDisplayed()
         composeTestRule.onNodeWithText("MDN").assertIsDisplayed()
+        composeTestRule.onNodeWithText(SEARCH_TERM).assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.action_bar_up_description))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.history_delete_all))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.browser_menu_share))
+            .assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.content_description_menu))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun `GIVEN items are selected WHEN the history search group screen is displayed THEN the multi-select toolbar is shown`() {
+        setContent(items = listOf(mozilla.copy(selected = true), mdn.copy(selected = true)))
+
+        composeTestRule
+            .onNodeWithText(testContext.getString(R.string.history_multi_select_title, 2))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.action_bar_up_description))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.browser_menu_share))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.content_description_menu))
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(SEARCH_TERM).assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.history_delete_all))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun `WHEN the navigate up button is clicked THEN the interactor navigates up`() {
+        setContent(items = listOf(mozilla, mdn))
+
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.action_bar_up_description))
+            .performClick()
+
+        assertEquals(1, interactor.navigateUpCount)
+    }
+
+    @Test
+    fun `GIVEN no items are selected WHEN the delete history button is clicked THEN the interactor deletes the group`() {
+        setContent(items = listOf(mozilla, mdn))
+
+        composeTestRule.onNodeWithContentDescription(testContext.getString(R.string.history_delete_all)).performClick()
+
+        assertEquals(1, interactor.deleteAllCount)
+    }
+
+    @Test
+    fun `GIVEN items are selected WHEN the share button is clicked THEN the selected items are shared`() {
+        val selectedMozilla = mozilla.copy(selected = true)
+        val selectedMdn = mdn.copy(selected = true)
+        setContent(items = listOf(selectedMozilla, selectedMdn))
+
+        composeTestRule.onNodeWithContentDescription(testContext.getString(R.string.browser_menu_share)).performClick()
+
+        assertEquals(listOf(setOf(selectedMozilla, selectedMdn)), interactor.shared)
+    }
+
+    @Test
+    fun `GIVEN an item is selected WHEN open in new tab is clicked in the menu THEN the selected items are opened in normal mode`() {
+        setContent(items = listOf(mozilla, mdn.copy(selected = true)))
+
+        clickMenuItem(R.string.bookmark_menu_open_in_new_tab_button)
+
+        assertEquals(listOf(BrowsingMode.Normal), interactor.openedInNewTabs)
+    }
+
+    @Test
+    fun `GIVEN an item is selected WHEN open in private tab is clicked in the menu THEN the selected items are opened in private mode`() {
+        setContent(items = listOf(mozilla, mdn.copy(selected = true)))
+
+        clickMenuItem(R.string.bookmark_menu_open_in_private_tab_button)
+
+        assertEquals(listOf(BrowsingMode.Private), interactor.openedInNewTabs)
+    }
+
+    @Test
+    fun `GIVEN an item is selected WHEN delete is clicked in the menu THEN the item is deleted`() {
+        val selectedMozilla = mozilla.copy(selected = true)
+        setContent(items = listOf(selectedMozilla, mdn))
+
+        clickMenuItem(R.string.bookmark_menu_delete_button)
+
+        assertEquals(listOf(setOf(selectedMozilla)), interactor.deleted)
     }
 
     @Test
@@ -186,12 +285,20 @@ class HistoryMetadataGroupScreenTest {
         assertEquals(listOf(setOf(mozilla)), interactor.deleted)
     }
 
+    private fun clickMenuItem(textResId: Int) {
+        composeTestRule
+            .onNodeWithContentDescription(testContext.getString(R.string.content_description_menu))
+            .performClick()
+        composeTestRule.onNodeWithText(testContext.getString(textResId)).performClick()
+    }
+
     private fun setContent(
         items: List<History.Metadata>,
         pendingDeletionItems: Set<PendingDeletionHistory> = emptySet(),
     ) {
         composeTestRule.setContent {
             HistoryMetadataGroupScreen(
+                title = SEARCH_TERM,
                 state = HistoryMetadataGroupFragmentState(items = items, pendingDeletionItems = pendingDeletionItems),
                 interactor = interactor,
             )
@@ -206,6 +313,10 @@ class HistoryMetadataGroupScreenTest {
             visitedAt = visitedAt,
             historyTimeGroup = HistoryItemTimeGroup(timestamp = 0),
             totalViewTime = 0,
-            historyMetadataKey = HistoryMetadataKey(url, "mozilla", null),
+            historyMetadataKey = HistoryMetadataKey(url, SEARCH_TERM, null),
         )
+
+    private companion object {
+        const val SEARCH_TERM = "firefox browser"
+    }
 }

@@ -9,7 +9,6 @@ import android.hardware.camera2.CameraManager
 import androidx.compose.ui.test.junit4.v2.AndroidComposeTestRule as AndroidComposeTestRuleV2
 import androidx.core.net.toUri
 import androidx.test.espresso.Espresso
-import androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu
 import androidx.test.filters.SdkSuppress
 import java.util.Locale
 import mozilla.components.feature.sitepermissions.SitePermissionsRules
@@ -369,13 +368,12 @@ class SearchTest {
                 )
             }
             .openRecentlyVisitedSearchGroupHistoryList(queryString) {
-                clickDeleteAllHistoryButton()
+                clickDeleteSearchGroupButton()
                 confirmDeleteAllHistory()
-                verifySnackBarText(expectedText = "Group deleted")
+                verifySnackBarText(composeTestRule, expectedText = "Group deleted")
                 verifyHistoryItemExists(shouldExist = false, firstPageUrl.toString())
             }
-            .goBack {}
-        homeScreen(composeTestRule) {
+            .goBack {
                 verifyRecentlyVisitedSearchGroupDisplayed(shouldBeDisplayed = false, queryString, groupSize = 3)
             }
             .openThreeDotMenu {}
@@ -428,10 +426,11 @@ class SearchTest {
             .openRecentlyVisitedSearchGroupHistoryList(queryString) {
                 longTapSelectSearchGroupItem(firstPageUrl)
                 longTapSelectSearchGroupItem(secondPageUrl)
-                openActionBarOverflowOrOptionsMenu(composeTestRule.activity)
             }
-        multipleSelectionToolbar(composeTestRule) {}
-            .clickOpenNewTab {
+        multipleSelectionToolbar(composeTestRule) {
+                clickMultiSelectThreeDotButton(composeTestRule)
+            }
+            .clickOpenInNewTabButton {
                 verifyNormalBrowsingButtonIsSelected()
             }
             .openThreeDotMenu {}
@@ -439,9 +438,10 @@ class SearchTest {
             .openRecentlyVisitedSearchGroupHistoryList(queryString) {
                 longTapSelectSearchGroupItem(firstPageUrl)
                 longTapSelectSearchGroupItem(secondPageUrl)
-                openActionBarOverflowOrOptionsMenu(composeTestRule.activity)
-                multipleSelectionToolbar(composeTestRule) {}
-                    .clickOpenPrivateTab {
+                multipleSelectionToolbar(composeTestRule) {
+                        clickMultiSelectThreeDotButton(composeTestRule)
+                    }
+                    .clickOpenInPrivateTabButton {
                         verifyPrivateBrowsingButtonIsSelected()
                     }
             }
@@ -484,7 +484,7 @@ class SearchTest {
             }
 
         multipleSelectionToolbar(composeTestRule) {
-            clickShareHistoryButton()
+            clickMultiSelectShareButton(composeTestRule)
             verifyShareOverlay()
             verifyShareTabFavicon()
             verifyShareTabTitle()

@@ -199,6 +199,25 @@ class HistoryMetadataGroupControllerTest {
     }
 
     @Test
+    fun `GIVEN items are selected WHEN navigate up is clicked THEN deselect the items and stay on the screen`() {
+        val store = createStore(mozillaHistoryMetadataItem.copy(selected = true), firefoxHistoryMetadataItem)
+
+        createController(store = store).handleNavigateUp()
+
+        assertTrue(store.state.selectedItems.isEmpty())
+        verify(exactly = 0) { navController.popBackStack() }
+    }
+
+    @Test
+    fun `GIVEN no items are selected WHEN navigate up is clicked THEN pop the back stack`() {
+        val store = createStore(mozillaHistoryMetadataItem, firefoxHistoryMetadataItem)
+
+        createController(store = store).handleNavigateUp()
+
+        verify(exactly = 1) { navController.popBackStack() }
+    }
+
+    @Test
     fun `GIVEN private mode WHEN items are opened in new tabs in normal mode THEN switch to normal mode and show the normal tabs tray`() {
         browsingModeManager.mode = BrowsingMode.Private
 

@@ -40,28 +40,28 @@ class HistorySearchGroupPage(composeRule: AndroidComposeTestRule<HomeActivityInt
      */
     fun deleteItemWithRowButton(url: String): HistorySearchGroupPage {
         mozClick(HistorySearchGroupSelectors.ITEM_DELETE_BUTTON(url))
-        mozWaitUntilAbsent(BrowserPageSelectors.SNACKBAR)
+        waitForUndoSnackbarToTimeOut()
         return this
     }
 
-    /**
-     * Delete the item for [url] by long-pressing it into multi-selection mode and using the overflow menu.
-     *
-     * The legacy robot reaches the menu with Espresso's openActionBarOverflowOrOptionsMenu, which finds no matching
-     * view on this screen; the overflow button is addressed by selector instead.
-     */
+    /** Delete the item for [url] by long-pressing it into multi-selection mode and using the overflow menu. */
     fun deleteItemWithMultiSelectOverflow(url: String): HistorySearchGroupPage {
         mozLongClick(HistorySearchGroupSelectors.ITEM_WITH_URL(url))
         mozVerify(HistorySearchGroupSelectors.MULTI_SELECT_OVERFLOW_BUTTON)
         mozClick(HistorySearchGroupSelectors.MULTI_SELECT_OVERFLOW_BUTTON)
         mozClick(HistorySearchGroupSelectors.MULTI_SELECT_DELETE_MENU_ITEM)
-        mozWaitUntilAbsent(BrowserPageSelectors.SNACKBAR)
+        waitForUndoSnackbarToTimeOut()
         return this
+    }
+
+    private fun waitForUndoSnackbarToTimeOut() {
+        mozVerify(BrowserPageSelectors.SNACKBAR_ACTION_BUTTON)
+        mozWaitUntilAbsent(BrowserPageSelectors.SNACKBAR_ACTION_BUTTON)
     }
 
     /** Back out of the group screen to the homepage, mirroring the legacy exitMenu. */
     fun exitToHomepage(): HistorySearchGroupPage {
-        mozPressBackUntilGone(HistorySearchGroupSelectors.NAVIGATION_TOOLBAR)
+        mozPressBackUntilGone(HistorySearchGroupSelectors.SCREEN)
         return this
     }
 }

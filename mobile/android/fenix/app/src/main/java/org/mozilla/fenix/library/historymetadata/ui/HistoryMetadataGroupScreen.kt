@@ -5,12 +5,14 @@
 package org.mozilla.fenix.library.historymetadata.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -38,19 +40,55 @@ import org.mozilla.fenix.library.historymetadata.fakes.FakeHistoryMetadataGroupI
 import org.mozilla.fenix.library.historymetadata.interactor.HistoryMetadataGroupInteractor
 import org.mozilla.fenix.theme.FirefoxTheme
 
+internal const val HISTORY_METADATA_GROUP_SCREEN_TEST_TAG = "history_metadata_group_screen"
 internal const val HISTORY_METADATA_GROUP_LIST_TEST_TAG = "history_metadata_group_list"
 internal const val HISTORY_METADATA_GROUP_ITEM_TEST_TAG = "history_metadata_group_item"
 
 /**
  * The history search group screen.
  *
+ * @param title The search term of the group.
  * @param state The [HistoryMetadataGroupFragmentState] to display.
  * @param interactor The [HistoryMetadataGroupInteractor] that handles user interactions.
  */
 @Composable
 internal fun HistoryMetadataGroupScreen(
+    title: String,
     state: HistoryMetadataGroupFragmentState,
     interactor: HistoryMetadataGroupInteractor,
+) {
+    val selectedItems = state.selectedItems
+
+    Scaffold(
+        modifier = Modifier.testTag(HISTORY_METADATA_GROUP_SCREEN_TEST_TAG),
+        topBar = {
+            HistoryMetadataGroupTopAppBar(
+                title = title,
+                selectedItemCount = selectedItems.size,
+                onNavigateUp = interactor::onNavigateUp,
+                onDeleteAll = interactor::onDeleteAll,
+                onShare = { interactor.onShareMenuItem(selectedItems) },
+                onOpenInNewTabs = interactor::onOpenInNewTabs,
+                onDelete = { interactor.onDelete(selectedItems) },
+            )
+        },
+        contentWindowInsets = WindowInsets(),
+    ) { paddingValues ->
+        HistoryMetadataGroupContent(
+            state = state,
+            isInSelectionMode = selectedItems.isNotEmpty(),
+            interactor = interactor,
+            modifier = Modifier.padding(paddingValues),
+        )
+    }
+}
+
+@Composable
+private fun HistoryMetadataGroupContent(
+    state: HistoryMetadataGroupFragmentState,
+    isInSelectionMode: Boolean,
+    interactor: HistoryMetadataGroupInteractor,
+    modifier: Modifier = Modifier,
 ) {
     val visibleItems =
         remember(state.items, state.pendingDeletionItems) {
@@ -58,12 +96,13 @@ internal fun HistoryMetadataGroupScreen(
         }
 
     if (visibleItems.isEmpty()) {
-        HistoryMetadataGroupEmptyState()
+        HistoryMetadataGroupEmptyState(modifier = modifier)
     } else {
         HistoryMetadataGroupList(
             items = visibleItems,
-            isInSelectionMode = state.items.any { it.selected },
+            isInSelectionMode = isInSelectionMode,
             interactor = interactor,
+            modifier = modifier,
         )
     }
 }
@@ -74,9 +113,9 @@ private fun History.Metadata.isPendingDeletion(pendingDeletionItems: Set<Pending
     }
 
 @Composable
-private fun HistoryMetadataGroupEmptyState() {
+private fun HistoryMetadataGroupEmptyState(modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -93,10 +132,11 @@ private fun HistoryMetadataGroupList(
     items: List<History.Metadata>,
     isInSelectionMode: Boolean,
     interactor: HistoryMetadataGroupInteractor,
+    modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier =
-            Modifier.fillMaxSize().testTag(HISTORY_METADATA_GROUP_LIST_TEST_TAG).semantics {
+            modifier.fillMaxSize().testTag(HISTORY_METADATA_GROUP_LIST_TEST_TAG).semantics {
                 collectionInfo = CollectionInfo(rowCount = items.size, columnCount = 1)
             },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -181,11 +221,10 @@ private fun HistoryMetadataGroupScreenPreview(
     state: ThemedValue<HistoryMetadataGroupFragmentState>
 ) {
     FirefoxTheme(state.theme) {
-        Surface {
-            HistoryMetadataGroupScreen(
-                state = state.value,
-                interactor = FakeHistoryMetadataGroupInteractor(),
-            )
-        }
+        HistoryMetadataGroupScreen(
+            title = "mozilla",
+            state = state.value,
+            interactor = FakeHistoryMetadataGroupInteractor(),
+        )
     }
 }

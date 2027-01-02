@@ -9,26 +9,21 @@ import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.os.Bundle
-import android.text.SpannableString
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.ActivityResultLauncher
-import androidx.appcompat.R as appcompatR
-import androidx.core.view.MenuProvider
+import androidx.annotation.VisibleForTesting
 import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
-import androidx.lifecycle.Lifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import mozilla.components.lib.state.ext.consumeFrom
 import mozilla.components.lib.state.ext.flowScoped
 import mozilla.components.lib.state.ext.observeAsComposableState
 import mozilla.components.lib.state.helpers.StoreProvider.Companion.fragmentStore
@@ -38,45 +33,32 @@ import mozilla.components.ui.widgets.withCenterAlignedButtons
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.addons.showSnackBar
-import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
 import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.ext.hideToolbar
 import org.mozilla.fenix.ext.requireComponents
 import org.mozilla.fenix.ext.runIfFragmentIsAttached
-import org.mozilla.fenix.ext.setTextColor
-import org.mozilla.fenix.ext.showToolbar
-import org.mozilla.fenix.library.LibraryPageFragment
 import org.mozilla.fenix.library.history.History
 import org.mozilla.fenix.library.historymetadata.controller.DefaultHistoryMetadataGroupController
 import org.mozilla.fenix.library.historymetadata.controller.HistoryMetadataGroupController
 import org.mozilla.fenix.library.historymetadata.interactor.DefaultHistoryMetadataGroupInteractor
 import org.mozilla.fenix.library.historymetadata.interactor.HistoryMetadataGroupInteractor
 import org.mozilla.fenix.library.historymetadata.ui.HistoryMetadataGroupScreen
-import org.mozilla.fenix.library.historymetadata.view.HistoryMetadataGroupView
 import org.mozilla.fenix.pbmlock.registerForVerification
 import org.mozilla.fenix.pbmlock.verifyUser
 import org.mozilla.fenix.theme.FirefoxTheme
 import org.mozilla.fenix.utils.allowUndo
 
 /** Displays a list of history metadata items for a history metadata search group. */
-@SuppressWarnings("TooManyFunctions")
-class HistoryMetadataGroupFragment :
-    LibraryPageFragment<History.Metadata>(), UserInteractionHandler, MenuProvider, SystemInsetsPaddedFragment {
+class HistoryMetadataGroupFragment : Fragment(), UserInteractionHandler, SystemInsetsPaddedFragment {
 
-    private lateinit var historyMetadataGroupStore: HistoryMetadataGroupFragmentStore
+    @VisibleForTesting internal lateinit var historyMetadataGroupStore: HistoryMetadataGroupFragmentStore
     private lateinit var controller: HistoryMetadataGroupController
     private lateinit var interactor: HistoryMetadataGroupInteractor
 
-    private var _historyMetadataGroupView: HistoryMetadataGroupView? = null
-    private val historyMetadataGroupView: HistoryMetadataGroupView
-        get() = _historyMetadataGroupView!!
-
     private val args by navArgs<HistoryMetadataGroupFragmentArgs>()
-    private var verificationResultLauncher: ActivityResultLauncher<Intent> =
+    private val verificationResultLauncher: ActivityResultLauncher<Intent> =
         registerForVerification(onVerified = ::onPrivateAccessVerified)
-
-    override val selectedItems: Set<History.Metadata>
-        get() = historyMetadataGroupStore.state.selectedItems
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -117,24 +99,15 @@ class HistoryMetadataGroupFragment :
             )
         interactor = DefaultHistoryMetadataGroupInteractor(controller)
 
-        val composeView = content {
+        return content {
             FirefoxTheme {
                 val state = historyMetadataGroupStore.observeAsComposableState { it }.value
-                HistoryMetadataGroupScreen(state = state, interactor = interactor)
+                HistoryMetadataGroupScreen(title = args.title, state = state, interactor = interactor)
             }
         }
-        _historyMetadataGroupView = HistoryMetadataGroupView(container = composeView, title = args.title)
-        return composeView
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        requireActivity().addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
-
-        consumeFrom(historyMetadataGroupStore) { state ->
-            historyMetadataGroupView.update(state)
-            activity?.invalidateOptionsMenu()
-        }
-
         requireContext().components.appStore.flowScoped(viewLifecycleOwner, Dispatchers.Main) { flow ->
             flow
                 .map { state -> state.pendingDeletionHistoryItems }
@@ -144,61 +117,33 @@ class HistoryMetadataGroupFragment :
                     )
                 }
         }
+
+        historyMetadataGroupStore.flowScoped(viewLifecycleOwner, Dispatchers.Main) { flow ->
+            flow
+                .map { state -> state.selectedItems.size }
+                .distinctUntilChanged()
+                .collect { selectedItemCount ->
+                    requireActivity().title =
+                        if (selectedItemCount == 0) {
+                            args.title
+                        } else {
+                            getString(R.string.history_multi_select_title, selectedItemCount)
+                        }
+                }
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        showToolbar(args.title)
+        hideToolbar()
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _historyMetadataGroupView = null
+    override fun onDetach() {
+        super.onDetach()
+        activity?.title = getString(R.string.app_name)
     }
 
-    override fun onBackPressed(): Boolean = interactor.onBackPressed(selectedItems)
-
-    override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
-        if (selectedItems.isNotEmpty()) {
-            inflater.inflate(R.menu.history_select_multi, menu)
-
-            menu.findItem(R.id.delete_history_multi_select)?.let { deleteItem ->
-                deleteItem.title =
-                    SpannableString(deleteItem.title).apply {
-                        setTextColor(requireContext(), appcompatR.attr.colorError)
-                    }
-            }
-        } else {
-            inflater.inflate(R.menu.history_menu, menu)
-        }
-    }
-
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            R.id.share_history_multi_select -> {
-                interactor.onShareMenuItem(selectedItems)
-                true
-            }
-            R.id.delete_history_multi_select -> {
-                interactor.onDelete(selectedItems)
-                true
-            }
-            R.id.open_history_in_new_tabs_multi_select -> {
-                interactor.onOpenInNewTabs(BrowsingMode.Normal)
-                true
-            }
-            R.id.open_history_in_private_tabs_multi_select -> {
-                interactor.onOpenInNewTabs(BrowsingMode.Private)
-                true
-            }
-            R.id.history_delete -> {
-                interactor.onDeleteAll()
-                true
-            }
-            // other options are not handled by this menu provider
-            else -> false
-        }
-    }
+    override fun onBackPressed(): Boolean = interactor.onBackPressed(historyMetadataGroupStore.state.selectedItems)
 
     private fun requestPrivateAccess() {
         verifyUser(fallbackVerification = verificationResultLauncher, onVerified = ::onPrivateAccessVerified)
